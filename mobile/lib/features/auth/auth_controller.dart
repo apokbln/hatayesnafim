@@ -146,37 +146,40 @@ class AuthRepository {
 
   /// Kod doğrulanır, yeni şifre atanır ve tüm cihazlardaki oturumlar kapanır (kullanıcı yeniden giriş yapar).
   ///
-  /// verifyOTP(recovery) `passwordRecovery` olayı yayınlar; bu olay bağlantıyla gelen akış sanılıp
-  /// "Yeni şifre" ekranına yönlendirmesin diye [isCodeRecovery] işaretlenir.
+  /// Başarılı verifyOTP(recovery) bir `passwordRecovery` olayı yayınlar. Olay dinleyicilere eşzamansız
+  /// ulaştığı için zamanlamaya güvenilmez: doğrulama başarılı olunca bir "yok say" hakkı açılır,
+  /// kurtarma dinleyicisi gelen ilk olayda bu hakkı tüketir ve "Yeni şifre" ekranına yönlendirmez.
   Future<void> resetPassword({required String email, required String code, required String newPassword}) async {
     if (!RegExp(r'^\d{6}$').hasMatch(code.trim())) {
       throw ApiException('Kod 6 haneli olmalı', code: 'VALIDATION_ERROR', statusCode: 400);
     }
-    _codeRecovery = true;
+    // Olay, await'ten sonraki satırdan önce teslim edilebilir → işaret çağrıdan ÖNCE konur
+    _ignoreNextRecoveryEvent = true;
     try {
-      try {
-        await _auth.verifyOTP(email: email.trim().toLowerCase(), token: code.trim(), type: OtpType.recovery);
-      } catch (e) {
-        final err = ApiException.from(e);
-        if (err.statusCode != null) throw ApiException('Kod hatalı veya süresi dolmuş', code: 'INVALID_RESET_CODE', statusCode: 400);
-        throw err;
-      }
-      try {
-        await _auth.updateUser(UserAttributes(password: newPassword));
-      } catch (e) {
-        await _signOutQuietly();
-        throw ApiException.from(e);
-      }
-      await _signOutQuietly(scope: SignOutScope.global);
-    } finally {
-      _codeRecovery = false;
+      await _auth.verifyOTP(email: email.trim().toLowerCase(), token: code.trim(), type: OtpType.recovery);
+    } catch (e) {
+      _ignoreNextRecoveryEvent = false; // doğrulama başarısız → olay yayınlanmadı
+      final err = ApiException.from(e);
+      if (err.statusCode != null) throw ApiException('Kod hatalı veya süresi dolmuş', code: 'INVALID_RESET_CODE', statusCode: 400);
+      throw err;
     }
+    try {
+      await _auth.updateUser(UserAttributes(password: newPassword));
+    } catch (e) {
+      await _signOutQuietly();
+      throw ApiException.from(e);
+    }
+    await _signOutQuietly(scope: SignOutScope.global);
   }
 
-  bool _codeRecovery = false;
+  bool _ignoreNextRecoveryEvent = false;
 
-  /// Şifre, e-postadaki kodla (ForgotPasswordScreen) sıfırlanıyor
-  bool get isCodeRecovery => _codeRecovery;
+  /// Kodla sıfırlamanın yayınladığı `passwordRecovery` olayı mı? (true ise hak tüketilir)
+  bool consumeCodeRecoveryEvent() {
+    final v = _ignoreNextRecoveryEvent;
+    _ignoreNextRecoveryEvent = false;
+    return v;
+  }
 
   Future<void> deleteAccount(String password) async {
     await _api.fn('account', {'action': 'delete_account', 'password': password});
@@ -351,8 +354,12 @@ class PasswordRecoveryController extends Notifier<RecoveryState> {
     final sub = ref.watch(supabaseClientProvider).auth.onAuthStateChange.listen(
       (data) {
         // Kodla sıfırlamada da aynı olay gelir; o akış kendi ekranında tamamlanır
-        if (data.event == AuthChangeEvent.passwordRecovery && !ref.read(authRepositoryProvider).isCodeRecovery) {
+        if (data.event == AuthChangeEvent.passwordRecovery) {
+          if (ref.read(authRepositoryProvider).consumeCodeRecoveryEvent()) return;
           state = const RecoveryState(active: true);
+        } else if (data.event == AuthChangeEvent.signedOut && state.active && !_completing) {
+          // Kurtarma oturumu kapandı (başka yerden çıkış vb.) → oturumsuz "Yeni şifre" ekranında kalınmasın
+          state = const RecoveryState();
         }
       },
       // Bağlantı açılırken oluşan hata (süresi dolmuş / başka cihazda istenmiş bağlantı)
@@ -370,9 +377,19 @@ class PasswordRecoveryController extends Notifier<RecoveryState> {
     return const RecoveryState();
   }
 
+  bool _completing = false;
+
   Future<void> complete(String newPassword) async {
-    await ref.read(authRepositoryProvider).completeRecovery(newPassword);
-    state = const RecoveryState();
+    _completing = true; // kendi çıkışımız ekranı erken kapatmasın (başarı mesajı gösterilecek)
+    try {
+      await ref.read(authRepositoryProvider).completeRecovery(newPassword);
+      state = const RecoveryState();
+    } on ApiException catch (e) {
+      if (e.code == 'SESSION_MISSING') state = const RecoveryState(); // oturum yok → girişe dön
+      rethrow;
+    } finally {
+      _completing = false;
+    }
   }
 
   Future<void> cancel() async {
