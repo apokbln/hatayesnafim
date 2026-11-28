@@ -1,0 +1,39 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'theme/app_theme.dart';
+
+/// Mobil ve admin uygulamalarının ortak MaterialApp kabuğu
+class HatayApp extends ConsumerWidget {
+  const HatayApp({super.key, required this.title, required this.routerProvider});
+
+  final String title;
+  final Provider<GoRouter> routerProvider;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      title: title,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      routerConfig: ref.watch(routerProvider),
+      // Telefonun yazı boyutu çok büyük ayarlıysa taşmaları önlemek için ölçek sınırlanır
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2)),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      locale: const Locale('tr', 'TR'),
+      supportedLocales: const [Locale('tr', 'TR')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+    );
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Uygulama açılırken (Flutter yüklenene kadar) kullanılan tema.
+         Karanlık modda da açık modda da zemin turuncu. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+    </style>
+    <!-- Flutter yüklenirken arkada görünen zemin: siyah titreme olmasın diye beyaz -->
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/app_window_background</item>
+    </style>
+</resources>

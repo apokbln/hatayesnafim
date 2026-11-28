@@ -1,0 +1,38 @@
+name: hatay_esnafim
+description: Hatay esnafının haftalık kampanya ve indirim platformu (Müşteri + Esnaf mobil, Admin web).
+publish_to: "none"
+# Her Play Store yüklemesinde +sayı (versionCode) artırılmalı: 1.0.0+1 → 1.0.1+2 ...
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.7.0 <4.0.0"
+
+# Not: MVP'de kod üretimi (freezed / riverpod_generator / build_runner) kullanılmadı;
+# böylece proje ek bir derleme adımı olmadan doğrudan çalışır.
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  flutter_riverpod: ^3.0.0        # state management
+  go_router: ^16.0.0              # routing (rol bazlı yönlendirme)
+  dio: ^5.8.0                     # HTTP istemcisi
+  flutter_secure_storage: ^9.2.0  # access/refresh token
+  shared_preferences: ^2.5.0      # seçili ilçe, kart/liste tercihi
+  cached_network_image: ^3.4.0    # görseller
+  intl: ^0.20.0                   # ₺ ve tarih formatı
+  google_fonts: ^6.2.0            # Nunito yazı tipi
+  image_picker: ^1.1.0            # logo/kapak/kampanya görseli
+  url_launcher: ^6.3.0            # telefonla arama, WhatsApp
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/

@@ -1,0 +1,7 @@
+# Bu dosyanın kopyasını "key.properties" adıyla aynı klasöre kaydedip doldurun.
+# key.properties ve .jks dosyası git'e eklenmez. İKİSİNİ DE ayrı bir yere (USB / bulut) yedekleyin:
+# kaybederseniz Play Store'daki uygulamayı güncelleyemezsiniz.
+storePassword=BURAYA_KEYSTORE_SIFRESI
+keyPassword=BURAYA_ANAHTAR_SIFRESI
+keyAlias=upload
+storeFile=C:/Users/Monster/keys/hatay-esnafim-upload.jks

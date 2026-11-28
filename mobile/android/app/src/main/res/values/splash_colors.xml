@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android'in kendi açılış ekranı zemini (ikondaki parlak turuncu; Flutter açılış ekranıyla aynı) -->
+    <color name="splash_background">#E85D13</color>
+    <!-- Açılıştan Flutter ekranına geçerken görünen zemin: aynı turuncu, böylece beyaz/siyah titreme olmaz -->
+    <color name="app_window_background">#E85D13</color>
+</resources>
