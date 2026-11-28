@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Supabase hatalarını (RPC, Edge Function, Auth, Storage) ve ağ hatalarını tek tipte toplar.
@@ -24,6 +25,8 @@ class ApiException implements Exception {
 
   factory ApiException.from(Object error) {
     if (error is ApiException) return error;
+    // Geliştirme modunda gerçek hatayı konsola yaz (kullanıcıya Türkçe özet gösterilir)
+    if (kDebugMode) debugPrint('[api] ${error.runtimeType}: $error');
     if (error is PostgrestException) return _fromPostgrest(error);
     if (error is FunctionException) return _fromFunction(error);
     if (error is AuthException) return _fromAuth(error);

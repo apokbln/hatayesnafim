@@ -82,12 +82,16 @@ class AppUser {
     this.termsAccepted = true,
     this.lastLoginAt,
     this.createdAt,
+    this.adminRole,
   });
 
   final String id;
   final String name;
   final String email;
   final String role;
+
+  /// Yalnızca yöneticilerde: super | moderator | accountant
+  final String? adminRole;
   final String? phone;
   final bool isActive;
 
@@ -115,6 +119,7 @@ class AppUser {
       termsAccepted: m['termsAccepted'] != false,
       lastLoginAt: parseDate(m['lastLoginAt']),
       createdAt: parseDate(m['createdAt']),
+      adminRole: str(m['adminRole']),
     );
   }
 
@@ -123,6 +128,7 @@ class AppUser {
         'name': name,
         'email': email,
         'role': role,
+        'adminRole': adminRole,
         'phone': phone,
         'isActive': isActive,
         'mustChangePassword': mustChangePassword,
@@ -139,10 +145,11 @@ class AppUser {
       other.phone == phone &&
       other.isActive == isActive &&
       other.mustChangePassword == mustChangePassword &&
-      other.termsAccepted == termsAccepted;
+      other.termsAccepted == termsAccepted &&
+      other.adminRole == adminRole;
 
   @override
-  int get hashCode => Object.hash(id, name, email, role, phone, isActive, mustChangePassword, termsAccepted);
+  int get hashCode => Object.hash(id, name, email, role, phone, isActive, mustChangePassword, termsAccepted, adminRole);
 }
 
 // ---------------------------------------------------------------------------
@@ -176,6 +183,7 @@ class ShopSummary {
     this.slug,
     this.logoUrl,
     this.statusReason,
+    this.isVerified = false,
   });
 
   final String id;
@@ -187,6 +195,7 @@ class ShopSummary {
   final String status;
   final String? statusReason;
   final SubscriptionInfo subscription;
+  final bool isVerified;
 
   bool get isApproved => status == ShopStatus.approved;
 
@@ -203,6 +212,7 @@ class ShopSummary {
       status: str(m['status']) ?? ShopStatus.pending,
       statusReason: str(m['statusReason']),
       subscription: SubscriptionInfo.fromJson(m['subscription']),
+      isVerified: m['isVerified'] == true,
     );
   }
 
@@ -210,6 +220,7 @@ class ShopSummary {
         'id': id,
         'name': name,
         'slug': slug,
+        'isVerified': isVerified,
         'category': category,
         'district': district,
         'logoUrl': logoUrl,
@@ -229,10 +240,11 @@ class ShopSummary {
       other.logoUrl == logoUrl &&
       other.status == status &&
       other.statusReason == statusReason &&
-      other.subscription == subscription;
+      other.subscription == subscription &&
+      other.isVerified == isVerified;
 
   @override
-  int get hashCode => Object.hash(id, name, slug, category, district, logoUrl, status, statusReason, subscription);
+  int get hashCode => Object.hash(id, name, slug, category, district, logoUrl, status, statusReason, subscription, isVerified);
 }
 
 /// Müşteriye açık işletme profili
@@ -250,6 +262,7 @@ class PublicShop {
     this.whatsapp,
     this.logoUrl,
     this.coverUrl,
+    this.isVerified = false,
   });
 
   final String id;
@@ -264,6 +277,9 @@ class PublicShop {
   final String? whatsapp;
   final String? logoUrl;
   final String? coverUrl;
+
+  /// Yönetimin doğruladığı işletme (mavi tik rozeti)
+  final bool isVerified;
 
   factory PublicShop.fromJson(Object? json) {
     final m = asMap(json);
@@ -280,6 +296,7 @@ class PublicShop {
       whatsapp: str(m['whatsapp']),
       logoUrl: str(m['logoUrl']),
       coverUrl: str(m['coverUrl']),
+      isVerified: m['isVerified'] == true,
     );
   }
 }
@@ -323,9 +340,11 @@ class ManagedShop extends PublicShop {
     super.whatsapp,
     super.logoUrl,
     super.coverUrl,
+    super.isVerified,
     this.statusReason,
     this.owner,
     this.createdAt,
+    this.verifiedAt,
   });
 
   final String status;
@@ -333,6 +352,7 @@ class ManagedShop extends PublicShop {
   final SubscriptionInfo subscription;
   final OwnerInfo? owner;
   final DateTime? createdAt;
+  final DateTime? verifiedAt;
 
   factory ManagedShop.fromJson(Object? json) {
     final m = asMap(json);
@@ -350,6 +370,8 @@ class ManagedShop extends PublicShop {
       whatsapp: p.whatsapp,
       logoUrl: p.logoUrl,
       coverUrl: p.coverUrl,
+      isVerified: p.isVerified,
+      verifiedAt: parseDate(m['verifiedAt']),
       status: str(m['status']) ?? ShopStatus.pending,
       statusReason: str(m['statusReason']),
       subscription: SubscriptionInfo.fromJson(m['subscription']),
@@ -369,6 +391,11 @@ class CampaignStatus {
   static const unpublished = 'unpublished';
   static const expired = 'expired';
   static const hidden = 'hidden';
+  static const pendingReview = 'pending_review';
+  static const rejected = 'rejected';
+
+  /// Esnaf listesindeki "İncelemede" sekmesi (onay bekleyen + reddedilen)
+  static const review = 'review';
 
   static String label(String s) => switch (s) {
         active => 'Yayında',
@@ -376,12 +403,54 @@ class CampaignStatus {
         unpublished => 'Taslak',
         expired => 'Süresi doldu',
         hidden => 'Admin gizledi',
+        pendingReview => 'Onay bekliyor',
+        rejected => 'Reddedildi',
         _ => s,
       };
 }
 
+/// Kampanya moderasyon durumu (onay akışı)
+class ModerationStatus {
+  static const pending = 'pending';
+  static const approved = 'approved';
+  static const rejected = 'rejected';
+
+  static String label(String s) => switch (s) {
+        pending => 'Onay bekliyor',
+        rejected => 'Reddedildi',
+        _ => 'Onaylı',
+      };
+}
+
+/// Vitrin: öne çıkan / sponsorlu
+class FeaturedInfo {
+  const FeaturedInfo({required this.kind, this.until, this.rank = 0});
+
+  final String kind;
+  final DateTime? until;
+  final int rank;
+
+  bool get isSponsored => kind == 'sponsored';
+  String get label => isSponsored ? 'Sponsorlu' : 'Öne çıkan';
+
+  static FeaturedInfo? fromJson(Object? json) {
+    final m = asMap(json);
+    final kind = str(m['kind']);
+    if (kind == null) return null;
+    return FeaturedInfo(kind: kind, until: parseDate(m['until']), rank: parseInt(m['rank']));
+  }
+}
+
 class CampaignShop {
-  const CampaignShop({required this.id, required this.name, required this.district, required this.category, this.slug, this.logoUrl});
+  const CampaignShop({
+    required this.id,
+    required this.name,
+    required this.district,
+    required this.category,
+    this.slug,
+    this.logoUrl,
+    this.isVerified = false,
+  });
 
   final String id;
   final String name;
@@ -389,6 +458,7 @@ class CampaignShop {
   final String? logoUrl;
   final String district;
   final String category;
+  final bool isVerified;
 
   factory CampaignShop.fromJson(Object? json) {
     final m = asMap(json);
@@ -399,6 +469,7 @@ class CampaignShop {
       logoUrl: str(m['logoUrl']),
       district: str(m['district']) ?? '',
       category: str(m['category']) ?? '',
+      isVerified: m['isVerified'] == true,
     );
   }
 }
@@ -423,6 +494,9 @@ class Campaign {
     this.callCount = 0,
     this.whatsappCount = 0,
     this.createdAt,
+    this.moderationStatus = ModerationStatus.approved,
+    this.moderationNote,
+    this.featured,
   });
 
   final String id;
@@ -443,8 +517,15 @@ class Campaign {
   final int whatsappCount;
   final DateTime? createdAt;
   final CampaignShop shop;
+  final String moderationStatus;
+
+  /// Red sebebi (esnafa gösterilir)
+  final String? moderationNote;
+  final FeaturedInfo? featured;
 
   bool get hasPrice => oldPrice != null && newPrice != null;
+  bool get isPendingReview => moderationStatus == ModerationStatus.pending;
+  bool get isRejected => moderationStatus == ModerationStatus.rejected;
 
   factory Campaign.fromJson(Object? json) {
     final m = asMap(json);
@@ -468,6 +549,9 @@ class Campaign {
       whatsappCount: parseInt(m['whatsappCount']),
       createdAt: parseDate(m['createdAt']),
       shop: CampaignShop.fromJson(m['shop']),
+      moderationStatus: str(m['moderationStatus']) ?? ModerationStatus.approved,
+      moderationNote: str(m['moderationNote']),
+      featured: FeaturedInfo.fromJson(m['featured']),
     );
   }
 }

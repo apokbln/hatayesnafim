@@ -28,6 +28,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Şifre sıfırlama e-postasındaki bağlantı: hatayesnafim://reset-password -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="hatayesnafim" android:host="reset-password"/>
+            </intent-filter>
+            <!-- Bağlantıyı Supabase (app_links) işler; Flutter'ın kendi router'a yönlendirmesi kapalı -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
         <!-- FCM: kanal belirtilmeyen bildirimler de yüksek öncelikli "kampanyalar" kanalına düşsün (MainActivity oluşturur) -->
         <meta-data

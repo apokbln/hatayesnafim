@@ -9,6 +9,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../engagement/engagement.dart';
+import '../home/home_content.dart';
 import '../meta/meta.dart';
 import 'campaign_providers.dart';
 import 'campaign_widgets.dart';
@@ -70,6 +71,8 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
 
   Future<void> _refresh() async {
     ref.invalidate(endingSoonProvider);
+    ref.invalidate(homeContentProvider);
+    unawaited(ref.read(metaProvider.notifier).load());
     await ref.read(campaignFeedProvider.notifier).refresh();
   }
 
@@ -132,8 +135,14 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
                 ),
               ),
 
+              // ---- Duyurular + bannerlar (yönetim panelinden) ----
+              const _HomeTop(),
+
               // ---- Kategoriler ----
               const SliverToBoxAdapter(child: CategoryChipBar()),
+
+              // ---- Öne çıkanlar ----
+              const _Featured(),
 
               // ---- Son fırsatlar şeridi ----
               const _EndingSoonSliver(),
@@ -172,12 +181,30 @@ class _FeedTitle extends ConsumerWidget {
   }
 }
 
+/// İlçe değişince ana sayfa içerikleri o ilçeye göre yenilenir
+class _HomeTop extends ConsumerWidget {
+  const _HomeTop();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      HomeTopSliver(district: ref.watch(campaignFilterProvider.select((f) => f.district)));
+}
+
+class _Featured extends ConsumerWidget {
+  const _Featured();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      FeaturedSliver(district: ref.watch(campaignFilterProvider.select((f) => f.district)));
+}
+
 class _EndingSoonSliver extends ConsumerWidget {
   const _EndingSoonSliver();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final show = ref.watch(campaignFilterProvider.select((f) => f.q.isEmpty && f.sort != CampaignSort.endingSoon));
+    final show = ref.watch(campaignFilterProvider.select((f) => f.q.isEmpty && f.sort != CampaignSort.endingSoon)) &&
+        ref.watch(metaProvider.select((m) => m.flag(Flags.endingSoonStrip)));
     return SliverToBoxAdapter(child: show ? const _EndingSoonStrip() : const SizedBox.shrink());
   }
 }
@@ -410,6 +437,7 @@ class CampaignDetailScreen extends ConsumerWidget {
                   child: CircleIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onPressed: () => context.pop()),
                 ),
                 actions: [
+                  if (meta.flag(Flags.contentReports))
                   Padding(
                     padding: const EdgeInsets.only(right: 12, top: 4, bottom: 4),
                     child: CircleIconButton(

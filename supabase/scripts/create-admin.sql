@@ -56,14 +56,14 @@ begin
     raise notice 'Mevcut kullanıcı admin yapıldı: % (%)', v_email, v_id;
   end if;
 
-  -- Profil (tetikleyici oluşturmuş olmalı; yoksa ekle) → admin, aktif, geçici şifre bayrağı yok
-  insert into public.profiles (id, name, email, role)
-  values (v_id, v_name, v_email, 'admin')
+  -- Profil (tetikleyici oluşturmuş olmalı; yoksa ekle) → süper admin, aktif, geçici şifre bayrağı yok
+  insert into public.profiles (id, name, email, role, admin_role)
+  values (v_id, v_name, v_email, 'admin', 'super')
   on conflict (id) do update set
-    role = 'admin', is_active = true, must_change_password = false, name = excluded.name;
+    role = 'admin', admin_role = 'super', is_active = true, must_change_password = false, name = excluded.name;
 end $$;
 
 -- Kontrol
-select p.id, p.email, p.name, p.role, p.is_active, u.email_confirmed_at
+select p.id, p.email, p.name, p.role, p.admin_role, p.is_active, u.email_confirmed_at
 from public.profiles p join auth.users u on u.id = p.id
 where p.role = 'admin';

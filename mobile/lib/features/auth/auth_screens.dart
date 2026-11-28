@@ -445,6 +445,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _sendCode() async {
     if (!_emailForm.currentState!.validate()) return;
+    ref.read(passwordRecoveryProvider.notifier).clearError();
     setState(() => _busy = true);
     try {
       await ref.read(authRepositoryProvider).forgotPassword(_email.text.trim());
@@ -495,13 +496,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 const SizedBox(height: 12),
                 Text(
                   _codeSent
-                      ? '${_email.text.trim()} adresine gönderilen 6 haneli kodu girin ve yeni şifrenizi belirleyin. '
+                      ? '${_email.text.trim()} adresine gönderilen e-postadaki bağlantıya bu telefonda dokunun '
+                          've yeni şifrenizi belirleyin. Dilerseniz e-postadaki 6 haneli kodu aşağıya da girebilirsiniz. '
                           'E-posta gelmediyse gereksiz (spam) klasörüne de bakın.'
-                      : 'Hesabınıza kayıtlı e-posta adresini girin. Size şifre sıfırlama kodu göndereceğiz.',
+                      : 'Hesabınıza kayıtlı e-posta adresini girin. Size şifre sıfırlama bağlantısı göndereceğiz.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 24),
+                const _RecoveryErrorBanner(),
                 Form(
                   key: _emailForm,
                   child: TextFormField(
@@ -573,6 +576,139 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     ),
                   ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// E-postadaki bağlantı geçersiz / süresi dolmuşsa gösterilen uyarı
+class _RecoveryErrorBanner extends ConsumerWidget {
+  const _RecoveryErrorBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final error = ref.watch(passwordRecoveryProvider.select((r) => r.error));
+    if (error == null) return const SizedBox.shrink();
+    final color = Theme.of(context).colorScheme.error;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.link_off_rounded, color: color),
+          const SizedBox(width: 10),
+          Expanded(child: Text(error, style: TextStyle(color: color, fontWeight: FontWeight.w600))),
+        ],
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// Yeni şifre (e-postadaki sıfırlama bağlantısıyla açılır)
+// ===========================================================================
+
+class NewPasswordScreen extends ConsumerStatefulWidget {
+  const NewPasswordScreen({super.key});
+
+  @override
+  ConsumerState<NewPasswordScreen> createState() => _NewPasswordScreenState();
+}
+
+class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
+  final _form = GlobalKey<FormState>();
+  final _new = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _new.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(passwordRecoveryProvider.notifier).complete(_new.text);
+      if (!mounted) return;
+      showSnack(context, 'Şifreniz yenilendi. Yeni şifrenizle giriş yapabilirsiniz.');
+      context.go('/login');
+    } catch (e) {
+      if (mounted) showSnack(context, ApiException.from(e).message, error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel() async {
+    await ref.read(passwordRecoveryProvider.notifier).cancel();
+    if (mounted) context.go('/login');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: false, // bağlantıyla gelen oturum yarım kalmasın: çıkış "Vazgeç" ile
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Yeni Şifre'),
+          automaticallyImplyLeading: false,
+          actions: [TextButton(onPressed: _busy ? null : _cancel, child: const Text('Vazgeç'))],
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Form(
+                key: _form,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Icon(Icons.lock_reset_rounded, size: 56, color: theme.colorScheme.primary),
+                    const SizedBox(height: 12),
+                    Text(
+                      'E-posta adresiniz doğrulandı. Hesabınız için yeni bir şifre belirleyin.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 24),
+                    TextFormField(
+                      controller: _new,
+                      obscureText: true,
+                      autofocus: true,
+                      autofillHints: const [AutofillHints.newPassword],
+                      decoration: const InputDecoration(labelText: 'Yeni şifre (en az 8 karakter)', prefixIcon: Icon(Icons.lock_outline)),
+                      validator: Validators.password,
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _confirm,
+                      obscureText: true,
+                      decoration: const InputDecoration(labelText: 'Yeni şifre (tekrar)', prefixIcon: Icon(Icons.lock_outline)),
+                      validator: (v) => v != _new.text ? 'Şifreler eşleşmiyor' : null,
+                      onFieldSubmitted: (_) => _save(),
+                    ),
+                    const SizedBox(height: 20),
+                    BusyButton(busy: _busy, onPressed: _save, label: 'Şifreyi Kaydet', icon: Icons.check_rounded),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Şifreniz değişince tüm cihazlardaki oturumlarınız kapanır.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12.5),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

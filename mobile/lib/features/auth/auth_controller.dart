@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent, GoTrueClient, OtpType, SignOutScope, UserAttributes;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent, AuthException, GoTrueClient, OtpType, SignOutScope, UserAttributes;
+
+import '../../core/config/env.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_client.dart';
@@ -112,14 +115,33 @@ class AuthRepository {
     return me();
   }
 
-  /// Şifremi unuttum: e-postaya 6 haneli kod gönderilir (hesap yoksa da aynı yanıt döner).
-  /// Supabase → Authentication → Email Templates → "Reset Password" şablonunda {{ .Token }} kullanılmalı.
+  /// Şifremi unuttum: e-postaya bağlantı + 6 haneli kod gönderilir (hesap yoksa da aynı yanıt döner).
+  ///  - Bağlantı ({{ .ConfirmationURL }}) uygulamayı `hatayesnafim://reset-password` ile açar → "Yeni şifre" ekranı.
+  ///    (PKCE: bağlantı, isteğin yapıldığı cihazda açılmalıdır.)
+  ///  - Kod ({{ .Token }}) başka bir cihazda e-postayı okuyanlar için yedek yoldur.
   Future<void> forgotPassword(String email) async {
     try {
-      await _auth.resetPasswordForEmail(email.trim().toLowerCase());
+      await _auth.resetPasswordForEmail(email.trim().toLowerCase(), redirectTo: kIsWeb ? null : Env.authRedirectUrl);
     } catch (e) {
       throw ApiException.from(e);
     }
+  }
+
+  /// E-postadaki bağlantıyla açılan kurtarma oturumunda yeni şifreyi kaydeder;
+  /// ardından tüm cihazlardaki oturumlar kapanır ve kullanıcı yeni şifresiyle giriş yapar.
+  Future<void> completeRecovery(String newPassword) async {
+    try {
+      await _auth.updateUser(UserAttributes(password: newPassword));
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+    await _signOutQuietly(scope: SignOutScope.global);
+    await _cache.clear();
+  }
+
+  Future<void> cancelRecovery() async {
+    await _signOutQuietly();
+    await _cache.clear();
   }
 
   /// Kod doğrulanır, yeni şifre atanır ve tüm cihazlardaki oturumlar kapanır (kullanıcı yeniden giriş yapar).
@@ -289,3 +311,62 @@ class RegistrationNotice extends Notifier<bool> {
 }
 
 final registrationNoticeProvider = NotifierProvider<RegistrationNotice, bool>(RegistrationNotice.new);
+
+// ---------------------------------------------------------------------------
+// Şifre sıfırlama bağlantısı (deep link) ile açılan kurtarma oturumu
+// ---------------------------------------------------------------------------
+
+class RecoveryState {
+  const RecoveryState({this.active = false, this.error});
+
+  /// E-postadaki bağlantı doğrulandı: "Yeni şifre" ekranı gösterilmeli
+  final bool active;
+
+  /// Bağlantı geçersiz / süresi dolmuş
+  final String? error;
+
+  @override
+  bool operator ==(Object other) => other is RecoveryState && other.active == active && other.error == error;
+
+  @override
+  int get hashCode => Object.hash(active, error);
+}
+
+class PasswordRecoveryController extends Notifier<RecoveryState> {
+  @override
+  RecoveryState build() {
+    final sub = ref.watch(supabaseClientProvider).auth.onAuthStateChange.listen(
+      (data) {
+        if (data.event == AuthChangeEvent.passwordRecovery) state = const RecoveryState(active: true);
+      },
+      // Bağlantı açılırken oluşan hata (süresi dolmuş / başka cihazda istenmiş bağlantı)
+      onError: (Object e) {
+        if (e is! AuthException) return;
+        final expired = e.statusCode == 'otp_expired' || e.code == 'access_denied' || e.message.contains('expired');
+        state = RecoveryState(
+          error: expired
+              ? 'Şifre sıfırlama bağlantısının süresi dolmuş. Lütfen yeni bağlantı isteyin.'
+              : 'Bağlantı doğrulanamadı. Bağlantıyı, isteği yaptığınız cihazda açın veya e-postadaki kodu kullanın.',
+        );
+      },
+    );
+    ref.onDispose(sub.cancel);
+    return const RecoveryState();
+  }
+
+  Future<void> complete(String newPassword) async {
+    await ref.read(authRepositoryProvider).completeRecovery(newPassword);
+    state = const RecoveryState();
+  }
+
+  Future<void> cancel() async {
+    await ref.read(authRepositoryProvider).cancelRecovery();
+    state = const RecoveryState();
+  }
+
+  void clearError() {
+    if (state.error != null) state = const RecoveryState();
+  }
+}
+
+final passwordRecoveryProvider = NotifierProvider<PasswordRecoveryController, RecoveryState>(PasswordRecoveryController.new);

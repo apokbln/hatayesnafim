@@ -23,6 +23,10 @@ class Env {
   /// Veritabanındaki app_config.legal_base_url doluysa o kullanılır (uygulama güncellemesi gerekmez).
   static const legalBaseUrl = String.fromEnvironment('LEGAL_BASE_URL');
 
+  /// Şifre sıfırlama e-postasındaki bağlantı uygulamayı bu adresle açar (Android intent-filter + iOS URL scheme).
+  /// Supabase → Authentication → URL Configuration → Redirect URLs listesinde de bulunmalı.
+  static const authRedirectUrl = 'hatayesnafim://reset-password';
+
   /// Görsel deposu (Storage) — herkese açık "images" kovası
   static const imageBucket = 'images';
 }

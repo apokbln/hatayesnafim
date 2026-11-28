@@ -68,9 +68,33 @@ class Api {
     }
   }
 
+  /// Yönetim paneli içerik görseli (banner vb.): `content/<kind>/<zaman>-<rastgele>.<uzantı>`
+  Future<ImageRef> uploadContentImage({required String kind, required XFile file}) async {
+    final name = file.name.toLowerCase();
+    final (ext, mime) = name.endsWith('.png')
+        ? ('png', 'image/png')
+        : name.endsWith('.webp')
+            ? ('webp', 'image/webp')
+            : ('jpg', 'image/jpeg');
+    final path = 'content/$kind/${DateTime.now().millisecondsSinceEpoch}-${_rand()}.$ext';
+    final bucket = client.storage.from(Env.imageBucket);
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024) {
+        throw ApiException('Dosya boyutu en fazla 5 MB olabilir', code: 'UPLOAD_ERROR', statusCode: 413);
+      }
+      await bucket
+          .uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, cacheControl: '31536000', upsert: false))
+          .timeout(const Duration(seconds: 60));
+      return ImageRef(url: bucket.getPublicUrl(path), publicId: path);
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
   /// Artık kullanılmayan görselleri siler (en iyi çaba; hata kullanıcıya yansımaz)
   Future<void> removeImages(Iterable<String?> paths) async {
-    final list = paths.whereType<String>().where((p) => p.startsWith('shops/')).toList();
+    final list = paths.whereType<String>().where((p) => p.startsWith('shops/') || p.startsWith('content/')).toList();
     if (list.isEmpty) return;
     try {
       await client.storage.from(Env.imageBucket).remove(list);

@@ -10,9 +10,8 @@ hatay-esnafim/
 │   ├─ scripts/seed.mjs      Admin hesabı + demo veriler
 │   ├─ scripts/render-legal.mjs  Yasal metinleri statik HTML olarak üretir
 │   └─ legal/                Yasal metin şablonları
-├─ mobile/                   Flutter
-│   ├─ lib/main.dart         →  Mobil uygulama (Müşteri + Esnaf)
-│   └─ lib/main_admin.dart   →  Web yönetim paneli (Admin)
+├─ mobile/                   Flutter mobil uygulama (Müşteri + Esnaf) — lib/main.dart
+├─ admin-panel/              Web yönetim paneli (React + TypeScript + Tailwind + Vite)
 └─ docs/ARCHITECTURE.md      Mimari kararlar
 ```
 
@@ -38,7 +37,7 @@ Proje: `https://tzxvbftxepcrqqejhwnq.supabase.co`
 ```bash
 supabase login                                   # projenin bulunduğu hesapla
 supabase link --project-ref tzxvbftxepcrqqejhwnq
-supabase db push                                 # supabase/migrations → şema, fonksiyonlar, storage kovası
+supabase db push                                 # supabase/migrations → şema, fonksiyonlar, storage kovası, pg_cron görevi
 supabase functions deploy account admin push     # Edge Functions
 ```
 
@@ -67,15 +66,53 @@ supabase functions deploy account admin push     # Edge Functions
      legal_base_url = 'https://ALANADINIZ.com';   -- yasal sayfaların yayınlandığı adres
    ```
 
-### Push bildirimleri (FCM)
+> Uygulama ayarlarının çoğu (abonelik ücreti, destek bilgileri, bakım modu, kampanya onayı, yasaklı kelimeler,
+> ilçe/kategori listeleri, yasal metinler, SSS, özellik anahtarları) artık **Yönetim Paneli → Uygulama Ayarları**
+> ve **Yasal Metinler ve SSS** sayfalarından yönetilir; SQL gerekmez.
 
-Firebase Console → Proje ayarları → *Hizmet hesapları* → **Yeni özel anahtar oluştur** → inen JSON'u secret olarak ekleyin:
+### Bildirim ve iletişim kanalları
+
+Panelde **Bildirim ve İletişim** sayfası üç kanalı destekler. Ayarlanmayan kanal panelde "ayarlı değil" olarak görünür.
+
+| Kanal | Secret'lar |
+|---|---|
+| Push (FCM) | `FIREBASE_SERVICE_ACCOUNT` — Firebase → Proje ayarları → *Hizmet hesapları* → **Yeni özel anahtar oluştur** (JSON) |
+| E-posta (Resend) | `RESEND_API_KEY`, `MAIL_FROM` (ör. `Hatay Mobil Esnafım <bildirim@alanadiniz.com>`, alan adı Resend'de doğrulanmış olmalı) |
+| SMS (Netgsm) | `NETGSM_USERCODE`, `NETGSM_PASSWORD`, `NETGSM_HEADER` (onaylı SMS başlığı) |
 
 ```bash
 supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat firebase-service-account.json)"
+supabase secrets set RESEND_API_KEY=re_xxx MAIL_FROM="Hatay Mobil Esnafım <bildirim@alanadiniz.com>"
+supabase secrets set NETGSM_USERCODE=... NETGSM_PASSWORD=... NETGSM_HEADER=...
+supabase functions deploy push
 ```
 
 iOS için APNs anahtarını Firebase'e yükleyin (Proje ayarları → Cloud Messaging → APNs Authentication Key).
+
+> ⚠️ Ticari elektronik ileti (reklam/kampanya duyurusu) gönderimi için alıcıların İYS onayı gerekir.
+> E-posta ve SMS kanallarını yalnızca bilgilendirme amaçlı (abonelik hatırlatma vb.) kullanın.
+
+### Zamanlanmış gönderim (pg_cron + pg_net)
+
+`20261129000000_admin_panel_v2.sql` migration'ı `pg_cron` ve `pg_net` eklentilerini açar ve her dakika çalışan
+`dispatch-scheduled-messages` görevini kurar. Görev, zamanı gelen mesaj varsa `push` fonksiyonunu çağırır.
+
+- Eklentiler açılamazsa migration bir uyarıyla devam eder: Dashboard → **Database → Extensions** → `pg_cron` ve `pg_net`'i açıp
+  migration'ın son `do $$ ... $$` bloğunu SQL Editor'de tekrar çalıştırın.
+- Fonksiyon adresi `private.settings` tablosundaki `functions_url` değerinden okunur (varsayılan: bu projenin adresi).
+  Farklı bir projede: `update private.settings set value = 'https://PROJE.supabase.co/functions/v1' where key = 'functions_url';`
+
+### Yönetici rolleri
+
+| Rol | Erişim |
+|---|---|
+| Süper Admin | Her şey |
+| Moderatör | Genel bakış, analiz, esnafları görüntüleme, kampanyalar, onay kuyruğu, şikayetler |
+| Muhasebe | Genel bakış, analiz + gelir raporu, esnafları görüntüleme, abonelik uzatma, ödemeler |
+
+Yeni yönetici: **Kullanıcılar ve Yöneticiler → Yönetici ekle** (geçici şifre üretilir, ilk girişte değiştirilir).
+Yetki kontrolleri veritabanında (`private.require_perm`) ve Edge Function'larda yapılır; panel yalnızca yetkili sayfaları gösterir.
+Tüm yönetici işlemleri **İşlem Kaydı**'na yazılır.
 
 ---
 
@@ -106,26 +143,39 @@ Farklı bir proje için: `flutter run --dart-define-from-file=prod.json` (örnek
 
 ---
 
-## 5. Admin paneli
+## 5. Yönetim paneli (React)
+
+`admin-panel/` klasöründe; React 18 + TypeScript + Tailwind CSS + Vite. Veriler doğrudan Supabase'ten gelir
+(aynı RPC'ler ve Edge Function'lar); ayrı bir API sunucusu yoktur. Gereken: Node.js 20+.
 
 ```bash
-cd mobile
-flutter run -d chrome -t lib/main_admin.dart --web-port 5000        # geliştirme
-flutter build web -t lib/main_admin.dart --release                   # canlı → build/web
+cd admin-panel
+npm install
+npm run dev          # http://localhost:5000
+npm run build        # canlı → dist/
 ```
 
-`build/web` klasörünü herhangi bir statik barındırmaya yükleyin (Firebase Hosting, Netlify, Vercel, Cloudflare Pages).
-Yasal metinler aynı derlemeye `legal/*.html` olarak dahildir (bkz. aşağı).
+Supabase adresi ve publishable key `src/lib/supabase.ts` içinde varsayılan olarak tanımlıdır. Farklı bir proje için
+`.env.example` → `.env` kopyalayıp `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` girin. **Secret key asla konmaz.**
+
+`dist/` klasörünü herhangi bir statik barındırmaya yükleyin (Vercel, Netlify, Cloudflare Pages, Firebase Hosting).
+Vercel için `admin-panel/vercel.json` hazırdır (SPA yönlendirmesi + önbellek başlıkları): Vercel'de projenin
+*Root Directory* ayarını `admin-panel` yapın; *Build Command* `npm run build`, *Output Directory* `dist`.
+Tüm sayfalar `/index.html`'e yönlenir, `/legal/*.html` statik olarak sunulur.
 
 ---
 
 ## 6. Yasal metinler (KVKK, gizlilik, koşullar, hesap silme)
 
+Metinler veritabanında tutulur ve **Yönetim Paneli → Yasal Metinler ve SSS** sayfasından düzenlenir; mobil uygulama
+bunları kendi içinde gösterir. "Kullanıcılardan yeniden onay iste" seçilirse sürüm yükselir ve tüm kullanıcılar bir
+sonraki girişte yeni Kullanım Koşulları'nı onaylar. Mağaza listeleri (Google Play) için statik web sayfaları da üretilebilir:
+
 ```bash
-node supabase/scripts/render-legal.mjs      # → mobile/web/legal/*.html
+node supabase/scripts/render-legal.mjs      # → admin-panel/public/legal/*.html
 ```
 
-Admin paneli web derlemesiyle birlikte `https://ALANADINIZ.com/legal/kvkk.html` gibi yayınlanır.
+Yönetim paneli derlemesiyle birlikte `https://ALANADINIZ.com/legal/kvkk.html` gibi yayınlanır.
 Bu adresin kökünü `app_config.legal_base_url` alanına yazın; uygulama bağlantıları oradan alır.
 Google Play için: *Gizlilik politikası* → `/legal/gizlilik.html`, *Hesap silme* → `/legal/hesap-silme.html`.
 
@@ -144,6 +194,11 @@ Google Play için: *Gizlilik politikası* → `/legal/gizlilik.html`, *Hesap sil
 | 7 | Mobil | **Kampanya Ekle** → görsel, başlık, fiyat, süre | "Yayında" sekmesinde ve müşteri akışında görünür |
 | 8 | Admin | Esnaf detayı → **Süre ekle / ayarla** → geçmiş bir tarih | Kampanyaları müşteri akışından anında kaybolur |
 | 9 | Admin | Tekrar **30 gün ekle**, tutar gir | Kampanyalar geri gelir; Ödemeler sayfasında kayıt oluşur |
+| 10 | Admin | Ayarlar → Moderasyon → **Kampanya onayı** aç | Esnafın yeni kampanyası "İncelemede" sekmesine düşer |
+| 11 | Admin | Onay Kuyruğu → **Onayla** | Kampanya müşteri akışında görünür, esnafa bildirim gider |
+| 12 | Admin | Vitrin → Banner ekle, bir kampanyayı **Sponsorlu** yap | Ana sayfada banner ve "Öne çıkanlar" şeridi |
+| 13 | Admin | Ayarlar → **Bakım modu** aç | Mobil uygulama bakım ekranı gösterir |
+| 14 | Mobil | Hesabım → **KVKK başvurusu** | Panelde KVKK Başvuruları'nda 30 günlük süreyle görünür |
 
 Demo esnaf hesapları: `demo-kunefe@hatayesnafim.com`, `demo-market@…`, `demo-kasap@…`, `demo-giyim@…`, `demo-bekleyen@…` — şifre: `Demo12345`
 
@@ -164,5 +219,8 @@ JWT/SMTP/Cloudinary anahtarlarını geçersiz kılmanız (rotate) önerilir.
 | Kayıt / giriş sırasında "Sunucu hatası (404)" | Edge Functions yüklenmemiş: `supabase functions deploy account admin push` |
 | "permission denied for function ..." | Migration eksik/yarım uygulanmış: `supabase db push` |
 | Şifre sıfırlama e-postasında kod yok | Reset Password şablonuna `{{ .Token }}` ekleyin |
-| Bildirim gönderilemiyor (PUSH_NOT_CONFIGURED) | `supabase secrets set FIREBASE_SERVICE_ACCOUNT=...` sonra `supabase functions deploy push` |
+| Bildirim gönderilemiyor (CHANNEL_NOT_CONFIGURED) | İlgili kanalın secret'larını ekleyin (bkz. Bildirim ve iletişim kanalları), sonra `supabase functions deploy push` |
+| Zamanlanmış mesaj "Zamanlandı"da kalıyor | `pg_cron` / `pg_net` eklentileri açık mı? `select * from cron.job;` ile görevi kontrol edin |
+| Panelde bir sayfa görünmüyor | Yönetici rolünüz o sayfaya yetkili değil (Kullanıcılar ve Yöneticiler → rol) |
+| Mobil uygulama "Kısa bir bakımdayız" diyor | Panel → Uygulama Ayarları → Bakım modu kapalı olmalı |
 | Görsel yüklenmiyor | Dosya JPG/PNG/WEBP ve 5 MB altı olmalı; kampanya görseli için esnaf onaylı olmalı |

@@ -7,6 +7,7 @@ import '../../features/account/account_screen.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/auth_screens.dart';
 import '../../features/campaigns/campaign_screens.dart';
+import '../../features/legal/legal_screens.dart';
 import '../../features/merchant/campaign_form_screen.dart';
 import '../../features/merchant/merchant_home.dart';
 import '../../features/merchant/merchant_stats_screen.dart';
@@ -26,14 +27,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final auth = ValueNotifier<AuthState>(ref.read(authControllerProvider));
   ref.listen<AuthState>(authControllerProvider, (_, next) => auth.value = next);
   ref.onDispose(auth.dispose);
+  // E-postadaki şifre sıfırlama bağlantısı (deep link) → "Yeni şifre" ekranı
+  final recovery = ValueNotifier<RecoveryState>(ref.read(passwordRecoveryProvider));
+  ref.listen<RecoveryState>(passwordRecoveryProvider, (_, next) => recovery.value = next);
+  ref.onDispose(recovery.dispose);
+  String? shownRecoveryError; // aynı hata için yalnızca bir kez yönlendir (geri tuşu döngüye girmesin)
 
   return GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/',
-    refreshListenable: auth,
+    refreshListenable: Listenable.merge([auth, recovery]),
     redirect: (context, state) {
       final a = auth.value;
+      final r = recovery.value;
       final loc = state.matchedLocation;
+
+      // Bağlantı doğrulandıysa her şeyden önce yeni şifre belirlenir
+      if (r.active) return loc == '/new-password' ? null : '/new-password';
+      if (loc == '/new-password') return '/login';
+      // Bağlantı geçersiz / süresi dolmuş → uyarıyla birlikte "Şifremi unuttum"
+      if (r.error != null && r.error != shownRecoveryError && a.status != AuthStatus.unknown && !a.isLoggedIn) {
+        shownRecoveryError = r.error;
+        if (loc != '/forgot-password') return '/forgot-password';
+      }
 
       // Oturum geri yüklenirken açılış ekranı
       if (a.status == AuthStatus.unknown) {
@@ -79,12 +95,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/campaign/:id', builder: (_, s) => CampaignDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/shop/:id', builder: (_, s) => ShopProfileScreen(idOrSlug: s.pathParameters['id']!)),
 
+      // ---- Yasal metinler, SSS, KVKK başvurusu (yönetim panelinden yönetilir) ----
+      GoRoute(path: '/legal/:key', parentNavigatorKey: _rootKey, builder: (_, s) => LegalDocScreen(docKey: s.pathParameters['key']!)),
+      GoRoute(
+        path: '/faq',
+        parentNavigatorKey: _rootKey,
+        builder: (_, s) => FaqScreen(audience: s.uri.queryParameters['audience'] == 'merchants' ? 'merchants' : 'customers'),
+      ),
+      GoRoute(path: '/privacy-request', parentNavigatorKey: _rootKey, builder: (_, _) => const PrivacyRequestScreen()),
+
       // ---- Giriş / kayıt ----
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/register-merchant', builder: (_, __) => const MerchantRegisterScreen()),
       GoRoute(path: '/forgot-password', builder: (_, s) => ForgotPasswordScreen(initialEmail: s.extra is String ? s.extra as String : null)),
       GoRoute(path: '/change-password', builder: (_, __) => const ChangePasswordScreen()),
+      GoRoute(path: '/new-password', builder: (_, __) => const NewPasswordScreen()),
       GoRoute(path: '/accept-terms', builder: (_, __) => const AcceptTermsScreen()),
 
       // ---- Esnaf paneli ----

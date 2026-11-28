@@ -24,7 +24,9 @@ export function userClient(req: Request): SupabaseClient {
   });
 }
 
-export type Caller = { user: User; role: 'customer' | 'merchant' | 'admin'; isActive: boolean };
+export type AdminRole = 'super' | 'moderator' | 'accountant';
+export type Perm = 'any' | 'moderation' | 'finance' | 'super';
+export type Caller = { user: User; role: 'customer' | 'merchant' | 'admin'; adminRole: AdminRole | null; isActive: boolean };
 
 /** Authorization başlığındaki JWT'yi doğrular, profil rolünü getirir */
 export async function requireCaller(req: Request): Promise<Caller> {
@@ -32,16 +34,47 @@ export async function requireCaller(req: Request): Promise<Caller> {
   if (!token) throw ApiError.unauthorized();
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) throw ApiError.unauthorized('Oturumunuz sona erdi, lütfen tekrar giriş yapın', 'INVALID_TOKEN');
-  const profile = await rpc<{ role: Caller['role']; isActive: boolean } | null>('svc_get_profile', { p_user: data.user.id });
+  const profile = await rpc<{ role: Caller['role']; adminRole: AdminRole | null; isActive: boolean } | null>('svc_get_profile', {
+    p_user: data.user.id,
+  });
   if (!profile) throw ApiError.unauthorized('Hesap bulunamadı', 'INVALID_TOKEN');
   if (!profile.isActive) throw ApiError.forbidden('Hesabınız devre dışı bırakılmış', 'ACCOUNT_DISABLED');
-  return { user: data.user, role: profile.role, isActive: profile.isActive };
+  return { user: data.user, role: profile.role, adminRole: profile.adminRole ?? null, isActive: profile.isActive };
 }
 
-export async function requireAdmin(req: Request): Promise<Caller> {
+/** Admin rolleri ve yetkileri veritabanındaki private.has_perm ile aynı */
+export function hasPerm(adminRole: AdminRole | null, perm: Perm): boolean {
+  const r = adminRole ?? 'super';
+  if (perm === 'any') return true;
+  if (perm === 'moderation') return r === 'super' || r === 'moderator';
+  if (perm === 'finance') return r === 'super' || r === 'accountant';
+  return r === 'super';
+}
+
+export async function requireAdmin(req: Request, perm: Perm = 'super'): Promise<Caller> {
   const caller = await requireCaller(req);
-  if (caller.role !== 'admin') throw ApiError.forbidden();
+  if (caller.role !== 'admin' || !hasPerm(caller.adminRole, perm)) throw ApiError.forbidden();
   return caller;
+}
+
+/** İşlem kaydı (yönetici işlemleri) — hata işlemi durdurmaz */
+export async function audit(
+  actor: string,
+  action: string,
+  targetType: string | null,
+  targetId: string | null,
+  label: string | null,
+  details?: Record<string, unknown>,
+): Promise<void> {
+  const { error } = await admin.rpc('svc_audit', {
+    p_actor: actor,
+    p_action: action,
+    p_type: targetType,
+    p_id: targetId,
+    p_label: label,
+    p_details: details ?? null,
+  });
+  if (error) console.error('[audit]', error);
 }
 
 /** service_role ile RPC; hata → ApiError */

@@ -6,6 +6,7 @@ import '../../core/network/api_client.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/widgets/common.dart';
+import '../meta/meta.dart';
 
 /// Müşteri etkileşimleri: şikayet bildirimi + "Ara / WhatsApp" tıklama sayacı.
 /// Sayaç sadece sayı tutar; kimin aradığı kaydedilmez.
@@ -35,15 +36,16 @@ final engagementRepositoryProvider = Provider<EngagementRepository>(
   (ref) => EngagementRepository(ref.watch(apiProvider), ref.watch(installIdProvider)),
 );
 
-/// Veritabanındaki report_reasons tablosuyla aynı anahtarlar
-const reportReasons = [
-  ('misleading', 'Yanıltıcı fiyat veya indirim', Icons.price_change_outlined),
-  ('inappropriate', 'Uygunsuz içerik veya görsel', Icons.no_photography_outlined),
-  ('fraud', 'Dolandırıcılık şüphesi', Icons.gpp_maybe_outlined),
-  ('wrong_info', 'Yanlış adres veya iletişim bilgisi', Icons.wrong_location_outlined),
-  ('closed', 'İşletme kapanmış', Icons.store_mall_directory_outlined),
-  ('other', 'Diğer', Icons.more_horiz),
-];
+/// Şikayet sebebi simgeleri (sebepler yönetim panelinden yönetilir, metinler /meta ile gelir)
+IconData reportReasonIcon(String key) => switch (key) {
+      'misleading' => Icons.price_change_outlined,
+      'inappropriate' => Icons.no_photography_outlined,
+      'fraud' => Icons.gpp_maybe_outlined,
+      'wrong_info' => Icons.wrong_location_outlined,
+      'closed' => Icons.store_mall_directory_outlined,
+      'other' => Icons.more_horiz,
+      _ => Icons.report_outlined,
+    };
 
 /// Kampanya veya işletme şikayet formu (alt sayfa)
 Future<void> showReportSheet(BuildContext context, {String? campaignId, String? shopId, required String subject}) {
@@ -112,6 +114,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reasons = ref.watch(metaProvider.select((m) => m.reportReasons));
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ConstrainedBox(
@@ -126,18 +129,18 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
               const SizedBox(height: 4),
               Text(widget.subject, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft)),
               const SizedBox(height: 12),
-              for (final r in reportReasons)
+              for (final r in reasons)
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                   dense: true,
-                  leading: Icon(r.$3, color: AppColors.inkSoft),
-                  title: Text(r.$2),
+                  leading: Icon(reportReasonIcon(r.key), color: AppColors.inkSoft),
+                  title: Text(r.label),
                   trailing: Icon(
-                    _reason == r.$1 ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: _reason == r.$1 ? AppColors.brand : AppColors.inkSoft,
+                    _reason == r.key ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: _reason == r.key ? AppColors.brand : AppColors.inkSoft,
                   ),
                   onTap: () => setState(() {
-                    _reason = r.$1;
+                    _reason = r.key;
                     _error = null;
                   }),
                 ),

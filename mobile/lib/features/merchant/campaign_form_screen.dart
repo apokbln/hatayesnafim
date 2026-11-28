@@ -7,6 +7,7 @@ import '../../core/models/models.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
+import '../meta/meta.dart';
 import 'merchant_providers.dart';
 
 const _maxDurationDays = 45;
@@ -175,7 +176,13 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
         await repo.createCampaign(body);
       }
       if (!mounted) return;
-      showSnack(context, _isEdit ? 'Kampanya güncellendi' : 'Kampanya oluşturuldu');
+      final approval = ref.read(metaProvider).campaignApproval;
+      showSnack(
+        context,
+        approval
+            ? (_isEdit ? 'Kampanya kaydedildi. İçerik değiştiyse onaydan sonra yayına çıkar.' : 'Kampanya onaya gönderildi')
+            : (_isEdit ? 'Kampanya güncellendi' : 'Kampanya oluşturuldu'),
+      );
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) showSnack(context, ApiException.from(e).message, error: true);
@@ -197,6 +204,43 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
+            if (ref.watch(metaProvider.select((m) => m.campaignApproval))) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.info.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.info.withValues(alpha: 0.25)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.fact_check_outlined, color: AppColors.info),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Kampanyanız yönetici onayından sonra yayına çıkar; içeriği değiştirdiğinizde tekrar incelenir.',
+                        style: TextStyle(fontSize: 13.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              gap,
+            ],
+            if (widget.initial?.isRejected ?? false) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.danger.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Text(
+                  'Bu kampanya reddedildi${widget.initial!.moderationNote != null ? ': ${widget.initial!.moderationNote}' : ''}. Düzeltip kaydedin.',
+                  style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
+                ),
+              ),
+              gap,
+            ],
             // Görsel
             AspectRatio(
               aspectRatio: 16 / 9,

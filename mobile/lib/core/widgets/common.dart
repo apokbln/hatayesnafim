@@ -421,3 +421,44 @@ class DeveloperCredit extends StatelessWidget {
     );
   }
 }
+
+
+/// Yönetimin doğruladığı işletme rozeti (mavi tik)
+class VerifiedBadge extends StatelessWidget {
+  const VerifiedBadge({super.key, this.size = 16});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Doğrulanmış işletme',
+      child: Icon(Icons.verified_rounded, size: size, color: AppColors.info, semanticLabel: 'Doğrulanmış işletme'),
+    );
+  }
+}
+
+/// "Sponsorlu" / "Öne çıkan" etiketi
+class FeaturedPill extends StatelessWidget {
+  const FeaturedPill({super.key, required this.label, this.sponsored = false});
+
+  final String label;
+  final bool sponsored;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = sponsored ? const Color(0xFF7C3AED) : AppColors.warning;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.pill)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(sponsored ? Icons.campaign_rounded : Icons.star_rounded, size: 12, color: Colors.white),
+          const SizedBox(width: 3),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
+}

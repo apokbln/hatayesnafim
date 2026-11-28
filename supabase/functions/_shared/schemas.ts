@@ -40,4 +40,10 @@ export const adminCreateShop = z.object({
   trialDays: z.coerce.number().int().min(0).max(90).optional(),
 });
 
+export const adminCreateAdmin = z.object({
+  name,
+  email,
+  adminRole: z.enum(['super', 'moderator', 'accountant'], { message: 'Geçerli bir rol seçin' }),
+});
+
 export const uuid = z.string().uuid('Geçersiz kimlik');

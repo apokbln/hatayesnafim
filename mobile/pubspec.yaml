@@ -1,5 +1,5 @@
 name: hatay_esnafim
-description: Hatay esnafının haftalık kampanya ve indirim platformu (Müşteri + Esnaf mobil, Admin web).
+description: Hatay esnafının haftalık kampanya ve indirim platformu (Müşteri + Esnaf mobil). Yönetim paneli → admin-panel/ (React).
 publish_to: "none"
 # Her Play Store yüklemesinde +sayı (versionCode) artırılmalı: 1.0.0+1 → 1.0.1+2 ...
 version: 1.0.0+1

@@ -137,6 +137,7 @@ class _ShopLine extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        if (shop.isVerified) ...[const SizedBox(width: 3), const VerifiedBadge(size: 14)],
         const SizedBox(width: 8),
         const Icon(Icons.location_on_rounded, size: 13, color: AppColors.inkSoft),
         const SizedBox(width: 2),
@@ -192,6 +193,12 @@ class CampaignCard extends StatelessWidget {
                     if (campaign.discountPercent != null)
                       Positioned(top: 12, left: 12, child: DiscountBadge(percent: campaign.discountPercent!)),
                     Positioned(top: 12, right: 12, child: EndsInChip(endsAt: campaign.endsAt)),
+                    if (campaign.featured != null)
+                      Positioned(
+                        left: 12,
+                        bottom: 12,
+                        child: FeaturedPill(label: campaign.featured!.label, sponsored: campaign.featured!.isSponsored),
+                      ),
                   ],
                 ),
               ),
@@ -286,6 +293,10 @@ class CampaignListTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
+                        if (campaign.featured != null) ...[
+                          FeaturedPill(label: campaign.featured!.label, sponsored: campaign.featured!.isSponsored),
+                          const SizedBox(height: 4),
+                        ],
                         Text(
                           campaign.title,
                           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.2),
@@ -696,7 +707,12 @@ class ShopContactCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(shop.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                      Row(
+                        children: [
+                          Flexible(child: Text(shop.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                          if (shop.isVerified) ...[const SizedBox(width: 4), const VerifiedBadge(size: 18)],
+                        ],
+                      ),
                       const SizedBox(height: 2),
                       Text(meta.categoryLabel(shop.category), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft)),
                     ],
@@ -746,6 +762,7 @@ class ContactButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void track(String type) => ref.read(engagementRepositoryProvider).track(type, shopId: shopId, campaignId: campaignId);
+    final showWhatsapp = ref.watch(metaProvider.select((m) => m.flag(Flags.whatsappContact)));
 
     return Row(
       children: [
@@ -759,7 +776,7 @@ class ContactButtons extends ConsumerWidget {
             label: const Text('Ara'),
           ),
         ),
-        if (whatsapp != null) ...[
+        if (whatsapp != null && showWhatsapp) ...[
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton.icon(

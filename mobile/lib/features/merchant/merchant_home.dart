@@ -13,6 +13,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/double_back_exit.dart';
 import '../account/account_screen.dart';
 import '../auth/auth_controller.dart';
+import '../home/home_content.dart';
 import '../meta/meta.dart';
 import 'merchant_providers.dart';
 
@@ -85,8 +86,14 @@ class MerchantMenuButton extends ConsumerWidget {
             ref.invalidate(merchantShopProvider);
             ref.invalidate(merchantSubscriptionProvider);
             ref.invalidate(merchantStatsProvider);
+            ref.invalidate(homeContentProvider);
+            unawaited(ref.read(metaProvider.notifier).load());
           case 'password':
             context.push('/change-password');
+          case 'faq':
+            context.push('/faq?audience=merchants');
+          case 'privacy':
+            context.push('/privacy-request');
           case 'delete':
             await showDeleteAccountDialog(context, ref);
           case 'logout':
@@ -101,6 +108,9 @@ class MerchantMenuButton extends ConsumerWidget {
         _menuItem('customer', Icons.visibility_outlined, 'Müşteri görünümü'),
         _menuItem('refresh', Icons.refresh, 'Yenile'),
         _menuItem('password', Icons.lock_outline, 'Şifre değiştir'),
+        if (ref.read(metaProvider).flag(Flags.faq, audience: 'merchants')) _menuItem('faq', Icons.help_outline_rounded, 'Sık sorulan sorular'),
+        if (ref.read(metaProvider).flag(Flags.privacyRequests, audience: 'merchants'))
+          _menuItem('privacy', Icons.privacy_tip_outlined, 'Kişisel verilerim (KVKK)'),
         _menuItem('logout', Icons.logout, 'Çıkış yap'),
         _menuItem('delete', Icons.delete_forever_outlined, 'Hesabımı sil', color: AppColors.danger),
       ],
@@ -238,6 +248,7 @@ class _MerchantStatusViewState extends ConsumerState<MerchantStatusView> {
 
 const _tabs = [
   (CampaignStatus.active, 'Yayında'),
+  (CampaignStatus.review, 'İncelemede'),
   (CampaignStatus.scheduled, 'Planlı'),
   (CampaignStatus.unpublished, 'Taslak'),
   (CampaignStatus.expired, 'Biten'),
@@ -300,6 +311,7 @@ class MyCampaignsScreen extends ConsumerWidget {
         ),
         body: Column(
           children: [
+            _MerchantAnnouncements(district: shop.district),
             _SubscriptionBanner(subscription: shop.subscription),
             Expanded(
               child: TabBarView(children: [for (final t in _tabs) _CampaignTab(status: t.$1)]),
@@ -371,6 +383,28 @@ void _showApprovedDialog(BuildContext context, ShopSummary shop, {bool reactivat
       ],
     ),
   );
+}
+
+/// Yönetim panelinden esnaflara yayınlanan duyurular
+class _MerchantAnnouncements extends ConsumerWidget {
+  const _MerchantAnnouncements({required this.district});
+
+  final String district;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(metaProvider.select((m) => m.flag(Flags.announcements, audience: 'merchants')))) return const SizedBox.shrink();
+    final items = ref.watch(homeContentProvider((district: district, audience: 'merchants'))).value?.announcements ?? const [];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return ConstrainedBox(
+      // Çok duyuru varsa liste alanını yemesin
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.35),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 10),
+        child: AnnouncementList(items: items, padding: const EdgeInsets.symmetric(horizontal: 12)),
+      ),
+    );
+  }
 }
 
 class _SubscriptionBanner extends StatelessWidget {
@@ -462,6 +496,8 @@ class _MerchantCampaignTile extends ConsumerWidget {
         CampaignStatus.active => AppColors.success,
         CampaignStatus.scheduled => AppColors.info,
         CampaignStatus.hidden => AppColors.danger,
+        CampaignStatus.pendingReview => AppColors.warning,
+        CampaignStatus.rejected => AppColors.danger,
         _ => AppColors.muted,
       };
 
@@ -533,6 +569,16 @@ class _MerchantCampaignTile extends ConsumerWidget {
                           ),
                       ],
                     ),
+                    if (c.status == CampaignStatus.rejected && c.moderationNote != null) ...[
+                      const SizedBox(height: 6),
+                      Text('Red sebebi: ${c.moderationNote}',
+                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger, fontWeight: FontWeight.w700)),
+                      Text('Düzenleyip kaydettiğinizde tekrar incelenir.', style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+                    ] else if (c.status == CampaignStatus.pendingReview) ...[
+                      const SizedBox(height: 6),
+                      Text('Yönetici onayından sonra müşterilere gösterilecek.',
+                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600)),
+                    ],
                   ],
                 ),
               ),
@@ -544,7 +590,12 @@ class _MerchantCampaignTile extends ConsumerWidget {
                     case 'publish':
                       await _run(context, ref, () => repo.setPublished(c.id, !c.isPublished), c.isPublished ? 'Yayından kaldırıldı' : 'Yayına alındı');
                     case 'duplicate':
-                      await _run(context, ref, () => repo.duplicate(c.id), 'Kampanya kopyalandı ve yayına alındı');
+                      await _run(
+                        context,
+                        ref,
+                        () => repo.duplicate(c.id),
+                        ref.read(metaProvider).campaignApproval ? 'Kampanya kopyalandı, onaydan sonra yayına çıkacak' : 'Kampanya kopyalandı ve yayına alındı',
+                      );
                     case 'delete':
                       final ok = await confirmDialog(context, title: 'Kampanyayı sil', message: '"${c.title}" kalıcı olarak silinsin mi?', confirmLabel: 'Sil', destructive: true);
                       if (ok && context.mounted) await _run(context, ref, () => repo.deleteCampaign(c.id), 'Kampanya silindi');
@@ -554,7 +605,8 @@ class _MerchantCampaignTile extends ConsumerWidget {
                   const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
                   if (c.status != CampaignStatus.expired)
                     PopupMenuItem(value: 'publish', child: Text(c.isPublished ? 'Yayından kaldır' : 'Yayına al')),
-                  const PopupMenuItem(value: 'duplicate', child: Text('Kopyala (yeni dönem için)')),
+                  if (ref.read(metaProvider).flag(Flags.campaignDuplicate, audience: 'merchants'))
+                    const PopupMenuItem(value: 'duplicate', child: Text('Kopyala (yeni dönem için)')),
                   const PopupMenuItem(value: 'delete', child: Text('Sil', style: TextStyle(color: AppColors.danger))),
                 ],
               ),

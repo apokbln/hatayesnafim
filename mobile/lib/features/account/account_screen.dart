@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_exception.dart';
+import '../../core/utils/crash_reporter.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/launchers.dart';
 import '../../core/utils/legal.dart';
 import '../../core/widgets/common.dart';
 import '../auth/auth_controller.dart';
+import '../legal/legal_screens.dart';
 import '../meta/meta.dart';
 
 class AccountScreen extends ConsumerWidget {
@@ -103,7 +105,12 @@ class AccountScreen extends ConsumerWidget {
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(16),
                   leading: ShopAvatar(logoUrl: auth.shop!.logoUrl, radius: 24),
-                  title: Text(auth.shop!.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: Row(
+                    children: [
+                      Flexible(child: Text(auth.shop!.name, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      if (auth.shop!.isVerified) ...[const SizedBox(width: 4), const VerifiedBadge(size: 16)],
+                    ],
+                  ),
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Align(alignment: Alignment.centerLeft, child: ShopStatusChip(status: auth.shop!.status)),
@@ -147,6 +154,13 @@ class AccountScreen extends ConsumerWidget {
           Card(
             child: Column(
               children: [
+                if (meta.flag(Flags.faq))
+                  ListTile(
+                    leading: const Icon(Icons.help_outline_rounded),
+                    title: const Text('Sık sorulan sorular'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(auth.isMerchant ? '/faq?audience=merchants' : '/faq'),
+                  ),
                 if (meta.supportPhone != null)
                   ListTile(
                     leading: const Icon(Icons.call_outlined),
@@ -167,10 +181,10 @@ class AccountScreen extends ConsumerWidget {
                     subtitle: Text(meta.supportEmail!),
                     onTap: () => sendEmail(context, meta.supportEmail!),
                   ),
-                const ListTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text('Hatay Mobil Esnafım'),
-                  subtitle: Text('Sürüm 0.1.0 · Hatay\'ın yerel esnafı için kampanya platformu'),
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: const Text('Hatay Mobil Esnafım'),
+                  subtitle: Text('Sürüm ${kAppVersion.split('+').first} · Hatay\'ın yerel esnafı için kampanya platformu'),
                 ),
               ],
             ),
@@ -179,13 +193,35 @@ class AccountScreen extends ConsumerWidget {
           Card(
             child: Column(
               children: [
-                for (final (i, doc) in LegalDoc.values.indexed) ...[
-                  if (i > 0) const Divider(height: 1),
+                // Yönetim panelinden yönetilen metinler (sunucuya ulaşılamazsa sabit web sayfaları)
+                if (meta.legalDocs.isNotEmpty)
+                  for (final (i, doc) in meta.legalDocs.indexed) ...[
+                    if (i > 0) const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(_legalIcon(doc.key)),
+                      title: Text(doc.title),
+                      trailing: Icon(doc.inApp ? Icons.chevron_right : Icons.open_in_new_rounded, size: doc.inApp ? 24 : 18),
+                      onTap: () => openLegal(context, meta, doc.key),
+                    ),
+                  ]
+                else
+                  for (final (i, doc) in LegalDoc.values.indexed) ...[
+                    if (i > 0) const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(doc.icon),
+                      title: Text(doc.title),
+                      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                      onTap: () => openLegalDoc(context, doc),
+                    ),
+                  ],
+                if (meta.flag(Flags.privacyRequests)) ...[
+                  const Divider(height: 1),
                   ListTile(
-                    leading: Icon(doc.icon),
-                    title: Text(doc.title),
-                    trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                    onTap: () => openLegalDoc(context, doc),
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: const Text('KVKK başvurusu'),
+                    subtitle: const Text('Verilerinize erişim, düzeltme veya silme talebi'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/privacy-request'),
                   ),
                 ],
               ],
@@ -267,6 +303,14 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) async 
     showSnack(context, 'Hesabınız silindi');
   }
 }
+
+IconData _legalIcon(String key) => switch (key) {
+      'kvkk' => Icons.shield_outlined,
+      'gizlilik' => Icons.privacy_tip_outlined,
+      'kosullar' => Icons.gavel_outlined,
+      'hesap-silme' => Icons.person_remove_outlined,
+      _ => Icons.description_outlined,
+    };
 
 class ShopStatusChip extends StatelessWidget {
   const ShopStatusChip({super.key, required this.status});

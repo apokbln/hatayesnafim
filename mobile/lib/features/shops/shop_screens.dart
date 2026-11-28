@@ -159,7 +159,12 @@ class _ShopTile extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(shop.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                      Row(
+                        children: [
+                          Flexible(child: Text(shop.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                          if (shop.isVerified) ...[const SizedBox(width: 4), const VerifiedBadge(size: 16)],
+                        ],
+                      ),
                       const SizedBox(height: 4),
                       Row(
                         children: [
@@ -252,6 +257,7 @@ class ShopProfileScreen extends ConsumerWidget {
                         left: 12,
                         child: CircleIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onPressed: () => context.pop()),
                       ),
+                      if (meta.flag(Flags.contentReports))
                       Positioned(
                         top: MediaQuery.paddingOf(context).top + 8,
                         right: 12,
@@ -285,7 +291,17 @@ class ShopProfileScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 10),
-                        Text(shop.name, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+                        Row(
+                          children: [
+                            Flexible(child: Text(shop.name, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900))),
+                            if (shop.isVerified) ...[const SizedBox(width: 6), const VerifiedBadge(size: 22)],
+                          ],
+                        ),
+                        if (shop.isVerified)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Text('Doğrulanmış işletme', style: TextStyle(color: AppColors.info, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                          ),
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: 8,

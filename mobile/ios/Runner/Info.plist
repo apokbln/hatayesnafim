@@ -51,6 +51,23 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- Şifre sıfırlama e-postasındaki bağlantı uygulamayı açar: hatayesnafim://reset-password -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.kablantech.hatayesnafim</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hatayesnafim</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Bağlantıyı Supabase (app_links) işler; Flutter'ın kendi router'a yönlendirmesi kapalı -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

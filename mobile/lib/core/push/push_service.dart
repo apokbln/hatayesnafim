@@ -65,7 +65,7 @@ class PushService {
 
     _c.listen<AuthState>(authControllerProvider, (_, __) => _sync());
     _c.listen<CampaignFilter>(campaignFilterProvider, (prev, next) {
-      if (prev?.district != next.district) _sync();
+      if (prev?.district != next.district || prev?.category != next.category) _sync();
     });
 
     _token = await _fetchToken();
@@ -96,8 +96,11 @@ class PushService {
     if (token == null || auth.status == AuthStatus.unknown) return;
 
     // Esnafın ilçesi sunucuda işletmesinden alınır; müşteride uygulamada seçili ilçe
-    final district = auth.isMerchant ? null : _c.read(campaignFilterProvider).district;
-    final key = '$token|${auth.user?.id}|${auth.user?.role}|$district';
+    final filter = _c.read(campaignFilterProvider);
+    final district = auth.isMerchant ? null : filter.district;
+    // Müşteride seçili kategori: yönetim panelinden kategoriye göre hedefli bildirim için
+    final category = auth.isMerchant ? null : filter.category;
+    final key = '$token|${auth.user?.id}|${auth.user?.role}|$district|$category';
     if (key == _lastSyncedKey) return;
     _lastSyncedKey = key;
 
@@ -106,6 +109,7 @@ class PushService {
         'p_token': token,
         'p_platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
         'p_district': district,
+        'p_category': category,
       });
     } catch (e) {
       _lastSyncedKey = null; // bir sonraki tetiklemede tekrar denensin
@@ -153,7 +157,7 @@ class PushService {
     }
     final router = _c.read(appRouterProvider);
     // Detay sayfaları üstüne açılır (geri tuşu akışa döner); sekmeler doğrudan seçilir
-    if (route.startsWith('/campaign/') || route.startsWith('/shop/')) {
+    if (route.startsWith('/campaign/') || route.startsWith('/shop/') || route.startsWith('/faq') || route.startsWith('/legal/')) {
       unawaited(router.push(route));
     } else {
       router.go(route);
