@@ -90,6 +90,9 @@ class ApiException implements Exception {
   }
 
   static ApiException _fromAuth(AuthException e) {
+    if (e is AuthSessionMissingException) {
+      return ApiException('Oturum bulunamadı. Lütfen şifre sıfırlama kodunu yeniden isteyin.', code: 'SESSION_MISSING', statusCode: 401);
+    }
     final status = int.tryParse(e.statusCode ?? '');
     final code = e.code;
     final message = switch (code) {

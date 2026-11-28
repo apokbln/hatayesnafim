@@ -145,25 +145,38 @@ class AuthRepository {
   }
 
   /// Kod doğrulanır, yeni şifre atanır ve tüm cihazlardaki oturumlar kapanır (kullanıcı yeniden giriş yapar).
+  ///
+  /// verifyOTP(recovery) `passwordRecovery` olayı yayınlar; bu olay bağlantıyla gelen akış sanılıp
+  /// "Yeni şifre" ekranına yönlendirmesin diye [isCodeRecovery] işaretlenir.
   Future<void> resetPassword({required String email, required String code, required String newPassword}) async {
     if (!RegExp(r'^\d{6}$').hasMatch(code.trim())) {
       throw ApiException('Kod 6 haneli olmalı', code: 'VALIDATION_ERROR', statusCode: 400);
     }
+    _codeRecovery = true;
     try {
-      await _auth.verifyOTP(email: email.trim().toLowerCase(), token: code.trim(), type: OtpType.recovery);
-    } catch (e) {
-      final err = ApiException.from(e);
-      if (err.statusCode != null) throw ApiException('Kod hatalı veya süresi dolmuş', code: 'INVALID_RESET_CODE', statusCode: 400);
-      throw err;
+      try {
+        await _auth.verifyOTP(email: email.trim().toLowerCase(), token: code.trim(), type: OtpType.recovery);
+      } catch (e) {
+        final err = ApiException.from(e);
+        if (err.statusCode != null) throw ApiException('Kod hatalı veya süresi dolmuş', code: 'INVALID_RESET_CODE', statusCode: 400);
+        throw err;
+      }
+      try {
+        await _auth.updateUser(UserAttributes(password: newPassword));
+      } catch (e) {
+        await _signOutQuietly();
+        throw ApiException.from(e);
+      }
+      await _signOutQuietly(scope: SignOutScope.global);
+    } finally {
+      _codeRecovery = false;
     }
-    try {
-      await _auth.updateUser(UserAttributes(password: newPassword));
-    } catch (e) {
-      await _signOutQuietly();
-      throw ApiException.from(e);
-    }
-    await _signOutQuietly(scope: SignOutScope.global);
   }
+
+  bool _codeRecovery = false;
+
+  /// Şifre, e-postadaki kodla (ForgotPasswordScreen) sıfırlanıyor
+  bool get isCodeRecovery => _codeRecovery;
 
   Future<void> deleteAccount(String password) async {
     await _api.fn('account', {'action': 'delete_account', 'password': password});
@@ -337,7 +350,10 @@ class PasswordRecoveryController extends Notifier<RecoveryState> {
   RecoveryState build() {
     final sub = ref.watch(supabaseClientProvider).auth.onAuthStateChange.listen(
       (data) {
-        if (data.event == AuthChangeEvent.passwordRecovery) state = const RecoveryState(active: true);
+        // Kodla sıfırlamada da aynı olay gelir; o akış kendi ekranında tamamlanır
+        if (data.event == AuthChangeEvent.passwordRecovery && !ref.read(authRepositoryProvider).isCodeRecovery) {
+          state = const RecoveryState(active: true);
+        }
       },
       // Bağlantı açılırken oluşan hata (süresi dolmuş / başka cihazda istenmiş bağlantı)
       onError: (Object e) {
