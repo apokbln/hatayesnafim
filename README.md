@@ -50,14 +50,24 @@ supabase functions deploy account admin push     # Edge Functions
    - *Allow new users to sign up*: **kapalı** (kayıt `account` Edge Function'ı ile yapılır; doğrudan signUp gerekmez)
    - *Confirm email*: **kapalı** (eski sistemle aynı: hesap hemen kullanılabilir)
    - *Email OTP Length*: **6**
-2. **Authentication → Emails → Reset Password** şablonu — uygulama 6 haneli kod bekler, şablonda kodu gösterin:
-   ```html
-   <h2>Hatay Mobil Esnafım</h2>
-   <p>Şifre sıfırlama kodunuz:</p>
-   <p style="font-size:32px;font-weight:bold;letter-spacing:8px">{{ .Token }}</p>
-   <p>Kod 15 dakika geçerlidir. Bu isteği siz yapmadıysanız dikkate almayın.</p>
-   ```
-3. **Authentication → Emails → SMTP Settings**: kendi SMTP sağlayıcınızı girin (Supabase'in yerleşik e-postası saatte birkaç e-postayla sınırlıdır).
+2. **Authentication → Emails → SMTP Settings** → *Enable Custom SMTP* (Resend):
+
+   | Alan | Değer |
+   |---|---|
+   | Sender email | `destek@hatayesnafim.com` (Resend'de doğrulanmış alan adından) |
+   | Sender name | `Hatay Mobil Esnafım` |
+   | Host | `smtp.resend.com` |
+   | Port | `465` |
+   | Username | `resend` |
+   | Password | Resend API anahtarı (`re_...`) |
+
+   Alan adını önce Resend → **Domains** bölümünden ekleyip DNS kayıtlarıyla (SPF, DKIM) doğrulayın; doğrulanmamış
+   adresten gönderim yapılamaz. Supabase'in yerleşik e-postası saatte birkaç e-postayla sınırlıdır ve yalnızca
+   ekip üyelerine gider; canlıda özel SMTP zorunludur. Ardından **Authentication → Rate Limits → Emails** sınırını
+   ihtiyaca göre yükseltin.
+3. **Authentication → Emails → Reset Password** şablonu — uygulama 6 haneli kod bekler.
+   Konu: `Şifre sıfırlama kodunuz: {{ .Token }}`, gövde: [`supabase/templates/reset-password.html`](supabase/templates/reset-password.html)
+   dosyasının içeriği.
 4. **Ayarlar** (destek telefonu, abonelik ücreti, yasal metin adresi) → SQL Editor:
    ```sql
    update app_config set
@@ -77,12 +87,12 @@ Panelde **Bildirim ve İletişim** sayfası üç kanalı destekler. Ayarlanmayan
 | Kanal | Secret'lar |
 |---|---|
 | Push (FCM) | `FIREBASE_SERVICE_ACCOUNT` — Firebase → Proje ayarları → *Hizmet hesapları* → **Yeni özel anahtar oluştur** (JSON) |
-| E-posta (Resend) | `RESEND_API_KEY`, `MAIL_FROM` (ör. `Hatay Mobil Esnafım <bildirim@alanadiniz.com>`, alan adı Resend'de doğrulanmış olmalı) |
+| E-posta (Resend) | `RESEND_API_KEY`, `MAIL_FROM` (ör. `Hatay Mobil Esnafım <destek@hatayesnafim.com>`, alan adı Resend'de doğrulanmış olmalı) |
 | SMS (Netgsm) | `NETGSM_USERCODE`, `NETGSM_PASSWORD`, `NETGSM_HEADER` (onaylı SMS başlığı) |
 
 ```bash
 supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat firebase-service-account.json)"
-supabase secrets set RESEND_API_KEY=re_xxx MAIL_FROM="Hatay Mobil Esnafım <bildirim@alanadiniz.com>"
+supabase secrets set RESEND_API_KEY=re_xxx MAIL_FROM="Hatay Mobil Esnafım <destek@hatayesnafim.com>"
 supabase secrets set NETGSM_USERCODE=... NETGSM_PASSWORD=... NETGSM_HEADER=...
 supabase functions deploy push
 ```

@@ -13,7 +13,7 @@
  *
  * Gizli değerler (supabase secrets set ...):
  *   FIREBASE_SERVICE_ACCOUNT  Firebase → Proje ayarları → Hizmet hesapları → "Yeni özel anahtar oluştur" (JSON veya base64)
- *   RESEND_API_KEY, MAIL_FROM  ör. MAIL_FROM="Hatay Mobil Esnafım <bildirim@alanadiniz.com>" (alan adı Resend'de doğrulanmış olmalı)
+ *   RESEND_API_KEY, MAIL_FROM  ör. MAIL_FROM="Hatay Mobil Esnafım <destek@hatayesnafim.com>" (alan adı Resend'de doğrulanmış olmalı)
  *   NETGSM_USERCODE, NETGSM_PASSWORD, NETGSM_HEADER  (Netgsm API kullanıcısı ve onaylı SMS başlığı)
  * Ayarlı olmayan kanal panelde "ayarlı değil" olarak görünür; uygulamanın geri kalanı etkilenmez.
  */
