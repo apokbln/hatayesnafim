@@ -23,7 +23,6 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const AuditPage = lazy(() => import('./pages/AuditPage'));
 const ErrorsPage = lazy(() => import('./pages/ErrorsPage'));
 
-/** Oturum + geçici şifre + rol yetkisi kontrolü */
 function Guard({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
   const loc = useLocation();
