@@ -1,0 +1,6 @@
+# Vercel yalnızca admin-panel'i derler; mobil ve Supabase kaynakları yüklenmez
+mobile
+supabase
+docs
+admin-panel/node_modules
+admin-panel/dist

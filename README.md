@@ -158,10 +158,22 @@ npm run build        # canlı → dist/
 Supabase adresi ve publishable key `src/lib/supabase.ts` içinde varsayılan olarak tanımlıdır. Farklı bir proje için
 `.env.example` → `.env` kopyalayıp `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` girin. **Secret key asla konmaz.**
 
-`dist/` klasörünü herhangi bir statik barındırmaya yükleyin (Vercel, Netlify, Cloudflare Pages, Firebase Hosting).
-Vercel için `admin-panel/vercel.json` hazırdır (SPA yönlendirmesi + önbellek başlıkları): Vercel'de projenin
-*Root Directory* ayarını `admin-panel` yapın; *Build Command* `npm run build`, *Output Directory* `dist`.
-Tüm sayfalar `/index.html`'e yönlenir, `/legal/*.html` statik olarak sunulur.
+### Vercel'de yayınlama
+
+Repo kökündeki `vercel.json` hazır; Vercel'de ek ayar gerekmez:
+
+1. vercel.com → **Add New → Project** → GitHub'daki `hatayesnafim` reposunu seçin (**Import**).
+2. *Framework Preset*: **Other** bırakın, *Root Directory*: **boş (repo kökü)**. Build/Output ayarları `vercel.json`'dan okunur:
+   `npm ci --prefix admin-panel` → `npm run build --prefix admin-panel` → `admin-panel/dist`.
+3. **Deploy**. Sonraki her `git push` (master) otomatik yayınlanır; diğer dallar önizleme adresi alır.
+4. (İsteğe bağlı) *Settings → Domains*: `panel.alanadiniz.com` gibi bir alan adı ekleyin.
+5. (İsteğe bağlı) Farklı bir Supabase projesi için *Settings → Environment Variables*:
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (girilmezse varsayılan proje kullanılır).
+
+Yasal sayfalar aynı adreste `/legal/kvkk.html` vb. olarak yayınlanır; bu adresin kökünü panelden
+**Uygulama Ayarları → Genel → Yasal metin web adresi** alanına yazın.
+
+> Alternatif: Vercel'de *Root Directory* = `admin-panel` seçilirse `admin-panel/vercel.json` kullanılır (Output: `dist`).
 
 ---
 

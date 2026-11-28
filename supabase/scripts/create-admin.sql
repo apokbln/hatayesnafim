@@ -8,7 +8,7 @@
 do $$
 declare
   v_email    text := lower(trim('admin@hatayesnafim.com'));   -- ← e-posta
-  v_password text := 'FiRh0FsBkTqy0R!73';                    -- ← şifre (en az 8 karakter)
+  v_password text := 'BURAYA-GUCLU-BIR-SIFRE-YAZIN';         -- ← şifre (en az 8 karakter) — çalıştırdıktan sonra geri silin
   v_name     text := 'Sistem Yöneticisi';                     -- ← ad soyad
   v_id       uuid;
 begin
