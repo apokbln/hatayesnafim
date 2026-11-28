@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import 'theme/app_theme.dart';
 
+/// Sayfa bağlamı olmadan SnackBar göstermek için (ör. uygulama açıkken gelen push bildirimi)
+final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 /// Mobil ve admin uygulamalarının ortak MaterialApp kabuğu
 class HatayApp extends ConsumerWidget {
   const HatayApp({super.key, required this.title, required this.routerProvider});
@@ -17,6 +20,7 @@ class HatayApp extends ConsumerWidget {
     return MaterialApp.router(
       title: title,
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: rootMessengerKey,
       theme: AppTheme.light(),
       routerConfig: ref.watch(routerProvider),
       // Telefonun yazı boyutu çok büyük ayarlıysa taşmaları önlemek için ölçek sınırlanır

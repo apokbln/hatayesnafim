@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/json.dart';
 import '../../core/network/api_client.dart';
+import '../../core/utils/legal.dart';
 
 class Option {
   const Option(this.key, this.label);
@@ -38,7 +39,7 @@ class AppMeta {
   String categoryLabel(String? key) =>
       categories.firstWhere((c) => c.key == key, orElse: () => Option(key ?? '', key ?? '')).label;
 
-  /// Backend'e ulaşılamazsa kullanılan gömülü liste (backend/src/config/constants.js ile aynı)
+  /// Sunucuya ulaşılamazsa kullanılan gömülü liste (supabase/migrations: districts / categories ile aynı)
   static const fallback = AppMeta(
     districts: [
       Option('antakya', 'Antakya'),
@@ -101,8 +102,9 @@ class MetaController extends Notifier<AppMeta> {
 
   Future<void> load() async {
     try {
-      final res = await ref.read(apiProvider).get('/meta');
-      if (ref.mounted) state = AppMeta.fromJson(res.data);
+      final data = await ref.read(apiProvider).rpc('get_meta');
+      LegalLinks.baseUrl = str(asMap(asMap(data)['legal'])['baseUrl']);
+      if (ref.mounted) state = AppMeta.fromJson(data);
     } catch (_) {
       // Çevrimdışı: gömülü liste kullanılmaya devam eder
     }

@@ -121,7 +121,8 @@ class _ShopLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final meta = ref.watch(metaProvider);
+    // Tüm meta yerine yalnızca etiket izlenir: /meta yüklendiğinde etiket aynıysa kart yeniden çizilmez
+    final districtLabel = ref.watch(metaProvider.select((m) => m.districtLabel(shop.district)));
     final theme = Theme.of(context);
     return Row(
       children: [
@@ -142,7 +143,7 @@ class _ShopLine extends ConsumerWidget {
         Flexible(
           flex: 2,
           child: Text(
-            meta.districtLabel(shop.district),
+            districtLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),

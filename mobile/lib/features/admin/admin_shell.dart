@@ -42,6 +42,7 @@ const _destinations = [
   ('/errors', Icons.bug_report_outlined, 'Hatalar'),
   ('/users', Icons.people_outline, 'Kullanıcılar'),
   ('/payments', Icons.receipt_long_outlined, 'Ödemeler'),
+  ('/notifications', Icons.notifications_outlined, 'Bildirimler'),
 ];
 
 /// Telefon / dar tarayıcı penceresi: yan menü yerine çekmece menü, tek sütun düzen

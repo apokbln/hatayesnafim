@@ -1,4 +1,51 @@
-# Hatay Mobil Esnafım — MVP Mimari Dokümanı (Adım 1)
+# Hatay Mobil Esnafım — Mimari Doküman
+
+## ★ Güncel mimari: Supabase (28.11.2026)
+
+MongoDB + Node.js/Express API kaldırıldı; yerine **Supabase** kullanılıyor. Ayrı bir API sunucusu yok.
+
+| Eski | Yeni |
+|---|---|
+| MongoDB (Mongoose modelleri) | Postgres tabloları — `supabase/migrations/20261128000000_init.sql` |
+| Express uç noktaları | `SECURITY DEFINER` RPC fonksiyonları (aynı JSON şekillerini döndürür) |
+| JWT access/refresh + `tokenVersion` | Supabase Auth (oturum yenileme, oturum iptali `auth.sessions`) |
+| bcrypt + `User.password` | Supabase Auth şifreleri |
+| zod doğrulaması | RPC içinde doğrulama (`private.shop_input`, `private.apply_campaign_input`) + Edge Function'larda zod |
+| Cloudinary / `backend/uploads` | Storage `images` kovası: `shops/<shopId>/...`, esnaf yalnızca kendi klasörüne yazar |
+| `Campaign.shopInfo` kopyası + `syncFromShop` hook'u | Kaldırıldı — kampanya ↔ işletme indeksli JOIN (tutarsızlık riski yok) |
+| Bellek içi tekrar sayım filtresi / express-rate-limit | `private.event_dedupe`, `private.rate_limits` tabloları (sunucu yeniden başlasa da korunur) |
+| firebase-admin | `push` Edge Function — FCM HTTP v1 (servis hesabı secret'ı) |
+| nodemailer şifre sıfırlama kodu | Supabase Auth OTP (`resetPasswordForEmail` + `verifyOTP(type: recovery)`) |
+| `/legal/*` Express sayfaları | `supabase/scripts/render-legal.mjs` → statik HTML |
+
+**Güvenlik modeli:** Tüm tablolarda RLS açık ve politika yok; `anon`/`authenticated` rolleri tablolara doğrudan erişemez.
+İstemci yalnızca `public` şemasındaki RPC'leri çağırabilir; her RPC rolü/sahipliği kendisi kontrol eder
+(`private.me()`, `private.my_shop()`, `private.require_admin()`). `svc_*` fonksiyonları yalnızca `service_role`
+(Edge Functions) içindir. Hatalar `ERRCODE 'PT4xx'` ile fırlatılır → HTTP durum kodu; `DETAIL` = makine kodu, `HINT` = form alanı.
+
+### Uç nokta → RPC / Edge Function eşlemesi
+
+| Eski REST | Yeni |
+|---|---|
+| `GET /meta` | `rpc get_meta` |
+| `GET /campaigns`, `/campaigns/:id` | `rpc list_campaigns`, `get_campaign` |
+| `GET /shops`, `/shops/:idOrSlug` (+`/campaigns`) | `rpc list_shops`, `get_shop` (profil + kampanyalar tek istekte) |
+| `POST /events`, `/reports`, `/client-errors` | `rpc track_event`, `create_report`, `log_client_error` |
+| `POST /devices`, `/devices/unregister` | `rpc register_device`, `unregister_device` |
+| `POST /auth/login`, `/auth/refresh`, `/auth/logout` | Supabase Auth `signInWithPassword` / otomatik yenileme / `signOut` + `rpc get_me(p_login)` |
+| `POST /auth/register`, `/auth/register-merchant`, `/auth/me/delete` | Edge Function `account` |
+| `GET/PATCH /auth/me`, `POST /auth/me/accept-terms` | `rpc get_me`, `update_me`, `accept_terms` |
+| `PATCH /auth/me/password`, `forgot/reset-password` | Supabase Auth `updateUser`, `resetPasswordForEmail`, `verifyOTP` |
+| `/merchant/*` | `rpc merchant_*` (görseller Storage'a doğrudan yüklenir → `merchant_set_shop_image`) |
+| `/admin/*` (veri) | `rpc admin_*` |
+| `POST /admin/shops`, `/admin/users/:id/reset-password`, `PATCH /admin/users/:id/status` | Edge Function `admin` |
+| `/admin/notifications*` | Edge Function `push` + `rpc admin_list_push` |
+
+---
+
+> Aşağıdaki bölümler MVP'nin ilk (MongoDB/Express) tasarımını anlatır; alan adları ve iş kuralları aynen korunmuştur.
+
+# (Geçmiş) MVP Mimari Dokümanı (Adım 1)
 
 > Kapsam: Müşteri + Esnaf tek mobil uygulama (Flutter), Admin & ödeme web paneli (Flutter Web), Node.js/Express REST API, MongoDB (Mongoose).
 > Kapsam dışı: QR/kupon sistemi, canlı GPS/harita. Adres metin olarak tutulur.

@@ -80,22 +80,26 @@ class AdminRepository {
 
   final Api _api;
 
-  Future<AdminDashboard> dashboard() async => AdminDashboard(asMap((await _api.get('/admin/dashboard')).data));
+  static String? _s(String? v) => v == null || v.isEmpty ? null : v;
 
-  Future<Paginated<ManagedShop>> shops(AdminShopQuery q) async {
-    final r = await _api.get('/admin/shops', query: {
-      'status': q.status,
-      'subscription': q.subscription,
-      'district': q.district,
-      'q': q.q,
-      'page': q.page,
-      'limit': 20,
-    });
-    return Paginated.fromJson(r.data, r.meta, ManagedShop.fromJson);
-  }
+  Future<AdminDashboard> dashboard() async => AdminDashboard(asMap(await _api.rpc('admin_dashboard')));
+
+  Future<Paginated<ManagedShop>> shops(AdminShopQuery q) => _api.page(
+        'admin_list_shops',
+        {
+          'p_status': _s(q.status),
+          'p_subscription': _s(q.subscription),
+          'p_district': _s(q.district),
+          'p_category': null,
+          'p_q': _s(q.q),
+          'p_page': q.page,
+          'p_limit': 20,
+        },
+        ManagedShop.fromJson,
+      );
 
   Future<AdminShopDetail> shop(String id) async {
-    final m = asMap((await _api.get('/admin/shops/$id')).data);
+    final m = asMap(await _api.rpc('admin_get_shop', {'p_id': id}));
     final stats = asMap(m['stats']);
     return (
       shop: ManagedShop.fromJson(m['shop']),
@@ -107,83 +111,102 @@ class AdminRepository {
 
   /// Esnaf adına hesap + onaylı işletme açar. Geçici şifre sadece bu yanıtta döner.
   Future<({ManagedShop shop, String temporaryPassword})> createShop(Map<String, dynamic> body) async {
-    final m = asMap((await _api.post('/admin/shops', body: body)).data);
+    final m = asMap(await _api.fn('admin', {'action': 'create_shop', ...body}));
     return (shop: ManagedShop.fromJson(m['shop']), temporaryPassword: '${m['temporaryPassword']}');
   }
 
   Future<ManagedShop> updateShop(String id, Map<String, dynamic> body) async =>
-      ManagedShop.fromJson((await _api.patch('/admin/shops/$id', body: body)).data);
+      ManagedShop.fromJson(await _api.rpc('admin_update_shop', {'p_id': id, 'p_body': body}));
 
   /// Geçici şifre üretir; kullanıcı ilk girişte yeni şifre belirler
   Future<String> resetPassword(String userId) async {
-    final m = asMap((await _api.post('/admin/users/$userId/reset-password')).data);
+    final m = asMap(await _api.fn('admin', {'action': 'reset_password', 'userId': userId}));
     return '${m['temporaryPassword']}';
   }
 
-  Future<void> approve(String id, int trialDays) => _api.patch('/admin/shops/$id/approve', body: {'trialDays': trialDays});
+  Future<void> approve(String id, int trialDays) => _api.rpc('admin_approve_shop', {'p_id': id, 'p_trial_days': trialDays});
 
-  Future<void> reject(String id, String reason) => _api.patch('/admin/shops/$id/reject', body: {'reason': reason});
+  Future<void> reject(String id, String reason) => _api.rpc('admin_reject_shop', {'p_id': id, 'p_reason': reason});
 
-  Future<void> suspend(String id, String reason) => _api.patch('/admin/shops/$id/suspend', body: {'reason': reason});
+  Future<void> suspend(String id, String reason) => _api.rpc('admin_suspend_shop', {'p_id': id, 'p_reason': reason});
 
-  Future<void> reactivate(String id) => _api.patch('/admin/shops/$id/reactivate');
+  Future<void> reactivate(String id) => _api.rpc('admin_reactivate_shop', {'p_id': id});
 
   Future<void> updateSubscription(String id, {int? extendDays, DateTime? endsAt, double? amount, String? note}) =>
-      _api.patch('/admin/shops/$id/subscription', body: {
-        if (extendDays != null) 'extendDays': extendDays,
-        if (endsAt != null) 'endsAt': endsAt.toUtc().toIso8601String(),
-        if (amount != null) 'amount': amount,
-        if (note != null && note.isNotEmpty) 'note': note,
+      _api.rpc('admin_update_subscription', {
+        'p_id': id,
+        'p_extend_days': extendDays,
+        'p_ends_at': endsAt?.toUtc().toIso8601String(),
+        'p_amount': amount,
+        'p_note': _s(note),
       });
 
-  Future<Paginated<Campaign>> campaigns(AdminCampaignQuery q) async {
-    final r = await _api.get('/admin/campaigns', query: {
-      'shopId': q.shopId,
-      'hidden': q.hidden,
-      'status': q.status,
-      'q': q.q,
-      'page': q.page,
-      'limit': 20,
-    });
-    return Paginated.fromJson(r.data, r.meta, Campaign.fromJson);
+  Future<Paginated<Campaign>> campaigns(AdminCampaignQuery q) => _api.page(
+        'admin_list_campaigns',
+        {
+          'p_shop_id': _s(q.shopId),
+          'p_district': null,
+          'p_hidden': q.hidden == null || q.hidden!.isEmpty ? null : q.hidden == 'true',
+          'p_status': _s(q.status),
+          'p_q': _s(q.q),
+          'p_page': q.page,
+          'p_limit': 20,
+        },
+        Campaign.fromJson,
+      );
+
+  Future<void> hideCampaign(String id, bool hidden) => _api.rpc('admin_hide_campaign', {'p_id': id, 'p_hidden': hidden});
+
+  Future<void> deleteCampaign(String id) async {
+    final m = asMap(await _api.rpc('admin_delete_campaign', {'p_id': id}));
+    await _api.removeImages([str(m['orphanedImage'])]);
   }
 
-  Future<void> hideCampaign(String id, bool hidden) => _api.patch('/admin/campaigns/$id/hide', body: {'hidden': hidden});
+  Future<Paginated<AppUser>> users(AdminUserQuery q) => _api.page(
+        'admin_list_users',
+        {'p_role': _s(q.role), 'p_is_active': null, 'p_q': _s(q.q), 'p_page': q.page, 'p_limit': 20},
+        AppUser.fromJson,
+      );
 
-  Future<void> deleteCampaign(String id) => _api.delete('/admin/campaigns/$id');
+  Future<void> setUserActive(String id, bool active) => _api.fn('admin', {'action': 'set_user_status', 'userId': id, 'isActive': active});
 
-  Future<Paginated<AppUser>> users(AdminUserQuery q) async {
-    final r = await _api.get('/admin/users', query: {'role': q.role, 'q': q.q, 'page': q.page, 'limit': 20});
-    return Paginated.fromJson(r.data, r.meta, AppUser.fromJson);
-  }
-
-  Future<void> setUserActive(String id, bool active) => _api.patch('/admin/users/$id/status', body: {'isActive': active});
-
-  Future<Paginated<AdminReport>> reports(AdminReportQuery q) async {
-    final r = await _api.get('/admin/reports', query: {'status': q.status, 'page': q.page, 'limit': 20});
-    return Paginated.fromJson(r.data, r.meta, AdminReport.fromJson);
-  }
+  Future<Paginated<AdminReport>> reports(AdminReportQuery q) => _api.page(
+        'admin_list_reports',
+        {'p_status': _s(q.status), 'p_page': q.page, 'p_limit': 20},
+        AdminReport.fromJson,
+      );
 
   Future<void> updateReport(String id, {required String status, String? adminNote, bool hideCampaign = false}) =>
-      _api.patch('/admin/reports/$id', body: {
-        'status': status,
-        if (adminNote != null && adminNote.isNotEmpty) 'adminNote': adminNote,
-        if (hideCampaign) 'hideCampaign': true,
+      _api.rpc('admin_update_report', {
+        'p_id': id,
+        'p_status': status,
+        'p_admin_note': _s(adminNote),
+        'p_hide_campaign': hideCampaign,
       });
 
-  Future<Paginated<AdminClientError>> clientErrors(AdminErrorQuery q) async {
-    final r = await _api.get('/admin/client-errors', query: {'resolved': q.resolved?.toString(), 'page': q.page, 'limit': 20});
-    return Paginated.fromJson(r.data, r.meta, AdminClientError.fromJson);
-  }
+  Future<Paginated<AdminClientError>> clientErrors(AdminErrorQuery q) => _api.page(
+        'admin_list_client_errors',
+        {'p_resolved': q.resolved, 'p_page': q.page, 'p_limit': 20},
+        AdminClientError.fromJson,
+      );
 
-  Future<void> setClientErrorResolved(String id, bool resolved) => _api.patch('/admin/client-errors/$id', body: {'resolved': resolved});
+  Future<void> setClientErrorResolved(String id, bool resolved) =>
+      _api.rpc('admin_set_client_error_resolved', {'p_id': id, 'p_resolved': resolved});
 
-  Future<void> deleteResolvedClientErrors() => _api.delete('/admin/client-errors');
+  Future<void> deleteResolvedClientErrors() => _api.rpc('admin_delete_resolved_client_errors');
 
-  Future<Paginated<Payment>> payments(int page) async {
-    final r = await _api.get('/admin/payments', query: {'page': page, 'limit': 20});
-    return Paginated.fromJson(r.data, r.meta, Payment.fromJson);
-  }
+  Future<Paginated<Payment>> payments(int page) =>
+      _api.page('admin_list_payments', {'p_shop_id': null, 'p_page': page, 'p_limit': 20}, Payment.fromJson);
+
+  // Push bildirimleri (Edge Function: FCM)
+  Future<Map<String, dynamic>> pushAudience(String? district) async =>
+      asMap(await _api.fn('push', {'action': 'audience', 'district': district}));
+
+  Future<Paginated<Map<String, dynamic>>> pushHistory(int page) =>
+      _api.page('admin_list_push', {'p_page': page, 'p_limit': 20}, asMap);
+
+  Future<Map<String, dynamic>> sendPush(Map<String, dynamic> body) async =>
+      asMap(await _api.fn('push', {'action': 'send', ...body}));
 }
 
 final adminRepositoryProvider = Provider<AdminRepository>((ref) => AdminRepository(ref.watch(apiProvider)));

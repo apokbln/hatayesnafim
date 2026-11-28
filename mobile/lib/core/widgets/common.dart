@@ -117,11 +117,23 @@ class AppNetworkImage extends StatelessWidget {
       );
     }
 
-    return CachedNetworkImage(
-      imageUrl: resolved,
-      fit: fit,
-      placeholder: (_, __) => placeholder,
-      errorWidget: (_, __, ___) => placeholder,
+    // Görsel, gösterileceği boyuta göre (ekran yoğunluğu dahil) çözülür: 96 px'lik bir küçük resim için
+    // 1600 px'lik fotoğrafın tamamı belleğe açılmaz → daha az bellek, kaydırırken takılma yok.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final w = constraints.maxWidth.isFinite ? (constraints.maxWidth * dpr).round() : null;
+        final h = w == null && constraints.maxHeight.isFinite ? (constraints.maxHeight * dpr).round() : null;
+        return CachedNetworkImage(
+          imageUrl: resolved,
+          fit: fit,
+          memCacheWidth: w,
+          memCacheHeight: h,
+          fadeInDuration: const Duration(milliseconds: 200),
+          placeholder: (_, _) => placeholder,
+          errorWidget: (_, _, _) => placeholder,
+        );
+      },
     );
   }
 }
@@ -326,6 +338,8 @@ class Skeleton extends StatefulWidget {
 
 class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+  // Her build'de yeni Animation oluşturulmasın (FadeTransition tekrar abone olmasın)
+  late final Animation<double> _opacity = Tween(begin: 0.45, end: 1.0).animate(_c);
 
   @override
   void dispose() {
@@ -336,7 +350,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     return FadeTransition(
-      opacity: Tween(begin: 0.45, end: 1.0).animate(_c),
+      opacity: _opacity,
       child: Container(
         width: widget.width,
         height: widget.height,

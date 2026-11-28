@@ -1,0 +1,31 @@
+# Supabase CLI yapılandırması (supabase link / db push / functions deploy)
+project_id = "hatayesnafim"
+
+[api]
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+site_url = "https://hatayesnafim.com"
+# Kayıt Edge Function (account) üzerinden yapılır; doğrudan signUp kapalı
+enable_signup = false
+
+[auth.email]
+enable_confirmations = false
+# Şifre sıfırlama kodu 6 haneli (uygulama 6 haneli kod bekler)
+otp_length = 6
+otp_expiry = 900
+
+[storage]
+file_size_limit = "5MiB"
+
+# JWT doğrulaması fonksiyonların içinde yapılır (kayıt misafir tarafından çağrılır)
+[functions.account]
+verify_jwt = false
+
+[functions.admin]
+verify_jwt = false
+
+[functions.push]
+verify_jwt = false

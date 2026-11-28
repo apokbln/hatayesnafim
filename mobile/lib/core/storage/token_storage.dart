@@ -1,32 +1,22 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Access/refresh token'ları ve son oturum bilgisini (çevrimdışı açılış için) güvenli depoda tutar.
-class TokenStorage {
-  TokenStorage([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
-
-  static const _kAccess = 'access_token';
-  static const _kRefresh = 'refresh_token';
-  static const _kSession = 'session';
+/// Güvenli anahtar-değer deposu (Keychain / Keystore).
+/// Tarayıcıda güvenli depolama (WebCrypto) yalnızca https veya localhost'ta çalışır;
+/// panel yerel ağ IP'si üzerinden (http://192.168.x.x) açıldığında tarayıcı deposuna geçilir.
+class SecureStore {
+  SecureStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
-  final _expired = StreamController<void>.broadcast();
-
-  String? _access;
-  String? _refresh;
-  bool _loaded = false;
-
-  /// Tarayıcıda güvenli depolama (WebCrypto) yalnızca https veya localhost'ta çalışır.
-  /// Panel yerel ağ IP'si üzerinden (http://192.168.x.x) açıldığında tarayıcı deposuna geçilir.
   bool _fallback = false;
   static const _fbPrefix = 'auth_';
 
-  Future<String?> _read(String key) async {
+  Future<String?> read(String key) async {
     if (!_fallback) {
       try {
         return await _storage.read(key: key);
@@ -38,7 +28,7 @@ class TokenStorage {
     return (await SharedPreferences.getInstance()).getString('$_fbPrefix$key');
   }
 
-  Future<void> _write(String key, String value) async {
+  Future<void> write(String key, String value) async {
     if (!_fallback) {
       try {
         return await _storage.write(key: key, value: value);
@@ -50,7 +40,7 @@ class TokenStorage {
     await (await SharedPreferences.getInstance()).setString('$_fbPrefix$key', value);
   }
 
-  Future<void> _delete(String key) async {
+  Future<void> delete(String key) async {
     if (!_fallback) {
       try {
         return await _storage.delete(key: key);
@@ -61,41 +51,60 @@ class TokenStorage {
     }
     await (await SharedPreferences.getInstance()).remove('$_fbPrefix$key');
   }
+}
 
-  /// Refresh token geçersiz olduğunda tetiklenir → AuthController misafir moda geçer.
-  Stream<void> get onSessionExpired => _expired.stream;
+final secureStore = SecureStore();
 
-  void notifySessionExpired() => _expired.add(null);
+/// Supabase oturumunu (access + refresh token) düz SharedPreferences yerine güvenli depoda tutar.
+class SupabaseSecureStorage extends LocalStorage {
+  SupabaseSecureStorage(this._store);
 
-  Future<void> _ensureLoaded() async {
-    if (_loaded) return;
-    _access = await _read(_kAccess);
-    _refresh = await _read(_kRefresh);
+  final SecureStore _store;
+  static const _key = 'sb_session';
+  String? _cached;
+  bool _loaded = false;
+
+  @override
+  Future<void> initialize() async {
+    _cached = await _store.read(_key);
     _loaded = true;
   }
 
-  Future<String?> get accessToken async {
-    await _ensureLoaded();
-    return _access;
+  @override
+  Future<bool> hasAccessToken() async => (await accessToken()) != null;
+
+  @override
+  Future<String?> accessToken() async {
+    if (!_loaded) await initialize();
+    return _cached;
   }
 
-  Future<String?> get refreshToken async {
-    await _ensureLoaded();
-    return _refresh;
-  }
-
-  Future<void> saveTokens(String access, String refresh) async {
-    _access = access;
-    _refresh = refresh;
+  @override
+  Future<void> persistSession(String persistSessionString) async {
+    _cached = persistSessionString;
     _loaded = true;
-    await _write(_kAccess, access);
-    await _write(_kRefresh, refresh);
+    await _store.write(_key, persistSessionString);
   }
 
-  Future<void> saveSession(Map<String, dynamic> session) => _write(_kSession, jsonEncode(session));
+  @override
+  Future<void> removePersistedSession() async {
+    _cached = null;
+    _loaded = true;
+    await _store.delete(_key);
+  }
+}
 
-  Future<Map<String, dynamic>?> readSession() async {
-    final raw = await _read(_kSession);
+/// Son oturum bilgisi (kullanıcı + işletme özeti): çevrimdışı açılışta uygulama hemen açılsın diye.
+class SessionCache {
+  SessionCache(this._store);
+
+  final SecureStore _store;
+  static const _key = 'session';
+
+  Future<void> save(Map<String, dynamic> session) => _store.write(_key, jsonEncode(session));
+
+  Future<Map<String, dynamic>?> read() async {
+    final raw = await _store.read(_key);
     if (raw == null) return null;
     try {
       return Map<String, dynamic>.from(jsonDecode(raw) as Map);
@@ -104,14 +113,7 @@ class TokenStorage {
     }
   }
 
-  Future<void> clear() async {
-    _access = null;
-    _refresh = null;
-    _loaded = true;
-    await _delete(_kAccess);
-    await _delete(_kRefresh);
-    await _delete(_kSession);
-  }
+  Future<void> clear() => _store.delete(_key);
 }
 
-final tokenStorageProvider = Provider<TokenStorage>((ref) => TokenStorage());
+final sessionCacheProvider = Provider<SessionCache>((ref) => SessionCache(secureStore));

@@ -5,11 +5,29 @@ final _tl2 = NumberFormat.currency(locale: 'tr_TR', symbol: '₺', decimalDigits
 
 String formatPrice(num value) => (value % 1 == 0 ? _tl0 : _tl2).format(value);
 
-String formatDate(DateTime d) => DateFormat('d MMMM y', 'tr_TR').format(d);
+// Biçimlendiriciler bir kez oluşturulur (liste öğelerinde her çağrıda yeniden kurulmasın)
+final _dLong = DateFormat('d MMMM y', 'tr_TR');
+final _dShort = DateFormat('d MMM', 'tr_TR');
+final _dTime = DateFormat('d MMM y HH:mm', 'tr_TR');
+final _dDayMonth = DateFormat('d MMMM', 'tr_TR');
+final _dWeekday = DateFormat('d MMMM EEEE', 'tr_TR');
+final _int = NumberFormat.decimalPattern('tr_TR');
+final _nonDigit = RegExp(r'\D');
 
-String formatShortDate(DateTime d) => DateFormat('d MMM', 'tr_TR').format(d);
+String formatDate(DateTime d) => _dLong.format(d);
 
-String formatDateTime(DateTime d) => DateFormat('d MMM y HH:mm', 'tr_TR').format(d);
+String formatShortDate(DateTime d) => _dShort.format(d);
+
+String formatDateTime(DateTime d) => _dTime.format(d);
+
+/// "14 Kasım"
+String formatDayMonth(DateTime d) => _dDayMonth.format(d);
+
+/// "14 Kasım Cuma"
+String formatDayMonthWeekday(DateTime d) => _dWeekday.format(d);
+
+/// "12.345"
+String formatInt(num v) => _int.format(v);
 
 /// "Bugün son gün", "Son 3 gün", "Sona erdi"
 String endsInLabel(DateTime end) {
@@ -26,7 +44,7 @@ bool isEndingSoon(DateTime end) {
 
 /// "0532 123 45 67" görünümü
 String formatPhone(String phone) {
-  var d = phone.replaceAll(RegExp(r'\D'), '');
+  var d = phone.replaceAll(_nonDigit, '');
   if (d.startsWith('90') && d.length == 12) d = '0${d.substring(2)}';
   if (d.length == 10) d = '0$d';
   if (d.length != 11) return phone;

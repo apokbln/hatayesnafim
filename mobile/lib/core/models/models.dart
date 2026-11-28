@@ -45,6 +45,13 @@ class SubscriptionInfo {
         'isActive': isActive,
         'daysLeft': daysLeft,
       };
+
+  @override
+  bool operator ==(Object other) =>
+      other is SubscriptionInfo && other.endsAt == endsAt && other.isActive == isActive && other.daysLeft == daysLeft;
+
+  @override
+  int get hashCode => Object.hash(endsAt, isActive, daysLeft);
 }
 
 // ---------------------------------------------------------------------------
@@ -121,6 +128,21 @@ class AppUser {
         'mustChangePassword': mustChangePassword,
         'termsAccepted': termsAccepted,
       };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppUser &&
+      other.id == id &&
+      other.name == name &&
+      other.email == email &&
+      other.role == role &&
+      other.phone == phone &&
+      other.isActive == isActive &&
+      other.mustChangePassword == mustChangePassword &&
+      other.termsAccepted == termsAccepted;
+
+  @override
+  int get hashCode => Object.hash(id, name, email, role, phone, isActive, mustChangePassword, termsAccepted);
 }
 
 // ---------------------------------------------------------------------------
@@ -195,6 +217,22 @@ class ShopSummary {
         'statusReason': statusReason,
         'subscription': subscription.toJson(),
       };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShopSummary &&
+      other.id == id &&
+      other.name == name &&
+      other.slug == slug &&
+      other.category == category &&
+      other.district == district &&
+      other.logoUrl == logoUrl &&
+      other.status == status &&
+      other.statusReason == statusReason &&
+      other.subscription == subscription;
+
+  @override
+  int get hashCode => Object.hash(id, name, slug, category, district, logoUrl, status, statusReason, subscription);
 }
 
 /// Müşteriye açık işletme profili

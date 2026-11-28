@@ -1,4 +1,4 @@
-/// TextFormField doğrulayıcıları (backend kurallarıyla aynı)
+/// TextFormField doğrulayıcıları (Supabase RPC / Edge Function kurallarıyla aynı)
 class Validators {
   Validators._();
 

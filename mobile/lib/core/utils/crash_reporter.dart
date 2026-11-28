@@ -1,22 +1,18 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-
-import '../config/env.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Uygulama sürümü — pubspec.yaml'daki `version` ile aynı tutun (hata kayıtlarında görünür).
 const kAppVersion = '1.0.0+1';
 
-/// Basit çökme / hata takibi: yakalanmamış hatalar kendi backend'imize gönderilir
-/// (POST /client-errors), admin panelinde "Hatalar" sayfasında görünür.
+/// Basit çökme / hata takibi: yakalanmamış hatalar Supabase'e gönderilir
+/// (log_client_error RPC), admin panelinde "Hatalar" sayfasında görünür.
 /// Kişi bilgisi gönderilmez: sadece hata metni, yığın izi, platform ve sürüm.
 /// Geliştirme modunda (flutter run) gönderilmez; hatalar zaten konsolda görünür.
 class CrashReporter {
   CrashReporter._();
 
-  static Dio? _dio;
   static final _sentThisSession = <int>{};
   static const _maxPerSession = 20;
 
@@ -34,7 +30,11 @@ class CrashReporter {
 
   /// Ağ kesintisi, görsel indirilememesi gibi hata olmayan durumlar kaydedilmez.
   static bool _isNoise(Object e, String msg) =>
-      e is DioException ||
+      e is AuthException ||
+      e is PostgrestException ||
+      e is FunctionException ||
+      e is StorageException ||
+      msg.contains('ClientException') ||
       msg.contains('NetworkImageLoadException') ||
       msg.contains('HTTP request failed, statusCode') ||
       msg.contains('Connection closed') ||
@@ -49,23 +49,17 @@ class CrashReporter {
     final key = Object.hash(msg, stack?.toString().split('\n').take(3).join());
     if (_sentThisSession.length >= _maxPerSession || !_sentThisSession.add(key)) return;
 
-    _dio ??= Dio(BaseOptions(
-      baseUrl: Env.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 5),
-      sendTimeout: const Duration(seconds: 5),
-      receiveTimeout: const Duration(seconds: 5),
-    ));
     try {
-      await _dio!.post('/client-errors', data: {
-        'message': msg.length > 1000 ? msg.substring(0, 1000) : msg,
-        if (stack != null) 'stack': _trim(stack.toString(), 6000),
-        if (context != null && context.isNotEmpty) 'context': _trim(context, 300),
-        'fatal': fatal,
-        'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
-        'appVersion': kAppVersion,
-      });
+      await Supabase.instance.client.rpc<dynamic>('log_client_error', params: {
+        'p_message': _trim(msg, 1000),
+        'p_stack': stack == null ? null : _trim(stack.toString(), 6000),
+        'p_context': context == null || context.isEmpty ? null : _trim(context, 300),
+        'p_fatal': fatal,
+        'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+        'p_app_version': kAppVersion,
+      }).timeout(const Duration(seconds: 5));
     } catch (_) {
-      // Hata bildirimi de başarısız olursa yapılacak bir şey yok
+      // Supabase henüz başlatılmadıysa veya hata bildirimi de başarısız olursa yapılacak bir şey yok
     }
   }
 

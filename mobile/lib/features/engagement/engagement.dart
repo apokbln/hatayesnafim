@@ -4,33 +4,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/api_exception.dart';
+import '../../core/storage/prefs.dart';
 import '../../core/widgets/common.dart';
 
 /// Müşteri etkileşimleri: şikayet bildirimi + "Ara / WhatsApp" tıklama sayacı.
 /// Sayaç sadece sayı tutar; kimin aradığı kaydedilmez.
 class EngagementRepository {
-  EngagementRepository(this._api);
+  EngagementRepository(this._api, this._clientId);
 
   final Api _api;
+  final String _clientId;
 
-  Future<void> report({String? campaignId, String? shopId, required String reason, String? note}) => _api.post('/reports', body: {
-        if (campaignId != null) 'campaignId': campaignId,
-        if (shopId != null) 'shopId': shopId,
-        'reason': reason,
-        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+  Future<void> report({String? campaignId, String? shopId, required String reason, String? note}) => _api.rpc('create_report', {
+        'p_campaign_id': campaignId,
+        'p_shop_id': shopId,
+        'p_reason': reason,
+        'p_note': note == null || note.trim().isEmpty ? null : note.trim(),
+        'p_client': _clientId,
       });
 
   /// Arka planda gönderilir; hata kullanıcıya hiç yansımaz.
   void track(String type, {required String shopId, String? campaignId}) {
     _api
-        .post('/events', body: {'type': type, 'shopId': shopId, if (campaignId != null) 'campaignId': campaignId})
+        .rpc('track_event', {'p_type': type, 'p_shop_id': shopId, 'p_campaign_id': campaignId, 'p_client': _clientId})
         .then((_) {}, onError: (_) {});
   }
 }
 
-final engagementRepositoryProvider = Provider<EngagementRepository>((ref) => EngagementRepository(ref.watch(apiProvider)));
+final engagementRepositoryProvider = Provider<EngagementRepository>(
+  (ref) => EngagementRepository(ref.watch(apiProvider), ref.watch(installIdProvider)),
+);
 
-/// Backend'deki REPORT_REASONS ile aynı anahtarlar
+/// Veritabanındaki report_reasons tablosuyla aynı anahtarlar
 const reportReasons = [
   ('misleading', 'Yanıltıcı fiyat veya indirim', Icons.price_change_outlined),
   ('inappropriate', 'Uygunsuz içerik veya görsel', Icons.no_photography_outlined),

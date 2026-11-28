@@ -1,3 +1,5 @@
 {
-  "API_BASE_URL": "http://192.168.1.47:4000/api/v1"
+  "SUPABASE_URL": "https://tzxvbftxepcrqqejhwnq.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_bcr1TyZWqAsTVy2RoewMKg_-qS9mTeG",
+  "LEGAL_BASE_URL": ""
 }

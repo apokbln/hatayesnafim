@@ -1,35 +1,36 @@
-import 'package:flutter/foundation.dart';
-
-/// API adresi:
-///  - `--dart-define=API_BASE_URL=http://192.168.1.20:4000/api/v1` ile verilebilir (gerçek telefon için şart).
-///  - Verilmezse: web'de sayfanın açıldığı sunucu (panel backend'den /admin altında sunulur),
-///    Android emülatör → 10.0.2.2, iOS simülatör → localhost.
+/// Supabase bağlantısı ve dış adresler.
+///
+/// Değerler derleme sırasında verilebilir (önerilen):
+///   flutter run --dart-define-from-file=env.json
+///   env.json → { "SUPABASE_URL": "...", "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_...", "LEGAL_BASE_URL": "https://..." }
+///
+/// Verilmezse aşağıdaki varsayılanlar kullanılır. Publishable key istemcide bulunmak üzere tasarlanmıştır
+/// (yetkiler veritabanı fonksiyonları ve RLS ile korunur). SECRET KEY ASLA uygulamaya konmamalıdır.
 class Env {
   Env._();
 
-  static const _fromDefine = String.fromEnvironment('API_BASE_URL');
+  static const supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://tzxvbftxepcrqqejhwnq.supabase.co',
+  );
 
-  static String get apiBaseUrl {
-    if (_fromDefine.isNotEmpty) return _fromDefine;
-    // Yönetim paneli backend'den (ör. http://192.168.1.101:4000/admin) sunulduğunda API aynı adreste:
-    // localhost, yerel ağ IP'si veya canlıdaki alan adı fark etmeden çalışır, CORS ayarı gerekmez.
-    if (kIsWeb && Uri.base.hasAuthority && Uri.base.port != 5000) return '${Uri.base.origin}/api/v1';
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:4000/api/v1';
-    }
-    return 'http://localhost:4000/api/v1';
-  }
+  static const supabasePublishableKey = String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+    defaultValue: 'sb_publishable_bcr1TyZWqAsTVy2RoewMKg_-qS9mTeG',
+  );
 
-  /// "http://host:4000" — göreli görsel yollarını ("/uploads/x.jpg") tamamlamak için.
-  static String get serverOrigin {
-    final uri = Uri.parse(apiBaseUrl);
-    return '${uri.scheme}://${uri.authority}';
-  }
+  /// Yasal metin sayfalarının yayınlandığı adres (ör. https://hatayesnafim.com).
+  /// Veritabanındaki app_config.legal_base_url doluysa o kullanılır (uygulama güncellemesi gerekmez).
+  static const legalBaseUrl = String.fromEnvironment('LEGAL_BASE_URL');
+
+  /// Görsel deposu (Storage) — herkese açık "images" kovası
+  static const imageBucket = 'images';
 }
 
-/// Backend yerel depolama kullanıyorsa görsel url'leri göreli gelir; tam adrese çevirir.
+/// Görsel url'leri artık her zaman tam adres (Supabase Storage). Eski göreli yollar için güvenli geri dönüş.
 String? resolveImageUrl(String? url) {
   if (url == null || url.isEmpty) return null;
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  return '${Env.serverOrigin}$url';
+  final path = url.startsWith('/') ? url.substring(1) : url;
+  return '${Env.supabaseUrl}/storage/v1/object/public/${Env.imageBucket}/$path';
 }

@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Gizli anahtarlar (Supabase secret key ASLA mobil uygulamaya / repoya girmemeli)
+.env
+.env.*
+env.json
+prod.json

@@ -18,7 +18,6 @@ dependencies:
 
   flutter_riverpod: ^3.0.0        # state management
   go_router: ^16.0.0              # routing (rol bazlı yönlendirme)
-  dio: ^5.8.0                     # HTTP istemcisi
   flutter_secure_storage: ^9.2.0  # access/refresh token
   shared_preferences: ^2.5.0      # seçili ilçe, kart/liste tercihi
   cached_network_image: ^3.4.0    # görseller
@@ -26,6 +25,9 @@ dependencies:
   google_fonts: ^6.2.0            # Nunito yazı tipi
   image_picker: ^1.1.0            # logo/kapak/kampanya görseli
   url_launcher: ^6.3.0            # telefonla arama, WhatsApp
+  firebase_core: ^5.2.0           # Firebase başlatma
+  firebase_messaging: ^17.1.0     # push bildirim (FCM)
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:

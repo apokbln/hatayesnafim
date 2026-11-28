@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/admin_notifications_screen.dart';
 import '../../features/admin/admin_other_screens.dart';
 import '../../features/admin/admin_shell.dart';
 import '../../features/admin/admin_shop_screens.dart';
@@ -48,6 +49,7 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/errors', builder: (_, __) => const AdminErrorsScreen()),
           GoRoute(path: '/users', builder: (_, __) => const AdminUsersScreen()),
           GoRoute(path: '/payments', builder: (_, __) => const AdminPaymentsScreen()),
+          GoRoute(path: '/notifications', builder: (_, __) => const AdminNotificationsScreen()),
           GoRoute(
             path: '/password',
             builder: (context, __) => ChangePasswordScreen(leading: isAdminCompact(context) ? const AdminMenuButton() : null),

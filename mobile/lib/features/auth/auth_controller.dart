@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent, GoTrueClient, OtpType, SignOutScope, UserAttributes;
 
 import '../../core/models/models.dart';
 import '../../core/network/api_client.dart';
@@ -23,94 +24,162 @@ class AuthState {
   bool get isLoggedIn => status == AuthStatus.authenticated;
   bool get isMerchant => isLoggedIn && (user?.isMerchant ?? false);
   bool get isAdmin => isLoggedIn && (user?.isAdmin ?? false);
+
+  // Değer eşitliği: sunucudan aynı oturum bilgisi tekrar geldiğinde (refreshMe, uygulamaya dönüş)
+  // Riverpod dinleyicileri ve router yeniden çalışmaz.
+  @override
+  bool operator ==(Object other) => other is AuthState && other.status == status && other.user == user && other.shop == shop;
+
+  @override
+  int get hashCode => Object.hash(status, user, shop);
 }
 
-typedef Session = ({AppUser user, ShopSummary? shop});
+typedef AppSession = ({AppUser user, ShopSummary? shop});
 
 class AuthRepository {
-  AuthRepository(this._api, this._storage);
+  AuthRepository(this._api, this._cache);
 
   final Api _api;
-  final TokenStorage _storage;
+  final SessionCache _cache;
 
-  Future<Session> _persist(dynamic data) async {
+  GoTrueClient get _auth => _api.client.auth;
+
+  Future<AppSession> _session(dynamic data) async {
     final m = asMap(data);
-    await _storage.saveTokens('${m['accessToken']}', '${m['refreshToken']}');
     final session = (user: AppUser.fromJson(m['user']), shop: ShopSummary.fromJson(m['shop']));
     await saveSession(session);
     return session;
   }
 
-  Future<void> saveSession(Session s) =>
-      _storage.saveSession({'user': s.user.toJson(), 'shop': s.shop?.toJson()});
+  Future<void> saveSession(AppSession s) => _cache.save({'user': s.user.toJson(), 'shop': s.shop?.toJson()});
 
-  Future<Session> login(String email, String password) async =>
-      _persist((await _api.post('/auth/login', body: {'email': email, 'password': password})).data);
+  bool get hasSession => _auth.currentSession != null;
 
-  Future<Session> register(Map<String, dynamic> body) async =>
-      _persist((await _api.post('/auth/register', body: body)).data);
+  Future<AppSession> login(String email, String password) async {
+    try {
+      await _auth.signInWithPassword(email: email.trim().toLowerCase(), password: password);
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+    try {
+      return await _session(await _api.rpc('get_me', {'p_login': true}));
+    } catch (e) {
+      await _signOutQuietly();
+      rethrow;
+    }
+  }
 
-  Future<Session> registerMerchant(Map<String, dynamic> owner, Map<String, dynamic> shop) async => _persist(
-      (await _api.post('/auth/register-merchant', body: {'owner': owner, 'shop': shop, 'acceptTerms': true})).data);
+  /// Kayıt sunucuda (Edge Function) yapılır; ardından normal giriş
+  Future<AppSession> register(Map<String, dynamic> body) async {
+    await _api.fn('account', {'action': 'register_customer', ...body});
+    return login('${body['email']}', '${body['password']}');
+  }
+
+  Future<AppSession> registerMerchant(Map<String, dynamic> owner, Map<String, dynamic> shop) async {
+    await _api.fn('account', {'action': 'register_merchant', 'owner': owner, 'shop': shop, 'acceptTerms': true});
+    return login('${owner['email']}', '${owner['password']}');
+  }
 
   /// Güncel Kullanım Koşulları'nı kabul et (yöneticinin açtığı hesaplar / metin güncellemesi)
-  Future<Session> acceptTerms() async {
-    final m = asMap((await _api.post('/auth/me/accept-terms')).data);
-    final session = (user: AppUser.fromJson(m['user']), shop: ShopSummary.fromJson(m['shop']));
-    await saveSession(session);
-    return session;
-  }
+  Future<AppSession> acceptTerms() async => _session(await _api.rpc('accept_terms'));
 
-  Future<Session> me() async {
-    final m = asMap((await _api.get('/auth/me')).data);
-    final session = (user: AppUser.fromJson(m['user']), shop: ShopSummary.fromJson(m['shop']));
-    await saveSession(session);
-    return session;
-  }
+  Future<AppSession> me() async => _session(await _api.rpc('get_me'));
 
-  /// Şifre değişince sunucu yeni token çifti döner (diğer cihazlardaki oturumlar kapanır)
-  Future<Session> changePassword(String currentPassword, String newPassword) async {
-    final r = await _api.patch('/auth/me/password', body: {'currentPassword': currentPassword, 'newPassword': newPassword});
-    final m = asMap(r.data);
-    await _storage.saveTokens('${m['accessToken']}', '${m['refreshToken']}');
+  /// Mevcut şifre doğrulanır, yeni şifre atanır; diğer cihazlardaki oturumlar kapanır.
+  /// (Geçici şifre bayrağı veritabanı tetikleyicisiyle otomatik kalkar.)
+  Future<AppSession> changePassword(String currentPassword, String newPassword) async {
+    if (currentPassword == newPassword) {
+      throw ApiException('Yeni şifre mevcut şifreden farklı olmalı',
+          code: 'VALIDATION_ERROR', statusCode: 400, fieldErrors: const {'newPassword': 'Yeni şifre mevcut şifreden farklı olmalı'});
+    }
+    final email = _auth.currentUser?.email;
+    if (email == null) throw ApiException('Oturum açmanız gerekiyor', code: 'AUTH_REQUIRED', statusCode: 401);
+    try {
+      await _auth.signInWithPassword(email: email, password: currentPassword);
+    } catch (e) {
+      final err = ApiException.from(e);
+      if (err.code == 'invalid_credentials') {
+        throw ApiException('Mevcut şifre hatalı', code: 'INVALID_PASSWORD', statusCode: 400);
+      }
+      throw err;
+    }
+    try {
+      await _auth.updateUser(UserAttributes(password: newPassword));
+      await _auth.signOut(scope: SignOutScope.others);
+    } catch (e) {
+      throw ApiException.from(e);
+    }
     return me();
   }
 
-  /// Şifremi unuttum: e-postaya 6 haneli kod gönderilir (hesap yoksa da aynı yanıt döner)
-  Future<void> forgotPassword(String email) => _api.post('/auth/forgot-password', body: {'email': email});
+  /// Şifremi unuttum: e-postaya 6 haneli kod gönderilir (hesap yoksa da aynı yanıt döner).
+  /// Supabase → Authentication → Email Templates → "Reset Password" şablonunda {{ .Token }} kullanılmalı.
+  Future<void> forgotPassword(String email) async {
+    try {
+      await _auth.resetPasswordForEmail(email.trim().toLowerCase());
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
 
-  Future<void> resetPassword({required String email, required String code, required String newPassword}) =>
-      _api.post('/auth/reset-password', body: {'email': email, 'code': code, 'newPassword': newPassword});
+  /// Kod doğrulanır, yeni şifre atanır ve tüm cihazlardaki oturumlar kapanır (kullanıcı yeniden giriş yapar).
+  Future<void> resetPassword({required String email, required String code, required String newPassword}) async {
+    if (!RegExp(r'^\d{6}$').hasMatch(code.trim())) {
+      throw ApiException('Kod 6 haneli olmalı', code: 'VALIDATION_ERROR', statusCode: 400);
+    }
+    try {
+      await _auth.verifyOTP(email: email.trim().toLowerCase(), token: code.trim(), type: OtpType.recovery);
+    } catch (e) {
+      final err = ApiException.from(e);
+      if (err.statusCode != null) throw ApiException('Kod hatalı veya süresi dolmuş', code: 'INVALID_RESET_CODE', statusCode: 400);
+      throw err;
+    }
+    try {
+      await _auth.updateUser(UserAttributes(password: newPassword));
+    } catch (e) {
+      await _signOutQuietly();
+      throw ApiException.from(e);
+    }
+    await _signOutQuietly(scope: SignOutScope.global);
+  }
 
   Future<void> deleteAccount(String password) async {
-    await _api.post('/auth/me/delete', body: {'password': password});
-    await _storage.clear();
+    await _api.fn('account', {'action': 'delete_account', 'password': password});
+    await _signOutQuietly();
+    await _cache.clear();
   }
 
   Future<void> logout() async {
+    await _signOutQuietly();
+    await _cache.clear();
+  }
+
+  Future<void> _signOutQuietly({SignOutScope scope = SignOutScope.local}) async {
     try {
-      await _api.post('/auth/logout');
+      await _auth.signOut(scope: scope);
     } catch (_) {
-      // Sunucuya ulaşılamasa da yerelde çıkış yapılır
+      // Sunucuya ulaşılamasa da yerel oturum temizlenir
     }
-    await _storage.clear();
   }
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => AuthRepository(ref.watch(apiProvider), ref.watch(tokenStorageProvider)),
+  (ref) => AuthRepository(ref.watch(apiProvider), ref.watch(sessionCacheProvider)),
 );
 
 class AuthController extends Notifier<AuthState> {
-  StreamSubscription<void>? _expiredSub;
-
   AuthRepository get _repo => ref.read(authRepositoryProvider);
 
   @override
   AuthState build() {
-    final storage = ref.watch(tokenStorageProvider);
-    _expiredSub = storage.onSessionExpired.listen((_) => state = const AuthState.guest());
-    ref.onDispose(() => _expiredSub?.cancel());
+    // Refresh token geçersizleşirse (hesap kapatıldı, şifre sıfırlandı) misafir moda geç
+    final sub = ref.watch(supabaseClientProvider).auth.onAuthStateChange.listen((data) {
+      if (data.event == AuthChangeEvent.signedOut && ref.mounted && state.isLoggedIn) {
+        ref.read(sessionCacheProvider).clear();
+        state = const AuthState.guest();
+      }
+    }, onError: (_) {});
+    ref.onDispose(sub.cancel);
     Future.microtask(_restore);
     return const AuthState.unknown();
   }
@@ -121,16 +190,15 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> _restore() async {
     final splashDone = Future<void>.delayed(_minSplash);
-    final storage = ref.read(tokenStorageProvider);
 
-    if (await storage.refreshToken == null) {
+    if (!_repo.hasSession) {
       await splashDone;
       if (ref.mounted) state = const AuthState.guest();
       return;
     }
 
     // Önbellekteki oturum: sunucu cevabı gecikse de açılış ekranı süresi dolunca uygulama açılır
-    final cached = await storage.readSession();
+    final cached = await ref.read(sessionCacheProvider).read();
     final me = _repo.me();
     me.ignore(); // açılış süresi beklenirken hata gelirse "yakalanmamış hata" sayılmasın; aşağıda yine ele alınır
 
@@ -146,7 +214,7 @@ class AuthController extends Notifier<AuthState> {
     } on ApiException catch (e) {
       if (!ref.mounted) return;
       if (e.statusCode == 401 || e.statusCode == 403) {
-        await storage.clear();
+        await _repo.logout();
         state = const AuthState.guest();
       } else if (cached == null) {
         state = const AuthState.guest(); // çevrimdışı ve önbellek yok
@@ -176,7 +244,8 @@ class AuthController extends Notifier<AuthState> {
     state = AuthState.authenticated(s.user, s.shop);
   }
 
-  /// Esnaf onay durumu / abonelik değişikliklerini almak için
+  /// Esnaf onay durumu / abonelik değişikliklerini almak için.
+  /// Aynı bilgi gelirse AuthState eşitliği sayesinde dinleyiciler tetiklenmez.
   Future<void> refreshMe() async {
     if (!state.isLoggedIn) return;
     try {

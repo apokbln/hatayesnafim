@@ -33,11 +33,7 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
   void initState() {
     super.initState();
     _search = TextEditingController(text: ref.read(campaignFilterProvider).q);
-    _scroll.addListener(() {
-      if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 600) {
-        ref.read(campaignFeedProvider.notifier).loadMore();
-      }
-    });
+    _scroll.addListener(_onScroll);
   }
 
   @override
@@ -48,10 +44,28 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
     super.dispose();
   }
 
+  // Sona yaklaşınca sonraki sayfa. Önce durum okunur: yükleniyorsa / hata varsa / bittiyse istek atılmaz.
+  void _onScroll() {
+    if (_scroll.position.extentAfter < 600 && ref.read(campaignFeedProvider).canLoadMore) {
+      ref.read(campaignFeedProvider.notifier).loadMore();
+    }
+  }
+
+  // Ekranın tamamı yeniden çizilmesin diye setState yok: temizle ikonu ValueListenableBuilder ile güncellenir
   void _onSearchChanged(String value) {
-    setState(() {}); // temizle ikonunu güncelle
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () => ref.read(campaignFilterProvider.notifier).setQuery(value));
+  }
+
+  void _clearSearch() {
+    _search.clear();
+    _onSearchChanged('');
+  }
+
+  void _clearFilters() {
+    _debounce?.cancel();
+    _search.clear();
+    ref.read(campaignFilterProvider.notifier).clear();
   }
 
   Future<void> _refresh() async {
@@ -59,15 +73,10 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
     await ref.read(campaignFeedProvider.notifier).refresh();
   }
 
+  /// Bu build hiçbir provider'ı izlemez: her bölüm yalnızca kendi ihtiyacı olan durumu dinleyen
+  /// küçük bir Consumer'dır. Böylece yazarken / sayfa yüklenirken sadece ilgili parça yeniden çizilir.
   @override
   Widget build(BuildContext context) {
-    final feed = ref.watch(campaignFeedProvider);
-    final mode = ref.watch(feedViewModeProvider);
-    final filter = ref.watch(campaignFilterProvider);
-    final meta = ref.watch(metaProvider);
-    final showEndingSoon = filter.q.isEmpty && filter.sort != CampaignSort.endingSoon;
-    final theme = Theme.of(context);
-
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -91,15 +100,7 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
                         ],
                       ),
                       const SizedBox(height: 18),
-                      Text.rich(
-                        TextSpan(
-                          style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, height: 1.2),
-                          children: [
-                            TextSpan(text: '${withGenitive(filter.district == null ? 'Hatay' : meta.districtLabel(filter.district))} '),
-                            const TextSpan(text: 'fırsatları', style: TextStyle(color: AppColors.brand)),
-                          ],
-                        ),
-                      ),
+                      const _FeedTitle(),
                       const SizedBox(height: 4),
                       const Text('Mahallendeki esnafın bu haftaki indirimleri', style: TextStyle(color: AppColors.inkSoft)),
                       const SizedBox(height: 16),
@@ -116,15 +117,12 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
                               borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide.none,
                             ),
-                            suffixIcon: _search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    icon: const Icon(Icons.close_rounded),
-                                    onPressed: () {
-                                      _search.clear();
-                                      _onSearchChanged('');
-                                    },
-                                  ),
+                            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                              valueListenable: _search,
+                              builder: (_, v, _) => v.text.isEmpty
+                                  ? const SizedBox.shrink()
+                                  : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _clearSearch),
+                            ),
                           ),
                         ),
                       ),
@@ -138,54 +136,13 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
               const SliverToBoxAdapter(child: CategoryChipBar()),
 
               // ---- Son fırsatlar şeridi ----
-              if (showEndingSoon) const SliverToBoxAdapter(child: _EndingSoonStrip()),
+              const _EndingSoonSliver(),
 
               // ---- Liste başlığı ----
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 8, 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          filter.q.isNotEmpty ? '"${filter.q}" için sonuçlar' : 'Tüm kampanyalar',
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                      PopupMenuButton<CampaignSort>(
-                        tooltip: 'Sırala',
-                        initialValue: filter.sort,
-                        onSelected: (s) => ref.read(campaignFilterProvider.notifier).setSort(s),
-                        itemBuilder: (_) => [for (final s in CampaignSort.values) PopupMenuItem(value: s, child: Text(s.label))],
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.swap_vert_rounded, size: 18, color: AppColors.inkSoft),
-                              const SizedBox(width: 4),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 130),
-                                child: Text(filter.sort.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.inkSoft)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: mode == FeedViewMode.card ? 'Liste görünümü' : 'Kart görünümü',
-                        icon: Icon(mode == FeedViewMode.card ? Icons.view_list_rounded : Icons.view_agenda_rounded, color: AppColors.inkSoft),
-                        onPressed: () => ref.read(feedViewModeProvider.notifier).toggle(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              const _FeedListHeader(),
 
               // ---- Akış ----
-              ..._buildFeed(feed, mode, filter),
+              _FeedSlivers(onRetry: _refresh, onClearFilters: _clearFilters),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           ),
@@ -193,81 +150,171 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
       ),
     );
   }
+}
 
-  List<Widget> _buildFeed(FeedState feed, FeedViewMode mode, CampaignFilter filter) {
-    const pad = EdgeInsets.symmetric(horizontal: 16);
+/// "Antakya'nın fırsatları" — yalnızca ilçe veya etiket değişince yeniden çizilir
+class _FeedTitle extends ConsumerWidget {
+  const _FeedTitle();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final district = ref.watch(campaignFilterProvider.select((f) => f.district));
+    final label = district == null ? 'Hatay' : ref.watch(metaProvider.select((m) => m.districtLabel(district)));
+    return Text.rich(
+      TextSpan(
+        style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, height: 1.2),
+        children: [
+          TextSpan(text: '${withGenitive(label)} '),
+          const TextSpan(text: 'fırsatları', style: TextStyle(color: AppColors.brand)),
+        ],
+      ),
+    );
+  }
+}
+
+class _EndingSoonSliver extends ConsumerWidget {
+  const _EndingSoonSliver();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final show = ref.watch(campaignFilterProvider.select((f) => f.q.isEmpty && f.sort != CampaignSort.endingSoon));
+    return SliverToBoxAdapter(child: show ? const _EndingSoonStrip() : const SizedBox.shrink());
+  }
+}
+
+class _FeedListHeader extends ConsumerWidget {
+  const _FeedListHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (q, sort) = ref.watch(campaignFilterProvider.select((f) => (f.q, f.sort)));
+    final mode = ref.watch(feedViewModeProvider);
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 18, 8, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                q.isNotEmpty ? '"$q" için sonuçlar' : 'Tüm kampanyalar',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+              ),
+            ),
+            PopupMenuButton<CampaignSort>(
+              tooltip: 'Sırala',
+              initialValue: sort,
+              onSelected: (s) => ref.read(campaignFilterProvider.notifier).setSort(s),
+              itemBuilder: (_) => [for (final s in CampaignSort.values) PopupMenuItem(value: s, child: Text(s.label))],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(
+                  children: [
+                    const Icon(Icons.swap_vert_rounded, size: 18, color: AppColors.inkSoft),
+                    const SizedBox(width: 4),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 130),
+                      child: Text(sort.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.inkSoft)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: mode == FeedViewMode.card ? 'Liste görünümü' : 'Kart görünümü',
+              icon: Icon(mode == FeedViewMode.card ? Icons.view_list_rounded : Icons.view_agenda_rounded, color: AppColors.inkSoft),
+              onPressed: () => ref.read(feedViewModeProvider.notifier).toggle(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Akış listesi + alt bilgi. Sayfa yüklenirken yalnızca bu grup yeniden çizilir.
+class _FeedSlivers extends ConsumerWidget {
+  const _FeedSlivers({required this.onRetry, required this.onClearFilters});
+
+  final Future<void> Function() onRetry;
+  final VoidCallback onClearFilters;
+
+  static const _pad = EdgeInsets.symmetric(horizontal: 16);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feed = ref.watch(campaignFeedProvider);
+    final mode = ref.watch(feedViewModeProvider);
 
     if (feed.isLoading && feed.items.isEmpty) {
-      return [
-        SliverPadding(
-          padding: pad,
-          sliver: SliverList.separated(
-            itemCount: 3,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
-            itemBuilder: (_, __) => const CampaignCardSkeleton(),
-          ),
+      return SliverPadding(
+        padding: _pad,
+        sliver: SliverList.separated(
+          itemCount: 3,
+          separatorBuilder: (_, _) => const SizedBox(height: 16),
+          itemBuilder: (_, _) => const CampaignCardSkeleton(),
         ),
-      ];
+      );
     }
     if (feed.error != null && feed.items.isEmpty) {
-      return [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 40),
-            child: ErrorView(message: feed.error!, onRetry: _refresh),
-          ),
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 40),
+          child: ErrorView(message: feed.error!, onRetry: onRetry),
         ),
-      ];
+      );
     }
     if (feed.items.isEmpty) {
-      return [
+      final hasFilters = ref.watch(campaignFilterProvider.select((f) => f.hasFilters));
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: EmptyView(
+            icon: Icons.local_offer_rounded,
+            title: 'Şu an aktif kampanya yok',
+            subtitle: hasFilters ? 'Farklı bir ilçe veya kategori dene.' : 'Yeni kampanyalar eklendikçe burada görünecek.',
+            action: hasFilters ? OutlinedButton(onPressed: onClearFilters, child: const Text('Filtreleri temizle')) : null,
+          ),
+        ),
+      );
+    }
+
+    final isCard = mode == FeedViewMode.card;
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: _pad,
+          sliver: SliverList.separated(
+            itemCount: feed.items.length,
+            separatorBuilder: (_, _) => SizedBox(height: isCard ? 16 : 10),
+            itemBuilder: (_, i) {
+              final c = feed.items[i];
+              return isCard ? CampaignCard(key: ValueKey(c.id), campaign: c) : CampaignListTile(key: ValueKey(c.id), campaign: c);
+            },
+          ),
+        ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(top: 24),
-            child: EmptyView(
-              icon: Icons.local_offer_rounded,
-              title: 'Şu an aktif kampanya yok',
-              subtitle: filter.hasFilters ? 'Farklı bir ilçe veya kategori dene.' : 'Yeni kampanyalar eklendikçe burada görünecek.',
-              action: filter.hasFilters
-                  ? OutlinedButton(
-                      onPressed: () {
-                        _search.clear();
-                        ref.read(campaignFilterProvider.notifier).clear();
-                      },
-                      child: const Text('Filtreleri temizle'),
-                    )
-                  : null,
+            padding: const EdgeInsets.all(20),
+            child: Center(
+              child: feed.isLoadingMore
+                  ? const CircularProgressIndicator()
+                  : feed.loadMoreFailed
+                      ? TextButton.icon(
+                          onPressed: () => ref.read(campaignFeedProvider.notifier).retryLoadMore(),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Daha fazla yüklenemedi · Tekrar dene'),
+                        )
+                      : !feed.hasMore
+                          ? const Text('Hepsi bu kadar 🎉', style: TextStyle(color: AppColors.inkSoft, fontWeight: FontWeight.w700))
+                          : const SizedBox(height: 24),
             ),
           ),
         ),
-      ];
-    }
-
-    return [
-      SliverPadding(
-        padding: pad,
-        sliver: SliverList.separated(
-          itemCount: feed.items.length,
-          separatorBuilder: (_, __) => SizedBox(height: mode == FeedViewMode.card ? 16 : 10),
-          itemBuilder: (_, i) {
-            final c = feed.items[i];
-            return mode == FeedViewMode.card ? CampaignCard(campaign: c) : CampaignListTile(campaign: c);
-          },
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Center(
-            child: feed.isLoadingMore
-                ? const CircularProgressIndicator()
-                : !feed.hasMore
-                    ? const Text('Hepsi bu kadar 🎉', style: TextStyle(color: AppColors.inkSoft, fontWeight: FontWeight.w700))
-                    : const SizedBox(height: 24),
-          ),
-        ),
-      ),
-    ];
+      ],
+    );
   }
 }
 

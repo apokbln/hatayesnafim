@@ -40,8 +40,9 @@ class _ShopListScreenState extends ConsumerState<ShopListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filter = ref.watch(campaignFilterProvider);
-    final query = (district: filter.district, category: filter.category, q: _q);
+    // Yalnızca ilçe/kategori: akıştaki arama/sıralama değişimi arka plandaki bu sekmeyi yeniden çizmesin
+    final (district, category) = ref.watch(campaignFilterProvider.select((f) => (f.district, f.category)));
+    final query = (district: district, category: category, q: _q);
     final async = ref.watch(shopListProvider(query));
     final theme = Theme.of(context);
 
@@ -135,7 +136,8 @@ class _ShopTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final meta = ref.watch(metaProvider);
+    final (categoryLabel, districtLabel) =
+        ref.watch(metaProvider.select((m) => (m.categoryLabel(shop.category), m.districtLabel(shop.district))));
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -164,12 +166,12 @@ class _ShopTile extends ConsumerWidget {
                           Icon(categoryIcon(shop.category), size: 14, color: AppColors.inkSoft),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text(meta.categoryLabel(shop.category),
+                            child: Text(categoryLabel,
                                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.inkSoft, fontSize: 13)),
                           ),
                           const SizedBox(width: 10),
                           const Icon(Icons.location_on_rounded, size: 14, color: AppColors.inkSoft),
-                          Text(meta.districtLabel(shop.district), style: const TextStyle(color: AppColors.inkSoft, fontSize: 13)),
+                          Text(districtLabel, style: const TextStyle(color: AppColors.inkSoft, fontSize: 13)),
                         ],
                       ),
                     ],

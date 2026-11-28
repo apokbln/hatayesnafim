@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import '../../core/utils/formatters.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../core/network/api_exception.dart';
@@ -140,7 +140,7 @@ class _Metric extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(NumberFormat.decimalPattern('tr_TR').format(value),
+                    Text(formatInt(value),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
                     Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.inkSoft, height: 1.25)),
                   ],
@@ -180,7 +180,7 @@ class _DailyViewsChartState extends State<_DailyViewsChart> {
     final d = days[sel];
     final maxV = days.fold<int>(0, (m, e) => e.views > m ? e.views : m);
     final isToday = sel == days.length - 1;
-    final dayLabel = isToday ? 'Bugün' : DateFormat('d MMMM EEEE', 'tr_TR').format(d.day);
+    final dayLabel = isToday ? 'Bugün' : formatDayMonthWeekday(d.day);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,7 +200,7 @@ class _DailyViewsChartState extends State<_DailyViewsChart> {
               for (final (i, e) in days.indexed)
                 Expanded(
                   child: Semantics(
-                    label: '${DateFormat('d MMMM', 'tr_TR').format(e.day)}: ${e.views} görüntülenme',
+                    label: '${formatDayMonth(e.day)}: ${e.views} görüntülenme',
                     button: true,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque, // tüm sütun yüksekliği dokunma alanı
@@ -232,7 +232,7 @@ class _DailyViewsChartState extends State<_DailyViewsChart> {
         const SizedBox(height: 6),
         Row(
           children: [
-            Text(DateFormat('d MMM', 'tr_TR').format(days.first.day), style: const TextStyle(fontSize: 11, color: AppColors.inkSoft)),
+            Text(formatShortDate(days.first.day), style: const TextStyle(fontSize: 11, color: AppColors.inkSoft)),
             const Spacer(),
             if (maxV > 0) Text('En yüksek: $maxV', style: const TextStyle(fontSize: 11, color: AppColors.inkSoft)),
             const Spacer(),
