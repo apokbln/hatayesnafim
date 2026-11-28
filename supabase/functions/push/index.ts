@@ -8,6 +8,9 @@
  *   { action: 'notify_shop', shopId, title, body, route? }   (moderatör de kullanabilir: kampanya onay/red bildirimi)
  *       → { targetCount, successCount }   (push ayarlı değilse sessizce 0 döner)
  *   { action: 'run_scheduled' }   pg_cron her dakika çağırır (x-cron-secret başlığı ile)
+ *   { action: 'run_monthly_reports' }  pg_cron her ayın 1'i: esnafa geçen ayın özet bildirimi
+ *   { action: 'run_alerts' }      pg_cron her dakika çağırır: yeni yayına giren kampanyaları ilgilenen cihazlara bildirir
+ *       (işletmeyi takip edenler > anlık fırsat alarmı > kategori alarmı; cihaz ve işletme başına günlük sınırlı)
  *
  * Segmentler: customers, merchants, all, merchants_active, merchants_expiring (7 gün içinde bitecek), merchants_expired
  *
@@ -282,7 +285,7 @@ async function recipients(t: Target): Promise<{ count: number; send: (m: Content
 
 // Bildirime dokunulunca açılabilecek uygulama sayfaları (mobil router ile aynı yollar)
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const ROUTE_REGEX = new RegExp(`^/(shops|account|faq|campaign/${UUID}|shop/[\\w-]{1,80}|merchant/(campaigns|stats|shop|subscription))?$`, 'i');
+const ROUTE_REGEX = new RegExp(`^/(shops|account|faq|map|favorites|alerts|campaign/${UUID}|shop/[\\w-]{1,80}|merchant/(campaigns|stats|shop|subscription))?$`, 'i');
 const SEGMENTS = ['customers', 'merchants', 'all', 'merchants_active', 'merchants_expiring', 'merchants_expired'] as const;
 
 const sendBody = z
@@ -428,10 +431,14 @@ async function notifyShopAction(req: Request, body: Record<string, unknown>) {
   return json({ ...r, configured: true });
 }
 
-async function runScheduled(req: Request) {
+async function requireCron(req: Request) {
   const secret = req.headers.get('x-cron-secret') ?? '';
   const expected = await rpc<string>('svc_cron_secret', {});
   if (!secret || secret !== expected) throw ApiError.forbidden();
+}
+
+async function runScheduled(req: Request) {
+  await requireCron(req);
 
   const due = await rpc<{ id: string; channel: Channel; title: string; body: string; audience: string; district: string | null; category: string | null; route: string | null }[]>(
     'svc_claim_due_messages',
@@ -459,6 +466,106 @@ async function runScheduled(req: Request) {
   return json({ processed });
 }
 
+// ---------------------------------------------------------------------------
+// Kampanya alarmları (takip / anlık fırsat / kategori)
+// ---------------------------------------------------------------------------
+
+type AlertCampaign = {
+  id: string;
+  title: string;
+  shopId: string;
+  shopName: string;
+  discountPercent: number | null;
+  newPrice: number | null;
+  isFlash: boolean;
+  endsAt: string;
+  stockLeft: number | null;
+  skip: boolean;
+};
+type AlertReason = 'follow' | 'flash' | 'category';
+
+const tl = (v: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: v % 1 === 0 ? 0 : 2 }).format(v);
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+/** Bildirim metni: süre ve stok gönderim anındaki gerçek değerdir (sahte aciliyet yok) */
+function alertContent(c: AlertCampaign, reason: AlertReason): Content {
+  const deal = c.discountPercent ? ` · %${c.discountPercent} indirim` : c.newPrice != null ? ` · ${tl(Number(c.newPrice))}` : '';
+  const route = `/campaign/${c.id}`;
+  if (c.isFlash) {
+    const mins = Math.max(1, Math.round((new Date(c.endsAt).getTime() - Date.now()) / 60_000));
+    const left = mins >= 60 ? `${Math.floor(mins / 60)} sa ${mins % 60 ? `${mins % 60} dk ` : ''}kaldı` : `${mins} dk kaldı`;
+    const stock = c.stockLeft != null ? ` · son ${c.stockLeft} adet` : '';
+    return { title: clip(`⚡ Anlık fırsat · ${c.shopName}`, 65), body: clip(`${c.title}${deal} · ${left}${stock}`, 240), route };
+  }
+  if (reason === 'follow') {
+    return { title: clip(`${c.shopName} yeni kampanya paylaştı`, 65), body: clip(`${c.title}${deal}`, 240), route };
+  }
+  return { title: clip(`Yeni fırsat: ${c.title}`, 65), body: clip(`${c.shopName}${deal}`, 240), route };
+}
+
+async function runAlerts(req: Request) {
+  await requireCron(req);
+  const campaigns = await rpc<AlertCampaign[]>('svc_claim_alert_campaigns', { p_limit: 10 });
+  let processed = 0;
+  let sent = 0;
+  for (const c of campaigns ?? []) {
+    processed++;
+    if (c.skip || !configured.push) continue; // işletmenin günlük bildirim hakkı dolmuş / push ayarlı değil
+    try {
+      const targets = await rpc<{ token: string; reason: AlertReason }[]>('svc_alert_targets', { p_campaign: c.id });
+      if (!targets?.length) continue;
+      const groups = new Map<AlertReason, string[]>();
+      for (const t of targets) groups.set(t.reason, [...(groups.get(t.reason) ?? []), t.token]);
+      let target = 0;
+      let success = 0;
+      for (const [reason, tokens] of groups) {
+        const r = await sendPush(tokens, alertContent(c, reason));
+        target += r.targetCount;
+        success += r.successCount;
+      }
+      sent += success;
+      await rpc('svc_finish_alert', { p_campaign: c.id, p_shop: c.shopId, p_target: target, p_success: success });
+    } catch (err) {
+      console.error('[alerts]', c.id, err);
+    }
+  }
+  return json({ processed, sent });
+}
+
+// ---------------------------------------------------------------------------
+// Aylık esnaf raporu
+// ---------------------------------------------------------------------------
+
+type MonthSummary = { views: number; impressions: number; calls: number; whatsapps: number; directions: number; newFollowers: number };
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const nf = new Intl.NumberFormat('tr-TR');
+
+async function runMonthlyReports(req: Request) {
+  await requireCron(req);
+  const r = await rpc<{ month: string; items: { tokens: string[]; summary: MonthSummary; shopName: string }[] }>('svc_monthly_reports', {});
+  if (!configured.push || !r?.items?.length) return json({ sent: 0 });
+  const monthName = MONTHS[Number(r.month.slice(5, 7)) - 1] ?? '';
+  let sent = 0;
+  for (const it of r.items) {
+    const s = it.summary;
+    const parts = [`${nf.format(s.views)} görüntülenme`];
+    if (s.directions) parts.push(`${nf.format(s.directions)} yol tarifi`);
+    if (s.calls + s.whatsapps) parts.push(`${nf.format(s.calls + s.whatsapps)} iletişim`);
+    if (s.newFollowers) parts.push(`${nf.format(s.newFollowers)} yeni takipçi`);
+    try {
+      const res = await sendPush(it.tokens, {
+        title: clip(`${monthName} raporun hazır 📊`, 65),
+        body: clip(`${it.shopName}: ${parts.join(', ')}. Ayrıntılar için dokun.`, 240),
+        route: '/merchant/stats',
+      });
+      sent += res.successCount;
+    } catch (err) {
+      console.error('[monthly]', err);
+    }
+  }
+  return json({ sent });
+}
+
 serve(async (req, body) => {
   switch (body.action) {
     case 'audience':
@@ -469,6 +576,10 @@ serve(async (req, body) => {
       return notifyShopAction(req, body);
     case 'run_scheduled':
       return runScheduled(req);
+    case 'run_alerts':
+      return runAlerts(req);
+    case 'run_monthly_reports':
+      return runMonthlyReports(req);
     default:
       throw ApiError.badRequest('Geçersiz işlem', 'INVALID_ACTION');
   }

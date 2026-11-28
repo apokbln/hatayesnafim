@@ -28,6 +28,9 @@ dependencies:
   firebase_core: ^5.2.0           # Firebase başlatma
   firebase_messaging: ^17.1.0     # push bildirim (FCM)
   supabase_flutter: ^2.18.3
+  flutter_map: ^8.3.2
+  latlong2: ^0.10.1
+  geolocator: ^14.0.2
 
 dev_dependencies:
   flutter_test:

@@ -368,8 +368,8 @@ class PasswordRecoveryController extends Notifier<RecoveryState> {
         final expired = e.statusCode == 'otp_expired' || e.code == 'access_denied' || e.message.contains('expired');
         state = RecoveryState(
           error: expired
-              ? 'Şifre sıfırlama bağlantısının süresi dolmuş. Lütfen yeni bağlantı isteyin.'
-              : 'Bağlantı doğrulanamadı. Bağlantıyı, isteği yaptığınız cihazda açın veya e-postadaki kodu kullanın.',
+              ? 'Bağlantının süresi dolmuş. Yeni bir bağlantı iste.'
+              : 'Bağlantı doğrulanamadı. Bağlantıyı isteği yaptığın telefonda aç ya da e-postadaki kodu kullan.',
         );
       },
     );

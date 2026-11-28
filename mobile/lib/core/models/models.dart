@@ -263,6 +263,13 @@ class PublicShop {
     this.logoUrl,
     this.coverUrl,
     this.isVerified = false,
+    this.lat,
+    this.lng,
+    this.followerCount = 0,
+    this.isFollowing = false,
+    this.activeCampaignCount,
+    this.maxDiscount,
+    this.liveNote,
   });
 
   final String id;
@@ -281,6 +288,21 @@ class PublicShop {
   /// Yönetimin doğruladığı işletme (mavi tik rozeti)
   final bool isVerified;
 
+  /// Harita konumu (esnaf işaretlediyse)
+  final double? lat;
+  final double? lng;
+  final int followerCount;
+  final bool isFollowing;
+
+  /// Liste uç noktalarında: yayındaki kampanya sayısı ve en yüksek indirim
+  final int? activeCampaignCount;
+  final int? maxDiscount;
+
+  /// Esnafın bugünkü canlı notu ("Bugün açığız", "Taze ürün geldi"); gün sonunda kalkar
+  final String? liveNote;
+
+  bool get hasLocation => lat != null && lng != null;
+
   factory PublicShop.fromJson(Object? json) {
     final m = asMap(json);
     return PublicShop(
@@ -297,6 +319,13 @@ class PublicShop {
       logoUrl: str(m['logoUrl']),
       coverUrl: str(m['coverUrl']),
       isVerified: m['isVerified'] == true,
+      lat: parseDouble(m['lat']),
+      lng: parseDouble(m['lng']),
+      followerCount: parseInt(m['followerCount']),
+      isFollowing: m['isFollowing'] == true,
+      activeCampaignCount: m['activeCampaignCount'] == null ? null : parseInt(m['activeCampaignCount']),
+      maxDiscount: m['maxDiscount'] == null ? null : parseInt(m['maxDiscount']),
+      liveNote: str(m['liveNote']),
     );
   }
 }
@@ -341,6 +370,9 @@ class ManagedShop extends PublicShop {
     super.logoUrl,
     super.coverUrl,
     super.isVerified,
+    super.lat,
+    super.lng,
+    super.liveNote,
     this.statusReason,
     this.owner,
     this.createdAt,
@@ -371,6 +403,9 @@ class ManagedShop extends PublicShop {
       logoUrl: p.logoUrl,
       coverUrl: p.coverUrl,
       isVerified: p.isVerified,
+      lat: p.lat,
+      lng: p.lng,
+      liveNote: p.liveNote,
       verifiedAt: parseDate(m['verifiedAt']),
       status: str(m['status']) ?? ShopStatus.pending,
       statusReason: str(m['statusReason']),
@@ -450,6 +485,9 @@ class CampaignShop {
     this.slug,
     this.logoUrl,
     this.isVerified = false,
+    this.lat,
+    this.lng,
+    this.liveNote,
   });
 
   final String id;
@@ -459,6 +497,9 @@ class CampaignShop {
   final String district;
   final String category;
   final bool isVerified;
+  final double? lat;
+  final double? lng;
+  final String? liveNote;
 
   factory CampaignShop.fromJson(Object? json) {
     final m = asMap(json);
@@ -470,6 +511,9 @@ class CampaignShop {
       district: str(m['district']) ?? '',
       category: str(m['category']) ?? '',
       isVerified: m['isVerified'] == true,
+      lat: parseDouble(m['lat']),
+      lng: parseDouble(m['lng']),
+      liveNote: str(m['liveNote']),
     );
   }
 }
@@ -497,6 +541,9 @@ class Campaign {
     this.moderationStatus = ModerationStatus.approved,
     this.moderationNote,
     this.featured,
+    this.isFlash = false,
+    this.stockTotal,
+    this.stockLeft,
   });
 
   final String id;
@@ -522,6 +569,17 @@ class Campaign {
   /// Red sebebi (esnafa gösterilir)
   final String? moderationNote;
   final FeaturedInfo? featured;
+
+  /// Anlık fırsat: saatlik süre (gerçek geri sayım), isteğe bağlı stok
+  final bool isFlash;
+  final int? stockTotal;
+  final int? stockLeft;
+
+  bool get hasStock => stockTotal != null && stockLeft != null;
+  bool get isSoldOut => stockLeft == 0;
+
+  /// Stok çubuğu için kalan oran (0..1)
+  double get stockRatio => hasStock && stockTotal! > 0 ? (stockLeft! / stockTotal!).clamp(0.0, 1.0) : 1;
 
   bool get hasPrice => oldPrice != null && newPrice != null;
   bool get isPendingReview => moderationStatus == ModerationStatus.pending;
@@ -552,8 +610,39 @@ class Campaign {
       moderationStatus: str(m['moderationStatus']) ?? ModerationStatus.approved,
       moderationNote: str(m['moderationNote']),
       featured: FeaturedInfo.fromJson(m['featured']),
+      isFlash: m['isFlash'] == true,
+      stockTotal: m['stockTotal'] == null ? null : parseInt(m['stockTotal']),
+      stockLeft: m['stockLeft'] == null ? null : parseInt(m['stockLeft']),
     );
   }
+
+  /// Stok güncellemesi sonrası yerel kopya (iyimser arayüz)
+  Campaign copyWithStock(int stockLeft) => Campaign(
+        id: id,
+        title: title,
+        startsAt: startsAt,
+        endsAt: endsAt,
+        shop: shop,
+        status: status,
+        description: description,
+        oldPrice: oldPrice,
+        newPrice: newPrice,
+        discountPercent: discountPercent,
+        unit: unit,
+        image: image,
+        isPublished: isPublished,
+        isHiddenByAdmin: isHiddenByAdmin,
+        viewCount: viewCount,
+        callCount: callCount,
+        whatsappCount: whatsappCount,
+        createdAt: createdAt,
+        moderationStatus: moderationStatus,
+        moderationNote: moderationNote,
+        featured: featured,
+        isFlash: isFlash,
+        stockTotal: stockTotal,
+        stockLeft: stockLeft,
+      );
 }
 
 // ---------------------------------------------------------------------------

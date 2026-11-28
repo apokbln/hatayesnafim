@@ -85,7 +85,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
 
   Future<void> _submit() async {
     if (_reason == null) {
-      setState(() => _error = 'Lütfen bir sebep seçin');
+      setState(() => _error = 'Bir sebep seç');
       return;
     }
     if (_reason == 'other' && _note.text.trim().length < 5) {
@@ -103,7 +103,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      messenger.showSnackBar(const SnackBar(content: Text('Bildiriminiz alındı. Teşekkürler, en kısa sürede inceleyeceğiz.')));
+      messenger.showSnackBar(const SnackBar(content: Text('Teşekkürler! Bildirimini en kısa sürede inceleyeceğiz.')));
     } catch (e) {
       if (mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
@@ -156,10 +156,10 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(_error!, style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                  child: Text(_error!, style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
                 ),
-              const Text(
-                'Bildirimler yönetici tarafından incelenir. Kimliğiniz işletmeyle paylaşılmaz.',
+              Text(
+                'Bildirimini ekibimiz inceler. Kimliğin işletmeyle paylaşılmaz.',
                 style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
               ),
               const SizedBox(height: 14),

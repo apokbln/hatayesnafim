@@ -89,7 +89,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     final meta = widget.meta;
     final message = (meta.maintenanceMessage?.trim().isNotEmpty ?? false)
         ? meta.maintenanceMessage!
-        : 'Uygulamayı daha iyi hâle getirmek için kısa bir çalışma yapıyoruz. Lütfen biraz sonra tekrar deneyin.';
+        : 'Uygulamayı iyileştirmek için kısa bir çalışma yapıyoruz. Birazdan tekrar dene.';
     return _GateScaffold(
       icon: Icons.construction_rounded,
       color: AppColors.warning,

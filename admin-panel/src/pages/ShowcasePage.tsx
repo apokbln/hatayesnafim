@@ -513,7 +513,7 @@ function FeaturedTab() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <p className="flex-1 text-sm text-gray-500">"Öne çıkanlar" şeridinde gösterilen kampanyalar. Sponsorlu kampanyalar her zaman önce gelir.</p>
+        <p className="flex-1 text-sm text-gray-500">"Öne çıkanlar" şeridinde gösterilen kampanyalar. Sponsorlu kampanyalar önce gelir ve her müşteri oturumunda kendi aralarında adil şekilde döner (sabit 1. sıra yok). Kapasite Ayarlar → Keşif ve bildirim bölümünden belirlenir.</p>
         <Button variant="primary" icon={Plus} onClick={() => setPicking(true)}>
           Kampanya ekle
         </Button>

@@ -59,7 +59,7 @@ class LegalDocScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(async.value?.title ?? 'Yasal metin')),
       body: async.when(
-        loading: () => const LoadingView(),
+        loading: () => const ListSkeleton(count: 10, height: 16),
         error: (e, _) => ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(legalDocProvider(docKey))),
         data: (d) {
           if (d.body == null || d.body!.trim().isEmpty) {
@@ -73,7 +73,7 @@ class LegalDocScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(
                     'Son güncelleme: ${formatDate(d.updatedAt!)}${d.version != null ? ' · Sürüm ${d.version}' : ''}',
-                    style: const TextStyle(color: AppColors.inkSoft, fontSize: 12.5),
+                    style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5),
                   ),
                 ),
               MarkdownLite(d.body!),
@@ -104,7 +104,7 @@ class FaqScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(faqProvider(audience).future),
         child: async.when(
-          loading: () => const LoadingView(),
+          loading: () => const ListSkeleton(count: 6, height: 60),
           error: (e, _) => ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(faqProvider(audience))),
           data: (items) => ListView(
             padding: const EdgeInsets.all(16),
@@ -125,7 +125,7 @@ class FaqScreen extends ConsumerWidget {
                         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                         expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                        leading: const Icon(Icons.help_outline_rounded, color: AppColors.brand),
+                        leading: Icon(Icons.help_outline_rounded, color: AppColors.brand),
                         title: Text(f.question, style: const TextStyle(fontWeight: FontWeight.w800)),
                         children: [Text(f.answer, style: const TextStyle(height: 1.5))],
                       ),
@@ -145,7 +145,7 @@ class FaqScreen extends ConsumerWidget {
                     if (meta.supportPhone != null)
                       ListTile(
                         leading: const Icon(Icons.call_outlined),
-                        title: const Text('Bizi arayın'),
+                        title: const Text('Bizi ara'),
                         subtitle: Text(formatPhone(meta.supportPhone!)),
                         onTap: () => callPhone(context, meta.supportPhone!),
                       ),
@@ -236,7 +236,7 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
 
   Future<void> _submit() async {
     if (_kind == null) {
-      setState(() => _error = 'Başvuru türünü seçin');
+      setState(() => _error = 'Başvuru türünü seç');
       return;
     }
     if (!_form.currentState!.validate()) return;
@@ -260,10 +260,10 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.mark_email_read_outlined, size: 44, color: AppColors.success),
-          title: const Text('Başvurunuz alındı'),
+          icon: Icon(Icons.mark_email_read_outlined, size: 44, color: AppColors.success),
+          title: const Text('Başvurun alındı'),
           content: const Text(
-            'Başvurunuz en geç 30 gün içinde sonuçlandırılır ve size e-posta ile bilgi verilir.',
+            'En geç 30 gün içinde sonuçlanır, sana e-postayla bilgi veririz.',
             textAlign: TextAlign.center,
           ),
           actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
@@ -288,9 +288,9 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              '6698 sayılı KVKK\'nın 11. maddesi kapsamındaki haklarınızı bu formla kullanabilirsiniz. '
-              'Başvurunuz en geç 30 gün içinde yanıtlanır.',
+            Text(
+              '6698 sayılı KVKK\'nın 11. maddesindeki haklarını bu formla kullanabilirsin. '
+              'En geç 30 gün içinde yanıtlanır.',
               style: TextStyle(color: AppColors.inkSoft, height: 1.4),
             ),
             if (meta.legalDocs.any((d) => d.key == 'kvkk')) ...[
@@ -304,7 +304,7 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
                 ),
               ),
             ],
-            const SectionTitle('Talebiniz'),
+            const SectionTitle('Talebin'),
             Card(
               child: Column(
                 children: [
@@ -329,14 +329,14 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
               controller: _name,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(labelText: 'Ad soyad'),
-              validator: (v) => (v ?? '').trim().length < 2 ? 'Ad soyad girin' : null,
+              validator: (v) => (v ?? '').trim().length < 2 ? 'Ad soyad gir' : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(labelText: 'E-posta', helperText: 'Yanıt bu adrese gönderilir'),
-              validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : 'Geçerli bir e-posta girin',
+              validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : 'Geçerli bir e-posta gir',
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -359,7 +359,7 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(_error!, style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                child: Text(_error!, style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
               ),
             BusyButton(busy: _busy, onPressed: _submit, label: 'Başvuruyu gönder', icon: Icons.send_rounded),
             if (loggedIn) ...[
@@ -382,9 +382,9 @@ class _MyRequests extends ConsumerWidget {
     final async = ref.watch(myPrivacyRequestsProvider);
     return async.when(
       loading: () => const Padding(padding: EdgeInsets.all(16), child: LoadingView()),
-      error: (e, _) => Text(ApiException.from(e).message, style: const TextStyle(color: AppColors.danger)),
+      error: (e, _) => Text(ApiException.from(e).message, style: TextStyle(color: AppColors.danger)),
       data: (list) {
-        if (list.isEmpty) return const Text('Henüz başvurunuz yok.', style: TextStyle(color: AppColors.inkSoft));
+        if (list.isEmpty) return Text('Henüz başvurun yok.', style: TextStyle(color: AppColors.inkSoft));
         return Column(
           children: [
             for (final r in list)
@@ -414,7 +414,7 @@ class _MyRequests extends ConsumerWidget {
                             if (parseDate(r['dueAt']) != null && (r['status'] == 'open' || r['status'] == 'in_progress'))
                               'Son yanıt tarihi: ${formatDate(parseDate(r['dueAt'])!)}',
                           ].join(' · '),
-                          style: const TextStyle(color: AppColors.inkSoft, fontSize: 12.5),
+                          style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5),
                         ),
                         if (str(r['response']) != null) ...[
                           const SizedBox(height: 8),

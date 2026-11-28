@@ -20,8 +20,8 @@ class ApiException implements Exception {
 
   bool get isNetworkError => statusCode == null;
 
-  static const _network = 'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.';
-  static const _unexpected = 'Beklenmeyen bir hata oluştu, lütfen tekrar deneyin';
+  static const _network = 'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.';
+  static const _unexpected = 'Bir şeyler ters gitti, tekrar dener misin?';
 
   factory ApiException.from(Object error) {
     if (error is ApiException) return error;
@@ -31,7 +31,7 @@ class ApiException implements Exception {
     if (error is FunctionException) return _fromFunction(error);
     if (error is AuthException) return _fromAuth(error);
     if (error is StorageException) return _fromStorage(error);
-    if (error is TimeoutException) return ApiException('Sunucu yanıt vermedi, lütfen tekrar deneyin.');
+    if (error is TimeoutException) return ApiException('Sunucu yanıt vermedi, tekrar dener misin?');
     if (_looksLikeNetwork(error)) return ApiException(_network);
     return ApiException(_unexpected);
   }
@@ -61,9 +61,9 @@ class ApiException implements Exception {
     }
     // JWT süresi doldu / geçersiz oturum
     if (c == 'PGRST301' || c == 'PGRST302' || c == 'PGRST303') {
-      return ApiException('Oturumunuz sona erdi, lütfen tekrar giriş yapın', code: 'INVALID_TOKEN', statusCode: 401);
+      return ApiException('Oturumun sona erdi, tekrar giriş yap', code: 'INVALID_TOKEN', statusCode: 401);
     }
-    if (c == '42501') return ApiException('Bu işlem için yetkiniz yok', code: 'FORBIDDEN', statusCode: 403);
+    if (c == '42501') return ApiException('Bu işlem için yetkin yok', code: 'FORBIDDEN', statusCode: 403);
     if (c == '23505') return ApiException('Bu kayıt zaten mevcut', code: 'DUPLICATE', statusCode: 409);
     if (_looksLikeNetwork(e.message)) return ApiException(_network);
     return ApiException(_unexpected, code: 'INTERNAL_ERROR', statusCode: 500);
@@ -85,26 +85,26 @@ class ApiException implements Exception {
       if (code == 'VALIDATION_ERROR' && fields.isNotEmpty) message = fields.values.first;
       return ApiException(message, code: code, statusCode: e.status, fieldErrors: fields);
     }
-    if (e.status == 401) return ApiException('Oturumunuz sona erdi, lütfen tekrar giriş yapın', code: 'INVALID_TOKEN', statusCode: 401);
+    if (e.status == 401) return ApiException('Oturumun sona erdi, tekrar giriş yap', code: 'INVALID_TOKEN', statusCode: 401);
     return ApiException('Sunucu hatası (${e.status})', statusCode: e.status);
   }
 
   static ApiException _fromAuth(AuthException e) {
     if (e is AuthSessionMissingException) {
-      return ApiException('Oturum bulunamadı. Lütfen şifre sıfırlama kodunu yeniden isteyin.', code: 'SESSION_MISSING', statusCode: 401);
+      return ApiException('Oturum bulunamadı. Şifre sıfırlama kodunu yeniden iste.', code: 'SESSION_MISSING', statusCode: 401);
     }
     final status = int.tryParse(e.statusCode ?? '');
     final code = e.code;
     final message = switch (code) {
       'invalid_credentials' => 'E-posta veya şifre hatalı',
-      'user_banned' => 'Hesabınız devre dışı bırakılmış',
-      'email_not_confirmed' => 'E-posta adresiniz henüz doğrulanmadı',
+      'user_banned' => 'Hesabın devre dışı bırakılmış',
+      'email_not_confirmed' => 'E-posta adresin henüz doğrulanmadı',
       'otp_expired' => 'Kod hatalı veya süresi dolmuş',
-      'over_request_rate_limit' || 'over_email_send_rate_limit' => 'Çok fazla deneme yapıldı, lütfen biraz sonra tekrar deneyin',
+      'over_request_rate_limit' || 'over_email_send_rate_limit' => 'Çok fazla deneme yapıldı, biraz sonra tekrar dene',
       'same_password' => 'Yeni şifre mevcut şifreden farklı olmalı',
-      'weak_password' => 'Şifre çok zayıf, daha güçlü bir şifre seçin',
+      'weak_password' => 'Şifre çok zayıf, daha güçlü bir şifre seç',
       'session_not_found' || 'refresh_token_not_found' || 'refresh_token_already_used' =>
-        'Oturumunuz sona erdi, lütfen tekrar giriş yapın',
+        'Oturumun sona erdi, tekrar giriş yap',
       _ => null,
     };
     if (message != null) {
@@ -122,13 +122,13 @@ class ApiException implements Exception {
       return ApiException('Dosya boyutu en fazla 5 MB olabilir', code: 'UPLOAD_ERROR', statusCode: 413);
     }
     if (e.message.contains('mime type')) {
-      return ApiException('Sadece JPG, PNG veya WEBP görsel yükleyebilirsiniz', code: 'UPLOAD_ERROR', statusCode: 400);
+      return ApiException('Sadece JPG, PNG veya WEBP görsel yükleyebilirsin', code: 'UPLOAD_ERROR', statusCode: 400);
     }
     if (status == 403 || e.message.contains('row-level security')) {
-      return ApiException('Görsel yükleme yetkiniz yok', code: 'FORBIDDEN', statusCode: 403);
+      return ApiException('Görsel yükleme yetkin yok', code: 'FORBIDDEN', statusCode: 403);
     }
     if (status == null) return ApiException(_network);
-    return ApiException('Görsel yüklenemedi, lütfen tekrar deneyin', code: 'UPLOAD_ERROR', statusCode: status);
+    return ApiException('Görsel yüklenemedi, tekrar dener misin?', code: 'UPLOAD_ERROR', statusCode: status);
   }
 
   @override

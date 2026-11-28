@@ -193,6 +193,17 @@ const GROUPS: { title: string; subtitle: string; fields: FieldDef[] }[] = [
     fields: [
       { key: 'maxCampaignDays', label: 'En uzun kampanya süresi', type: 'number', suffix: 'gün' },
       { key: 'maxActiveCampaigns', label: 'Aynı anda yayında kampanya sınırı', type: 'number', suffix: 'adet' },
+      { key: 'flashMaxHours', label: 'Anlık fırsat en uzun süresi', type: 'number', suffix: 'saat', hint: 'Esnafın saatlik "anlık fırsat" kampanyası için üst sınır (1-24)' },
+      { key: 'flashDailyLimit', label: 'Günlük anlık fırsat hakkı', type: 'number', suffix: 'adet', hint: 'Esnaf başına günde en fazla (0 = özellik kapalı)' },
+    ],
+  },
+  {
+    title: 'Keşif ve bildirim',
+    subtitle: 'Fırsat alarmı bildirimleri ve vitrin kapasitesi (spam önleme)',
+    fields: [
+      { key: 'alertDailyCap', label: 'Cihaz başına günlük alarm bildirimi', type: 'number', suffix: 'adet', hint: 'Bir müşteri günde en fazla bu kadar kampanya bildirimi alır' },
+      { key: 'shopAlertDailyCap', label: 'İşletme başına günlük bildirim', type: 'number', suffix: 'kampanya', hint: 'Bir işletmenin günde en fazla kaç kampanyası takipçilerine bildirilir' },
+      { key: 'sponsoredSlots', label: 'Vitrin Paketi kapasitesi', type: 'number', suffix: 'kampanya', hint: 'Aynı anda en fazla kaç sponsorlu kampanya olabilir' },
     ],
   },
   {

@@ -11,12 +11,14 @@ import '../../app/router/app_router.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/campaigns/campaign_providers.dart';
 import '../network/api_client.dart';
+import '../storage/prefs.dart';
 import 'firebase_options.dart';
 
 /// Firebase Cloud Messaging entegrasyonu (yalnızca mobil uygulama; yönetim paneli kullanmaz).
 ///
 /// Akış:
-///  1. Firebase başlatılır, bildirim izni istenir (iOS + Android 13+).
+///  1. Firebase başlatılır. Bildirim izni açılışta İSTENMEZ: kullanıcı bir özelliği kullanırken
+///     (işletme takibi, fırsat alarmı, esnaf paneli) kısa bir açıklamadan sonra [ensurePermission] ile istenir.
 ///  2. FCM token alınır ve `register_device` RPC'si ile Supabase'e kaydedilir.
 ///     Oturum açılıp kapandığında, seçili ilçe değiştiğinde veya token yenilendiğinde kayıt güncellenir;
 ///     veritabanı token'ı müşteri / esnaf kitlesine ve ilçeye göre gruplar.
@@ -27,6 +29,38 @@ class PushService {
 
   final ProviderContainer _c;
   final _messaging = FirebaseMessaging.instance;
+
+  static PushService? _instance;
+
+  /// Bildirim izni durumu: null → Firebase ayarlı değil / başlatılamadı
+  static Future<AuthorizationStatus?> status() async {
+    final i = _instance;
+    if (i == null) return null;
+    try {
+      return (await i._messaging.getNotificationSettings()).authorizationStatus;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// İzin henüz sorulmadıysa sistem penceresini açar (açıklama ekranından SONRA çağrılmalı).
+  /// Dönüş: bildirim gösterilebilir mi?
+  static Future<bool> requestPermission() async {
+    final i = _instance;
+    if (i == null) return false;
+    try {
+      final s = await i._messaging.requestPermission(alert: true, badge: true, sound: true);
+      final ok = s.authorizationStatus == AuthorizationStatus.authorized || s.authorizationStatus == AuthorizationStatus.provisional;
+      if (ok) {
+        i._token ??= await i._fetchToken();
+        i._lastSyncedKey = null;
+        await i._sync();
+      }
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
   String? _token;
   String? _lastSyncedKey;
 
@@ -44,11 +78,7 @@ class PushService {
   }
 
   Future<void> _init() async {
-    final settings = await _messaging.requestPermission(alert: true, badge: true, sound: true);
-    if (settings.authorizationStatus == AuthorizationStatus.denied) {
-      debugPrint('[push] kullanıcı bildirim iznini reddetti');
-      return;
-    }
+    _instance = this;
 
     // iOS: uygulama ön plandayken de sistem bildirimi gösterilsin
     await _messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
@@ -110,6 +140,8 @@ class PushService {
         'p_platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
         'p_district': district,
         'p_category': category,
+        // Kalıcı cihaz anahtarı: işletme takibi ve fırsat alarmı bildirimleri bu cihaza eşleşir
+        'p_client': _c.read(installIdProvider),
       });
     } catch (e) {
       _lastSyncedKey = null; // bir sonraki tetiklemede tekrar denensin
@@ -157,7 +189,11 @@ class PushService {
     }
     final router = _c.read(appRouterProvider);
     // Detay sayfaları üstüne açılır (geri tuşu akışa döner); sekmeler doğrudan seçilir
-    if (route.startsWith('/campaign/') || route.startsWith('/shop/') || route.startsWith('/faq') || route.startsWith('/legal/')) {
+    if (route.startsWith('/campaign/') ||
+        route.startsWith('/shop/') ||
+        route.startsWith('/faq') ||
+        route.startsWith('/legal/') ||
+        route.startsWith('/alerts')) {
       unawaited(router.push(route));
     } else {
       router.go(route);

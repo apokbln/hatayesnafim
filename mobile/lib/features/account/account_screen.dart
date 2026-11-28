@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/app.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_exception.dart';
@@ -11,6 +12,7 @@ import '../../core/utils/launchers.dart';
 import '../../core/utils/legal.dart';
 import '../../core/widgets/common.dart';
 import '../auth/auth_controller.dart';
+import '../discovery/discovery_providers.dart';
 import '../legal/legal_screens.dart';
 import '../meta/meta.dart';
 
@@ -22,215 +24,397 @@ class AccountScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final meta = ref.watch(metaProvider);
     final theme = Theme.of(context);
+    final savedCount = ref.watch(savedCampaignsProvider.select((l) => l.length));
+    final followCount = ref.watch(followsProvider.select((s) => s.length));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Hesabım')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (!auth.isLoggedIn) ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(22),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            Text('Hesabım', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 16),
+            if (!auth.isLoggedIn) ...[
+              _Panel(
                 child: Column(
                   children: [
                     const BrandMark(size: 60),
                     const SizedBox(height: 14),
                     Text('Hoş geldin!', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Kampanyaları görmek için hesap gerekmez. Esnafsan giriş yaparak kendi panelini yönetebilirsin.',
+                    Text(
+                      'Kampanyaları görmek, kaydetmek ve esnafı takip etmek için hesap gerekmez. '
+                      'Esnafsan giriş yaparak kendi panelini yönetebilirsin.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.inkSoft),
+                      style: TextStyle(color: AppColors.inkSoft, height: 1.4),
                     ),
                     const SizedBox(height: 18),
-                    SizedBox(width: double.infinity, child: FilledButton(onPressed: () => context.push('/login'), child: const Text('Giriş Yap'))),
+                    SizedBox(width: double.infinity, child: FilledButton(onPressed: () => context.push('/login'), child: const Text('Giriş yap'))),
                     const SizedBox(height: 8),
-                    SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => context.push('/register'), child: const Text('Kayıt Ol'))),
+                    SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => context.push('/register'), child: const Text('Kayıt ol'))),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF2A2F36), AppColors.ink]),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                boxShadow: kSoftShadow,
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  onTap: () => context.push('/register-merchant'),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Row(
-                      children: [
-                        const BrandMark(size: 48, inverted: true),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('Esnaf mısın?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
-                              const SizedBox(height: 4),
-                              Text(
-                                'İşletmeni ekle, haftalık kampanyalarını Hatay\'a duyur. İlk ${meta.trialDays} gün ücretsiz.',
-                                style: TextStyle(color: Colors.white.withValues(alpha: 0.9)),
-                              ),
-                            ],
+              const SizedBox(height: 14),
+              Container(
+                decoration: BoxDecoration(
+                  gradient: AppColors.brandGradient,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                  boxShadow: kSoftShadow,
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    onTap: () => context.push('/register-merchant'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(AppRadius.md)),
+                            child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 28),
                           ),
-                        ),
-                        const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-                      ],
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Esnaf mısın?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'İşletmeni ekle, kampanyalarını Hatay\'a duyur. İlk ${meta.trialDays} gün ücretsiz.',
+                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.92)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ] else ...[
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(16),
-                leading: CircleAvatar(child: Text(auth.user!.name.isNotEmpty ? auth.user!.name[0].toUpperCase() : '?')),
-                title: Text(auth.user!.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${auth.user!.email}\n${UserRole.label(auth.user!.role)}'),
-                isThreeLine: true,
+            ] else ...[
+              _Panel(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(gradient: AppColors.brandGradient, shape: BoxShape.circle),
+                      child: Text(
+                        auth.user!.name.isNotEmpty ? auth.user!.name[0].toUpperCase() : '?',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(auth.user!.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                          Text(auth.user!.email, style: TextStyle(color: AppColors.inkSoft, fontSize: 13)),
+                          const SizedBox(height: 6),
+                          StatusChip(label: UserRole.label(auth.user!.role), color: AppColors.info),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (auth.isMerchant && auth.shop != null) ...[
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: ShopAvatar(logoUrl: auth.shop!.logoUrl, radius: 24),
-                  title: Row(
+              if (auth.isMerchant && auth.shop != null) ...[
+                const SizedBox(height: 12),
+                _Panel(
+                  child: Row(
                     children: [
-                      Flexible(child: Text(auth.shop!.name, style: const TextStyle(fontWeight: FontWeight.w700))),
-                      if (auth.shop!.isVerified) ...[const SizedBox(width: 4), const VerifiedBadge(size: 16)],
+                      ShopAvatar(logoUrl: auth.shop!.logoUrl, radius: 24),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(child: Text(auth.shop!.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+                                if (auth.shop!.isVerified) ...[const SizedBox(width: 4), const VerifiedBadge(size: 16)],
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ShopStatusChip(status: auth.shop!.status),
+                          ],
+                        ),
+                      ),
+                      FilledButton(
+                        style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                        onPressed: () => context.go('/merchant/campaigns'),
+                        child: const Text('Panel'),
+                      ),
                     ],
                   ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Align(alignment: Alignment.centerLeft, child: ShopStatusChip(status: auth.shop!.status)),
+                ),
+              ],
+            ],
+
+            // ---- Keşif kısayolları (üyelik gerekmez) ----
+            if (!auth.isMerchant) ...[
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickTile(
+                      icon: Icons.favorite_rounded,
+                      color: AppColors.urgent,
+                      title: 'Kaydedilenler',
+                      value: '$savedCount',
+                      onTap: () => context.go('/favorites'),
+                    ),
                   ),
-                  trailing: FilledButton(onPressed: () => context.go('/merchant/campaigns'), child: const Text('Esnaf Paneli')),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickTile(
+                      icon: Icons.storefront_rounded,
+                      color: AppColors.info,
+                      title: 'Takip',
+                      value: '$followCount',
+                      onTap: () => context.go('/favorites'),
+                    ),
+                  ),
+                  if (meta.flag(Flags.dealAlerts)) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickTile(
+                        icon: Icons.notifications_active_rounded,
+                        color: AppColors.flash,
+                        title: 'Alarmlar',
+                        onTap: () => context.push('/alerts'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+
+            if (auth.isLoggedIn) ...[
+              const _Header('Hesap'),
+              _Panel(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.lock_outline_rounded),
+                      title: const Text('Şifre değiştir'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/change-password'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.logout_rounded),
+                      title: const Text('Çıkış yap'),
+                      onTap: () async {
+                        final ok = await confirmDialog(context, title: 'Çıkış yap', message: 'Hesabından çıkış yapılsın mı?', confirmLabel: 'Çıkış yap');
+                        if (ok) await ref.read(authControllerProvider.notifier).logout();
+                      },
+                    ),
+                    if (!auth.isAdmin) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(Icons.delete_forever_outlined, color: AppColors.danger),
+                        title: Text('Hesabımı sil', style: TextStyle(color: AppColors.danger)),
+                        onTap: () => showDeleteAccountDialog(context, ref),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
-            const SizedBox(height: 12),
-            Card(
+
+            const _Header('Görünüm'),
+            const _ThemeSelector(),
+
+            const _Header('Destek'),
+            _Panel(
+              padding: EdgeInsets.zero,
               child: Column(
                 children: [
+                  if (meta.flag(Flags.faq))
+                    ListTile(
+                      leading: const Icon(Icons.help_outline_rounded),
+                      title: const Text('Sık sorulan sorular'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(auth.isMerchant ? '/faq?audience=merchants' : '/faq'),
+                    ),
+                  if (meta.supportPhone != null)
+                    ListTile(
+                      leading: const Icon(Icons.call_outlined),
+                      title: const Text('Bizi ara'),
+                      subtitle: Text(formatPhone(meta.supportPhone!)),
+                      onTap: () => callPhone(context, meta.supportPhone!),
+                    ),
+                  if (meta.supportWhatsapp != null)
+                    ListTile(
+                      leading: const Icon(Icons.chat_outlined),
+                      title: const Text('WhatsApp destek'),
+                      onTap: () => openWhatsApp(context, meta.supportWhatsapp!),
+                    ),
+                  if (meta.supportEmail != null)
+                    ListTile(
+                      leading: const Icon(Icons.email_outlined),
+                      title: const Text('E-posta'),
+                      subtitle: Text(meta.supportEmail!),
+                      onTap: () => sendEmail(context, meta.supportEmail!),
+                    ),
                   ListTile(
-                    leading: const Icon(Icons.lock_outline),
-                    title: const Text('Şifre değiştir'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/change-password'),
+                    leading: const Icon(Icons.info_outline_rounded),
+                    title: const Text('Hatay Mobil Esnafım'),
+                    subtitle: Text('Sürüm ${kAppVersion.split('+').first} · Hatay\'ın yerel esnafı için kampanya platformu'),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.logout),
-                    title: const Text('Çıkış yap'),
-                    onTap: () async {
-                      final ok = await confirmDialog(context, title: 'Çıkış yap', message: 'Hesabınızdan çıkış yapılsın mı?', confirmLabel: 'Çıkış yap');
-                      if (ok) await ref.read(authControllerProvider.notifier).logout();
-                    },
-                  ),
-                  if (!auth.isAdmin) ...[
+                ],
+              ),
+            ),
+            const _Header('Yasal'),
+            _Panel(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  // Yönetim panelinden yönetilen metinler (sunucuya ulaşılamazsa sabit web sayfaları)
+                  if (meta.legalDocs.isNotEmpty)
+                    for (final (i, doc) in meta.legalDocs.indexed) ...[
+                      if (i > 0) const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(_legalIcon(doc.key)),
+                        title: Text(doc.title),
+                        trailing: Icon(doc.inApp ? Icons.chevron_right_rounded : Icons.open_in_new_rounded, size: doc.inApp ? 24 : 18),
+                        onTap: () => openLegal(context, meta, doc.key),
+                      ),
+                    ]
+                  else
+                    for (final (i, doc) in LegalDoc.values.indexed) ...[
+                      if (i > 0) const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(doc.icon),
+                        title: Text(doc.title),
+                        trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                        onTap: () => openLegalDoc(context, doc),
+                      ),
+                    ],
+                  if (meta.flag(Flags.privacyRequests)) ...[
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.delete_forever_outlined, color: AppColors.danger),
-                      title: const Text('Hesabımı sil', style: TextStyle(color: AppColors.danger)),
-                      onTap: () => showDeleteAccountDialog(context, ref),
+                      leading: const Icon(Icons.privacy_tip_outlined),
+                      title: const Text('KVKK başvurusu'),
+                      subtitle: const Text('Verilerine erişim, düzeltme veya silme talebi'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/privacy-request'),
                     ),
                   ],
                 ],
               ),
             ),
+            const SizedBox(height: 32),
+            const Center(child: DeveloperCredit()),
+            const SizedBox(height: 24),
           ],
-          const SectionTitle('Destek'),
-          Card(
-            child: Column(
-              children: [
-                if (meta.flag(Flags.faq))
-                  ListTile(
-                    leading: const Icon(Icons.help_outline_rounded),
-                    title: const Text('Sık sorulan sorular'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(auth.isMerchant ? '/faq?audience=merchants' : '/faq'),
-                  ),
-                if (meta.supportPhone != null)
-                  ListTile(
-                    leading: const Icon(Icons.call_outlined),
-                    title: const Text('Bizi arayın'),
-                    subtitle: Text(formatPhone(meta.supportPhone!)),
-                    onTap: () => callPhone(context, meta.supportPhone!),
-                  ),
-                if (meta.supportWhatsapp != null)
-                  ListTile(
-                    leading: const Icon(Icons.chat_outlined),
-                    title: const Text('WhatsApp destek'),
-                    onTap: () => openWhatsApp(context, meta.supportWhatsapp!),
-                  ),
-                if (meta.supportEmail != null)
-                  ListTile(
-                    leading: const Icon(Icons.email_outlined),
-                    title: const Text('E-posta'),
-                    subtitle: Text(meta.supportEmail!),
-                    onTap: () => sendEmail(context, meta.supportEmail!),
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: const Text('Hatay Mobil Esnafım'),
-                  subtitle: Text('Sürüm ${kAppVersion.split('+').first} · Hatay\'ın yerel esnafı için kampanya platformu'),
-                ),
-              ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
+        child: Text(text.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: AppColors.inkSoft)),
+      );
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child, this.padding = const EdgeInsets.all(18)});
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      );
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({required this.icon, required this.color, required this.title, required this.onTap, this.value});
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.sm)),
+              child: Icon(icon, color: color, size: 20),
             ),
-          ),
-          const SectionTitle('Yasal'),
-          Card(
-            child: Column(
-              children: [
-                // Yönetim panelinden yönetilen metinler (sunucuya ulaşılamazsa sabit web sayfaları)
-                if (meta.legalDocs.isNotEmpty)
-                  for (final (i, doc) in meta.legalDocs.indexed) ...[
-                    if (i > 0) const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(_legalIcon(doc.key)),
-                      title: Text(doc.title),
-                      trailing: Icon(doc.inApp ? Icons.chevron_right : Icons.open_in_new_rounded, size: doc.inApp ? 24 : 18),
-                      onTap: () => openLegal(context, meta, doc.key),
-                    ),
-                  ]
-                else
-                  for (final (i, doc) in LegalDoc.values.indexed) ...[
-                    if (i > 0) const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(doc.icon),
-                      title: Text(doc.title),
-                      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                      onTap: () => openLegalDoc(context, doc),
-                    ),
-                  ],
-                if (meta.flag(Flags.privacyRequests)) ...[
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.privacy_tip_outlined),
-                    title: const Text('KVKK başvurusu'),
-                    subtitle: const Text('Verilerinize erişim, düzeltme veya silme talebi'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/privacy-request'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
-          const Center(child: DeveloperCredit()),
-          const SizedBox(height: 24),
+            const SizedBox(height: 10),
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+            Text(value ?? 'Yönet', style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sistem / Açık / Koyu tema seçimi
+class _ThemeSelector extends ConsumerWidget {
+  const _ThemeSelector();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<ThemeMode>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded), label: Text('Sistem')),
+          ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded), label: Text('Açık')),
+          ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded), label: Text('Koyu')),
         ],
+        selected: {mode},
+        onSelectionChanged: (s) {
+          Haptics.selection();
+          ref.read(themeModeProvider.notifier).set(s.first);
+        },
       ),
     );
   }
@@ -247,8 +431,8 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) async 
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 40),
-        title: const Text('Hesabınız kalıcı olarak silinsin mi?'),
+        icon: Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 40),
+        title: const Text('Hesabın kalıcı olarak silinsin mi?'),
         content: Form(
           key: formKey,
           child: Column(
@@ -257,8 +441,8 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) async 
             children: [
               Text(
                 isMerchant
-                    ? 'Hesabınızla birlikte işletmeniz, tüm kampanyalarınız ve görselleriniz silinir. Bu işlem geri alınamaz.'
-                    : 'Hesabınız ve bilgileriniz silinir. Bu işlem geri alınamaz.',
+                    ? 'Hesabınla birlikte işletmen, tüm kampanyaların ve görsellerin silinir. Bu işlem geri alınamaz.'
+                    : 'Hesabın ve bilgilerin silinir. Bu işlem geri alınamaz.',
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -266,7 +450,7 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) async 
                 obscureText: true,
                 autofocus: true,
                 decoration: const InputDecoration(labelText: 'Onaylamak için şifreniz'),
-                validator: (v) => (v == null || v.isEmpty) ? 'Şifrenizi girin' : null,
+                validator: (v) => (v == null || v.isEmpty) ? 'Şifreni gir' : null,
               ),
             ],
           ),
@@ -300,7 +484,7 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) async 
   // Not: controller burada dispose edilmez; diyalog yönlendirme sırasında kapanırken hâlâ kullanılıyor olabilir
   if (deleted == true && context.mounted) {
     context.go('/');
-    showSnack(context, 'Hesabınız silindi');
+    showSnack(context, 'Hesabın silindi');
   }
 }
 

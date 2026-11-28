@@ -193,6 +193,11 @@ export type AppConfig = {
   maintenanceMessage: string | null;
   requireCampaignApproval: boolean;
   bannedWords: string[];
+  flashMaxHours: number;
+  flashDailyLimit: number;
+  alertDailyCap: number;
+  shopAlertDailyCap: number;
+  sponsoredSlots: number;
   updatedAt: string;
 };
 

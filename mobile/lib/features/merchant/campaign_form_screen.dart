@@ -10,8 +10,6 @@ import '../../core/widgets/common.dart';
 import '../meta/meta.dart';
 import 'merchant_providers.dart';
 
-const _maxDurationDays = 45;
-
 /// Yeni kampanya (campaignId == null) veya düzenleme.
 /// Listeden gelirken kampanya `initial` olarak verilir; doğrudan link ile açılırsa sunucudan yüklenir.
 class CampaignFormScreen extends ConsumerWidget {
@@ -25,7 +23,7 @@ class CampaignFormScreen extends ConsumerWidget {
     if (campaignId == null || initial != null) return _CampaignForm(initial: initial);
 
     return ref.watch(myCampaignProvider(campaignId!)).when(
-          loading: () => Scaffold(appBar: AppBar(), body: const LoadingView()),
+          loading: () => Scaffold(appBar: AppBar(), body: const ListSkeleton(header: true, count: 5, height: 56)),
           error: (e, _) => Scaffold(appBar: AppBar(), body: ErrorView(message: ApiException.from(e).message)),
           data: (c) => _CampaignForm(initial: c),
         );
@@ -51,6 +49,12 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
   late DateTime _startsAt;
   late DateTime _endsAt;
   late bool _isPublished;
+  late final TextEditingController _stock;
+
+  /// Anlık fırsat: saatlik süre, isteğe bağlı stok (türü sonradan değiştirilemez)
+  late bool _isFlash;
+  int _flashHours = 2;
+  late bool _trackStock;
   ImageRef? _image;
   bool _uploading = false;
   bool _saving = false;
@@ -70,11 +74,14 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
     _endsAt = c?.endsAt ?? _endOfDay(DateTime.now().add(const Duration(days: 6)));
     _isPublished = c?.isPublished ?? true;
     _image = c?.image;
+    _isFlash = c?.isFlash ?? false;
+    _trackStock = c?.stockTotal != null;
+    _stock = TextEditingController(text: c?.stockTotal?.toString() ?? '');
   }
 
   @override
   void dispose() {
-    for (final ctrl in [_title, _description, _oldPrice, _newPrice, _unit]) {
+    for (final ctrl in [_title, _description, _oldPrice, _newPrice, _unit, _stock]) {
       ctrl.dispose();
     }
     super.dispose();
@@ -82,7 +89,9 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
 
   DateTime _endOfDay(DateTime d) => DateTime(d.year, d.month, d.day, 23, 59);
 
-  DateTime get _maxEnd => _startsAt.add(const Duration(days: _maxDurationDays));
+  int get _maxDurationDays => ref.read(metaProvider).maxCampaignDays;
+
+  DateTime get _maxEnd => _startsAt.add(Duration(days: _maxDurationDays));
 
   Future<void> _pickImage() async {
     final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, maxHeight: 1600, imageQuality: 82);
@@ -137,7 +146,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
     final newP = parsePriceInput(_newPrice.text);
     if (_oldPrice.text.trim().isNotEmpty && oldP == null) return 'Eski fiyat geçerli bir sayı olmalı';
     if (_newPrice.text.trim().isNotEmpty && newP == null) return 'İndirimli fiyat geçerli bir sayı olmalı';
-    if ((oldP == null) != (newP == null)) return 'Eski ve indirimli fiyatı birlikte girin (veya ikisini de boş bırakın)';
+    if ((oldP == null) != (newP == null)) return 'Eski ve indirimli fiyatı birlikte gir (ya da ikisini de boş bırak)';
     if (oldP != null && newP != null && newP >= oldP) return 'İndirimli fiyat eski fiyattan düşük olmalı';
     return null;
   }
@@ -149,9 +158,17 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
       showSnack(context, priceError, error: true);
       return;
     }
-    if (!_endsAt.isAfter(_startsAt)) {
+    if (!_isFlash && !_endsAt.isAfter(_startsAt)) {
       showSnack(context, 'Bitiş tarihi başlangıçtan sonra olmalı', error: true);
       return;
+    }
+    int? stock;
+    if (_trackStock) {
+      stock = int.tryParse(_stock.text.trim());
+      if (stock == null || stock < 1 || stock > 100000) {
+        showSnack(context, 'Stok adedi 1 ile 100.000 arasında olmalı', error: true);
+        return;
+      }
     }
 
     String? opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
@@ -162,8 +179,12 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
       'newPrice': parsePriceInput(_newPrice.text),
       'unit': opt(_unit),
       'image': _image?.toJson(),
-      'startsAt': _startsAt.toUtc().toIso8601String(),
-      'endsAt': _endsAt.toUtc().toIso8601String(),
+      // Anlık fırsatta süreyi sunucu belirler (hemen başlar, seçilen saat kadar sürer)
+      if (!_isFlash) 'startsAt': _startsAt.toUtc().toIso8601String(),
+      if (!_isFlash) 'endsAt': _endsAt.toUtc().toIso8601String(),
+      if (_isFlash && !_isEdit) 'isFlash': true,
+      if (_isFlash && !_isEdit) 'flashHours': _flashHours,
+      'stockTotal': stock,
       'isPublished': _isPublished,
     };
 
@@ -176,6 +197,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
         await repo.createCampaign(body);
       }
       if (!mounted) return;
+      Haptics.light();
       final approval = ref.read(metaProvider).campaignApproval;
       showSnack(
         context,
@@ -198,7 +220,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
     final days = _endsAt.difference(DateTime(_startsAt.year, _startsAt.month, _startsAt.day)).inHours ~/ 24 + 1;
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Kampanyayı Düzenle' : 'Yeni Kampanya')),
+      appBar: AppBar(title: Text(_isEdit ? 'Kampanyayı düzenle' : 'Yeni kampanya')),
       body: Form(
         key: _form,
         child: ListView(
@@ -212,13 +234,13 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.info.withValues(alpha: 0.25)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.fact_check_outlined, color: AppColors.info),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Kampanyanız yönetici onayından sonra yayına çıkar; içeriği değiştirdiğinizde tekrar incelenir.',
+                        'Kampanyan kısa bir incelemeden sonra yayına çıkar; içeriği değiştirince tekrar incelenir.',
                         style: TextStyle(fontSize: 13.5),
                       ),
                     ),
@@ -235,11 +257,28 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Text(
-                  'Bu kampanya reddedildi${widget.initial!.moderationNote != null ? ': ${widget.initial!.moderationNote}' : ''}. Düzeltip kaydedin.',
-                  style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
+                  'Bu kampanya reddedildi${widget.initial!.moderationNote != null ? ': ${widget.initial!.moderationNote}' : ''}. Düzeltip kaydet.',
+                  style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
                 ),
               ),
               gap,
+            ],
+            // Tür: normal kampanya / anlık fırsat
+            if (!_isEdit && ref.watch(metaProvider.select((m) => m.flag(Flags.flashDeals, audience: 'merchants')))) ...[
+              _TypeSelector(
+                isFlash: _isFlash,
+                onChanged: (v) {
+                  Haptics.selection();
+                  setState(() {
+                    _isFlash = v;
+                    if (v) _trackStock = true;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
+            ] else if (_isFlash) ...[
+              Row(children: [_FlashTag(), const SizedBox(width: 8), Text('Anlık fırsat · türü değiştirilemez', style: TextStyle(color: AppColors.inkSoft))]),
+              const SizedBox(height: 16),
             ],
             // Görsel
             AspectRatio(
@@ -256,7 +295,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
                       if (_image != null)
                         AppNetworkImage(url: _image!.url)
                       else
-                        const Column(
+                        Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.add_photo_alternate_outlined, size: 44),
@@ -322,14 +361,14 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: AppColors.info.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(12)),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.info_outline_rounded, size: 18, color: AppColors.info),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Yasal kural: "Eski fiyat", indirim başlamadan önceki son 10 gün içinde uyguladığınız en düşük fiyat olmalıdır. '
+                      'Yasal kural: "Eski fiyat", indirimden önceki son 10 günde uyguladığın en düşük fiyat olmalı. '
                       'Meyve-sebze gibi çabuk bozulan ürünler ve hizmetlerde indirimden hemen önceki fiyat yazılır.',
                       style: TextStyle(fontSize: 12.5, height: 1.4),
                     ),
@@ -339,6 +378,100 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
             ),
             gap,
             TextFormField(controller: _unit, maxLength: 20, decoration: const InputDecoration(labelText: 'Birim (isteğe bağlı)', hintText: 'kg, adet, porsiyon')),
+            if (_isFlash) ..._flashSection(theme) else ..._durationSection(theme, days, gap),
+            const SectionTitle('Stok (isteğe bağlı)'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _trackStock,
+              onChanged: (v) => setState(() => _trackStock = v),
+              title: const Text('Stok adedi göster'),
+              subtitle: const Text('Müşteri "Son 3 adet" gibi kalan miktarı görür. Kalanı listeden hızlıca güncelleyebilirsin.'),
+            ),
+            if (_trackStock) ...[
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _stock,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Toplam adet',
+                  suffixText: 'adet',
+                  helperText: _isEdit && widget.initial?.stockLeft != null ? 'Şu an kalan: ${widget.initial!.stockLeft}' : 'Gerçek stok gir; sahte stok yasaktır.',
+                ),
+              ),
+            ],
+            gap,
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _isPublished,
+              onChanged: (v) => setState(() => _isPublished = v),
+              title: const Text('Yayında'),
+              subtitle: const Text('Kapalıysa kampanya taslak olarak kaydedilir, müşteriler görmez.'),
+            ),
+            const SizedBox(height: 16),
+            BusyButton(busy: _saving, onPressed: _uploading ? null : _save, label: _isEdit ? 'Değişiklikleri kaydet' : (_isFlash ? 'Anlık fırsatı yayınla' : 'Kampanyayı yayınla'), icon: _isFlash ? Icons.bolt_rounded : Icons.check),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _flashSection(ThemeData theme) {
+    final meta = ref.watch(metaProvider);
+    if (_isEdit) {
+      return [
+        const SectionTitle('Süre'),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md), border: Border.all(color: AppColors.line)),
+          child: Row(
+            children: [
+              Icon(Icons.timer_outlined, color: AppColors.flash),
+              const SizedBox(width: 10),
+              Expanded(child: Text('${formatDateTime(_endsAt)} saatinde sona erer')),
+            ],
+          ),
+        ),
+      ];
+    }
+    final max = meta.flashMaxHours;
+    return [
+      const SectionTitle('Ne kadar sürsün?'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final h in [1, 2, 3, 4, 6, 8, 12, 24].where((h) => h <= max))
+            ChoiceChip(
+              label: Text('$h saat'),
+              selected: _flashHours == h,
+              onSelected: (_) => setState(() => _flashHours = h),
+            ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppColors.flash.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(AppRadius.md)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.bolt_rounded, size: 18, color: AppColors.flash),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Hemen yayına girer ve ${formatTime(DateTime.now().add(Duration(hours: _flashHours)))} itibarıyla biter. '
+                'Bu fırsatları takip eden ve alarm kuran müşterilere bildirim gider. Günde en fazla ${meta.flashDailyLimit} anlık fırsat oluşturabilirsin.',
+                style: const TextStyle(fontSize: 12.5, height: 1.4),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _durationSection(ThemeData theme, int days, Widget gap) {
+    return [
             const SectionTitle('Süre'),
             Card(
               child: Column(
@@ -371,19 +504,79 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
             ),
             const SizedBox(height: 4),
             Text('Bir kampanya en fazla $_maxDurationDays gün sürebilir.', style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
-            gap,
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _isPublished,
-              onChanged: (v) => setState(() => _isPublished = v),
-              title: const Text('Yayında'),
-              subtitle: const Text('Kapalıysa kampanya taslak olarak kaydedilir, müşteriler görmez.'),
+    ];
+  }
+}
+
+/// Kampanya türü seçimi (yalnızca yeni kampanyada)
+class _TypeSelector extends StatelessWidget {
+  const _TypeSelector({required this.isFlash, required this.onChanged});
+
+  final bool isFlash;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(bool flash, IconData icon, String title, String subtitle) {
+      final selected = isFlash == flash;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => onChanged(flash),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: selected ? (flash ? AppColors.flash : AppColors.brand) : AppColors.line,
+                width: selected ? 2 : 1,
+              ),
             ),
-            const SizedBox(height: 16),
-            BusyButton(busy: _saving, onPressed: _uploading ? null : _save, label: _isEdit ? 'Değişiklikleri Kaydet' : 'Kampanyayı Oluştur', icon: Icons.check),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    gradient: flash ? AppColors.flashGradient : AppColors.brandGradient,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 18),
+                ),
+                const SizedBox(height: 10),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.inkSoft, height: 1.3)),
+              ],
+            ),
+          ),
         ),
-      ),
+      );
+    }
+
+    return Row(
+      children: [
+        option(false, Icons.local_offer_rounded, 'Kampanya', 'Günlerce süren indirim'),
+        const SizedBox(width: 10),
+        option(true, Icons.bolt_rounded, 'Anlık fırsat', 'Birkaç saatlik, stoklu fırsat'),
+      ],
     );
   }
+}
+
+class _FlashTag extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(gradient: AppColors.flashGradient, borderRadius: BorderRadius.circular(AppRadius.pill)),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.bolt_rounded, size: 13, color: Colors.white),
+            SizedBox(width: 2),
+            Text('ANLIK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11)),
+          ],
+        ),
+      );
 }

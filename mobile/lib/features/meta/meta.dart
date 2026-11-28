@@ -51,6 +51,11 @@ class Flags {
   static const campaignDuplicate = 'campaign_duplicate';
   static const faq = 'faq';
   static const privacyRequests = 'privacy_requests';
+  static const mapDiscovery = 'map_discovery';
+  static const flashDeals = 'flash_deals';
+  static const dealAlerts = 'deal_alerts';
+  static const shopFollow = 'shop_follow';
+  static const visibilityCenter = 'visibility_center';
 }
 
 class AppMeta {
@@ -72,6 +77,9 @@ class AppMeta {
     this.maintenanceMessage,
     this.campaignApproval = false,
     this.maxCampaignDays = 45,
+    this.flashMaxHours = 6,
+    this.flashDailyLimit = 2,
+    this.alertDailyCap = 4,
     this.flags = const {},
     this.loaded = false,
   });
@@ -97,6 +105,13 @@ class AppMeta {
   /// Kampanyalar yayından önce yönetici onayından geçiyor mu?
   final bool campaignApproval;
   final int maxCampaignDays;
+
+  /// Anlık fırsat: en uzun süre (saat) ve esnaf başına günlük hak
+  final int flashMaxHours;
+  final int flashDailyLimit;
+
+  /// Cihaz başına günlük en fazla alarm bildirimi
+  final int alertDailyCap;
   final Map<String, FeatureFlag> flags;
 
   /// Sunucudan güncel bilgi geldi mi? (false: gömülü yedek liste)
@@ -185,6 +200,8 @@ class AppMeta {
     final legal = asMap(m['legal']);
     final store = asMap(m['storeUrls']);
     final maintenance = asMap(m['maintenance']);
+    final flash = asMap(m['flash']);
+    final alerts = asMap(m['alerts']);
     List<Option> opts(Object? v) => asList(v)
         .map((e) => Option('${e['key']}', '${e['label']}', active: e['active'] != false, icon: str(e['icon'])))
         .toList();
@@ -216,6 +233,9 @@ class AppMeta {
       maintenanceMessage: str(maintenance['message']),
       campaignApproval: m['campaignApproval'] == true,
       maxCampaignDays: parseInt(m['maxCampaignDays'], 45),
+      flashMaxHours: parseInt(flash['maxHours'], 6),
+      flashDailyLimit: parseInt(flash['dailyLimit'], 2),
+      alertDailyCap: parseInt(alerts['dailyCap'], 4),
       flags: flags,
       loaded: true,
     );

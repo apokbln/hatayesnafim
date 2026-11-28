@@ -226,6 +226,31 @@ Demo esnaf hesapları: `demo-kunefe@hatayesnafim.com`, `demo-market@…`, `demo-
 
 ---
 
+## 8. Adil gösterim ve keşif özellikleri (`20261130000000_fair_discovery.sql`)
+
+`supabase db push` ve `supabase functions deploy push` ile birlikte gelir. Yönetim panelinde **Ayarlar → Kampanya kuralları /
+Keşif ve bildirim** bölümünden sınırlar, **Ayarlar → Özellik anahtarları** bölümünden her özellik ayrı ayrı açılıp kapatılır.
+
+| Özellik | Nasıl çalışır |
+|---|---|
+| **Adil sıralama** ("Senin için") | Puan = adil gösterim %40 (son 7 günde az gösterilen işletme öne) + ilçe/konum %25 + güncellik %15 + kategori ilgisi %10 + kalite %5 + oturum rastgeleliği %5. Önce her işletmenin en iyi kampanyası gelir (tek işletme listeyi kaplayamaz). Yeni işletmeye ilk 7 gün keşif desteği. Sıra oturum içinde sabit, oturumlar arasında döner. İlçeler ayrı hesaplanır. Esnaflar sekmesi de artık alfabetik değil. |
+| **Gösterim ölçümü** | Kart ekrana gelince işletme kimliği toplu gönderilir (`track_impressions`); aynı cihaz aynı gün bir kez sayılır. Kişisel veri tutulmaz. |
+| **Görünürlük Merkezi** | Esnaf panelinde son 7 gün vs önceki 7 gün: gösterim, görüntülenme, arama/WhatsApp *dokunuşu* (satış değil), ilçe ortalamasıyla kıyas, öneriler. |
+| **Anlık fırsat** | Esnaf 1–6 saatlik (ayarlanabilir), isteğe bağlı stoklu kampanya açar; günde en fazla 2 (ayarlanabilir). Gerçek geri sayım, kalan stok listeden hızlıca güncellenir; tükenen fırsat akıştan kalkar. |
+| **Harita** | `flutter_map` + OpenStreetMap (ücretsiz, API anahtarı yok). Esnaf konumunu İşletmem'den işaretler; müşteri haritada kategori / indirim / bitiş / anlık filtreler, yol tarifi alır. |
+| **Takip + fırsat alarmları** | Üyelik gerekmez (cihaz bazında). Yeni kampanya yalnızca ilgilenen cihazlara bildirilir: takip > anlık fırsat > kategori alarmı. Cihaz başına günde en fazla 4, işletme başına günde en fazla 2 bildirim (ayarlanabilir). pg_cron her dakika `push` fonksiyonunu `run_alerts` ile tetikler. |
+| **Vitrin Paketi** | Aynı anda en fazla 5 sponsorlu kampanya (ayarlanabilir); her oturumda kendi aralarında adil sırayla döner, her zaman "Sponsorlu" etiketlidir. |
+| **Kaydedilenler, koyu tema** | Kalp ile kaydetme (cihazda), Hesabım → Görünüm'den Sistem / Açık / Koyu tema. |
+
+**Harita döşemeleri:** Varsayılan `tile.openstreetmap.org` düşük trafikte ücretsizdir; OSM kullanım politikası yoğun ticari
+kullanımı sınırlar. Kullanıcı sayısı artınca ücretsiz katmanlı bir sağlayıcı veya kendi döşeme sunucunuzu derleme sırasında verin:
+
+```bash
+flutter build apk --dart-define=MAP_TILE_URL="https://.../{z}/{x}/{y}.png" --dart-define=MAP_ATTRIBUTION="© ..."
+```
+
+---
+
 ## Eski backend
 
 Node.js + MongoDB backend'i kaldırıldı. `backend/.env` dosyası git geçmişinde yer aldığı için içindeki

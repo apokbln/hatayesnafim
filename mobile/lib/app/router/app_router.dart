@@ -7,13 +7,17 @@ import '../../features/account/account_screen.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/auth_screens.dart';
 import '../../features/campaigns/campaign_screens.dart';
+import '../../features/discovery/favorites_screens.dart';
+import '../../features/discovery/map_screen.dart';
 import '../../features/legal/legal_screens.dart';
 import '../../features/merchant/campaign_form_screen.dart';
 import '../../features/merchant/merchant_home.dart';
 import '../../features/merchant/merchant_stats_screen.dart';
 import '../../features/merchant/shop_and_subscription_screens.dart';
 import '../../features/shops/shop_screens.dart';
+import '../../core/widgets/common.dart';
 import '../../core/widgets/double_back_exit.dart';
+import '../theme/app_theme.dart';
 import '../splash_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -87,9 +91,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => CustomerShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, __) => const CampaignFeedScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/shops', builder: (_, __) => const ShopListScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/account', builder: (_, __) => const AccountScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, _) => const CampaignFeedScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/map', builder: (_, _) => const MapScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/shops', builder: (_, _) => const ShopListScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/account', builder: (_, _) => const AccountScreen())]),
         ],
       ),
       GoRoute(path: '/campaign/:id', builder: (_, s) => CampaignDetailScreen(id: s.pathParameters['id']!)),
@@ -103,6 +109,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => FaqScreen(audience: s.uri.queryParameters['audience'] == 'merchants' ? 'merchants' : 'customers'),
       ),
       GoRoute(path: '/privacy-request', parentNavigatorKey: _rootKey, builder: (_, _) => const PrivacyRequestScreen()),
+
+      // ---- Fırsat alarmları (üyelik gerekmez) ----
+      GoRoute(path: '/alerts', parentNavigatorKey: _rootKey, builder: (_, _) => const AlertsScreen()),
 
       // ---- Giriş / kayıt ----
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
@@ -157,16 +166,25 @@ class CustomerShell extends StatelessWidget {
     return DoubleBackToExit(
       shell: shell,
       child: Scaffold(
-      body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.local_offer_outlined), selectedIcon: Icon(Icons.local_offer), label: 'Kampanyalar'),
-          NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: 'Esnaflar'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Hesabım'),
-        ],
-      ),
+        body: shell,
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+          child: NavigationBar(
+            selectedIndex: shell.currentIndex,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: (i) {
+              if (i != shell.currentIndex) Haptics.selection();
+              shell.goBranch(i, initialLocation: i == shell.currentIndex);
+            },
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Keşfet'),
+              NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map_rounded), label: 'Harita'),
+              NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront_rounded), label: 'Esnaflar'),
+              NavigationDestination(icon: Icon(Icons.favorite_border_rounded), selectedIcon: Icon(Icons.favorite_rounded), label: 'Favoriler'),
+              NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Hesabım'),
+            ],
+          ),
+        ),
       ),
     );
   }

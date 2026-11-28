@@ -29,6 +29,17 @@ Future<void> sendEmail(BuildContext context, String email) async {
   if (!ok && context.mounted) showSnack(context, 'E-posta uygulaması açılamadı', error: true);
 }
 
+/// Yol tarifi: cihazdaki harita uygulaması (Google Haritalar / Apple Haritalar). Ücretsiz, API anahtarı gerekmez.
+Future<void> openDirections(BuildContext context, double lat, double lng, {String? label}) async {
+  final dest = '$lat,$lng';
+  final apple = Theme.of(context).platform == TargetPlatform.iOS;
+  final uri = apple
+      ? Uri.parse('https://maps.apple.com/?daddr=$dest${label == null ? '' : '&q=${Uri.encodeComponent(label)}'}')
+      : Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$dest');
+  final ok = await _launch(uri);
+  if (!ok && context.mounted) showSnack(context, 'Harita uygulaması açılamadı', error: true);
+}
+
 Future<bool> _launch(Uri uri) async {
   try {
     return await launchUrl(uri, mode: LaunchMode.externalApplication);

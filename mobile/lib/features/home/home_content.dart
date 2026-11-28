@@ -9,9 +9,10 @@ import '../../app/theme/app_theme.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/prefs.dart';
-import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../campaigns/campaign_providers.dart';
+import '../campaigns/campaign_widgets.dart';
+import '../discovery/discovery_providers.dart';
 import '../meta/meta.dart';
 
 // ===========================================================================
@@ -62,7 +63,9 @@ class HomeContent {
 typedef HomeQuery = ({String? district, String audience});
 
 final homeContentProvider = FutureProvider.autoDispose.family<HomeContent, HomeQuery>((ref, q) async {
-  final m = asMap(await ref.watch(apiProvider).rpc('get_home', {'p_district': q.district, 'p_audience': q.audience}));
+  // Vitrin (sponsorlu) sırası oturum bazında döner: sabit "1. sıra" yok
+  final seed = q.audience == 'customers' ? ref.watch(sessionSeedProvider) : null;
+  final m = asMap(await ref.watch(apiProvider).rpc('get_home', {'p_district': q.district, 'p_audience': q.audience, 'p_seed': seed}));
   return HomeContent(
     banners: asList(m['banners']).map(HomeBanner.new).toList(),
     announcements: asList(m['announcements']).map(HomeAnnouncement.new).toList(),
@@ -357,7 +360,7 @@ class AnnouncementCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Kapat',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.inkSoft),
+                  icon: Icon(Icons.close_rounded, size: 18, color: AppColors.inkSoft),
                   onPressed: onDismiss,
                 ),
             ],
@@ -372,113 +375,47 @@ class AnnouncementCard extends StatelessWidget {
 // Öne çıkanlar şeridi
 // ---------------------------------------------------------------------------
 
-class FeaturedStrip extends StatelessWidget {
+class FeaturedStrip extends ConsumerWidget {
   const FeaturedStrip({super.key, required this.items});
 
   final List<Campaign> items;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasSponsored = items.any((c) => c.featured?.isSponsored ?? false);
+    final scope = ref.watch(campaignFilterProvider.select((f) => f.district));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: AppColors.warning.withValues(alpha: 0.15), shape: BoxShape.circle),
-                child: const Icon(Icons.star_rounded, size: 18, color: AppColors.warning),
-              ),
-              const SizedBox(width: 8),
-              Text('Öne çıkanlar', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
-            ],
-          ),
+        SectionHeader(
+          title: 'Haftanın vitrini',
+          subtitle: hasSponsored ? 'Sponsorlu ve öne çıkan kampanyalar' : 'Öne çıkan kampanyalar',
+          icon: Icons.star_rounded,
+          iconColor: AppColors.warning,
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
+          trailing: hasSponsored
+              ? IconButton(
+                  tooltip: 'Sponsorlu nedir?',
+                  icon: Icon(Icons.info_outline_rounded, size: 20, color: AppColors.inkSoft),
+                  onPressed: () => showSnack(context, 'Sponsorlu kampanyalar ücretli vitrin alanındadır ve her oturumda adil sırayla döner.'),
+                )
+              : null,
         ),
         SizedBox(
           height: 214,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => _FeaturedCard(campaign: items[i]),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _FeaturedCard extends StatelessWidget {
-  const _FeaturedCard({required this.campaign});
-
-  final Campaign campaign;
-
-  @override
-  Widget build(BuildContext context) {
-    final f = campaign.featured;
-    return SizedBox(
-      width: 230,
-      child: Container(
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: kSoftShadow),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => context.push('/campaign/${campaign.id}'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 112,
-                  width: double.infinity,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      AppNetworkImage(url: campaign.image?.url, placeholderIcon: categoryIcon(campaign.shop.category)),
-                      if (f != null) Positioned(left: 8, top: 8, child: FeaturedPill(label: f.label, sponsored: f.isSponsored)),
-                      if (campaign.discountPercent != null)
-                        Positioned(
-                          right: 8,
-                          top: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(AppRadius.pill)),
-                            child: Text('%${campaign.discountPercent}',
-                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(campaign.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(campaign.shop.name,
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.inkSoft, fontSize: 12.5)),
-                          ),
-                          if (campaign.shop.isVerified) ...[const SizedBox(width: 3), const VerifiedBadge(size: 13)],
-                        ],
-                      ),
-                      if (campaign.hasPrice)
-                        Text(formatPrice(campaign.newPrice!), style: const TextStyle(color: AppColors.brand, fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
-              ],
+            itemBuilder: (_, i) => ImpressionMarker(
+              shopId: items[i].shop.id,
+              scope: scope,
+              child: EndingSoonCard(key: ValueKey(items[i].id), campaign: items[i], width: 230),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

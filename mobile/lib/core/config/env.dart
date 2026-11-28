@@ -29,6 +29,22 @@ class Env {
 
   /// Görsel deposu (Storage) — herkese açık "images" kovası
   static const imageBucket = 'images';
+
+  /// Harita döşemeleri (ücretsiz, API anahtarı gerekmez): varsayılan OpenStreetMap.
+  /// Trafik artarsa OSM kullanım politikası gereği kendi döşeme sunucunuz veya ücretsiz katmanlı bir
+  /// sağlayıcı (ör. MapTiler / Stadia) adresi derleme sırasında verilebilir:
+  ///   --dart-define=MAP_TILE_URL=https://.../{z}/{x}/{y}.png
+  static const mapTileUrl = String.fromEnvironment('MAP_TILE_URL', defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+
+  /// Harita atıf metni (lisans gereği haritada gösterilir)
+  static const mapAttribution = String.fromEnvironment('MAP_ATTRIBUTION', defaultValue: '© OpenStreetMap katkıcıları');
+
+  /// OSM politikası: istekler uygulamayı tanıtan bir kimlikle yapılmalı
+  static const mapUserAgent = 'com.kablantech.hatayesnafim';
+
+  /// Hatay merkezi (Antakya) — konum yokken harita başlangıcı
+  static const hatayCenterLat = 36.2023;
+  static const hatayCenterLng = 36.1613;
 }
 
 /// Görsel url'leri artık her zaman tam adres (Supabase Storage). Eski göreli yollar için güvenli geri dönüş.

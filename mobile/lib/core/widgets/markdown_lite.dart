@@ -86,7 +86,7 @@ class MarkdownLite extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(padding: const EdgeInsets.only(top: 9, right: 10), child: Container(width: 5, height: 5, decoration: const BoxDecoration(color: AppColors.inkSoft, shape: BoxShape.circle))),
+                Padding(padding: const EdgeInsets.only(top: 9, right: 10), child: Container(width: 5, height: 5, decoration: BoxDecoration(color: AppColors.inkSoft, shape: BoxShape.circle))),
                 Expanded(child: _rich(lines[i].trim().substring(2), body)),
               ],
             ),
@@ -144,15 +144,15 @@ class _Table extends StatelessWidget {
           for (final (ri, r) in rows.indexed)
             Container(
               decoration: BoxDecoration(
-                color: ri == 0 && rows.length > 1 ? const Color(0xFFF3F4F6) : null,
-                border: ri == 0 ? null : const Border(top: BorderSide(color: AppColors.line)),
+                color: ri == 0 && rows.length > 1 ? AppColors.surfaceAlt : null,
+                border: ri == 0 ? null : Border(top: BorderSide(color: AppColors.line)),
               ),
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var c = 0; c < cols; c++) ...[
-                      if (c > 0) const VerticalDivider(width: 1, color: AppColors.line),
+                      if (c > 0) VerticalDivider(width: 1, color: AppColors.line),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.all(8),

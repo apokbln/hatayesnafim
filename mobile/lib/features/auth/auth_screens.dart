@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/legal.dart';
 import '../../core/utils/validators.dart';
@@ -31,7 +32,7 @@ void goAfterAuth(BuildContext context, WidgetRef ref) {
 // ===========================================================================
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.title = 'Giriş Yap', this.showRegisterLinks = true});
+  const LoginScreen({super.key, this.title = 'Giriş yap', this.showRegisterLinks = true});
 
   final String title;
   final bool showRegisterLinks;
@@ -82,9 +83,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.storefront, size: 64, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(height: 8),
-                  Text('Hatay Mobil Esnafım', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  const AuthHeader(title: 'Tekrar hoş geldin', subtitle: 'Hatay Mobil Esnafım hesabınla giriş yap'),
                   const SizedBox(height: 28),
                   TextFormField(
                     controller: _email,
@@ -120,14 +119,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   else
                     const SizedBox(height: 24),
                   const SizedBox(height: 8),
-                  BusyButton(busy: _busy, onPressed: _submit, label: 'Giriş Yap'),
+                  BusyButton(busy: _busy, onPressed: _submit, label: 'Giriş yap'),
                   if (widget.showRegisterLinks) ...[
                     const SizedBox(height: 20),
-                    TextButton(onPressed: () => context.pushReplacement('/register'), child: const Text('Hesabınız yok mu? Kayıt olun')),
+                    TextButton(onPressed: () => context.pushReplacement('/register'), child: const Text('Hesabın yok mu? Kayıt ol')),
                     OutlinedButton.icon(
                       onPressed: () => context.pushReplacement('/register-merchant'),
                       icon: const Icon(Icons.add_business_outlined),
-                      label: const Text('İşletmenizi ücretsiz kaydedin'),
+                      label: const Text('İşletmeni ücretsiz ekle'),
                     ),
                   ],
                 ],
@@ -178,7 +177,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             phone: _phone.text.trim(),
           );
       if (mounted) {
-        showSnack(context, 'Hesabınız oluşturuldu, hoş geldiniz!');
+        showSnack(context, 'Hesabın hazır, hoş geldin!');
         goAfterAuth(context, ref);
       }
     } catch (e) {
@@ -191,7 +190,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kayıt Ol')),
+      appBar: AppBar(title: const Text('Kayıt ol')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -199,7 +198,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Ad Soyad'), validator: Validators.minLength(2, 'Ad soyad')),
+              const AuthHeader(title: 'Hesap oluştur', subtitle: 'Kampanyaları görmek için hesap gerekmez; hesabınla bilgilerini yönetirsin.', compact: true),
+              const SizedBox(height: 22),
+              TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Ad soyad'), validator: Validators.minLength(2, 'Ad soyad')),
               const SizedBox(height: 14),
               TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-posta'), validator: Validators.email),
               const SizedBox(height: 14),
@@ -214,9 +215,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               const SizedBox(height: 16),
               const LegalConsentField(),
               const SizedBox(height: 16),
-              BusyButton(busy: _busy, onPressed: _submit, label: 'Kayıt Ol'),
+              BusyButton(busy: _busy, onPressed: _submit, label: 'Kayıt ol'),
               const SizedBox(height: 12),
-              TextButton(onPressed: () => context.pushReplacement('/login'), child: const Text('Zaten hesabınız var mı? Giriş yapın')),
+              TextButton(onPressed: () => context.pushReplacement('/login'), child: const Text('Zaten hesabın var mı? Giriş yap')),
             ],
           ),
         ),
@@ -262,7 +263,7 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) {
-      showSnack(context, 'Lütfen işaretli alanları kontrol edin', error: true);
+      showSnack(context, 'İşaretli alanları kontrol et', error: true);
       return;
     }
     setState(() => _busy = true);
@@ -301,7 +302,7 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
     const gap = SizedBox(height: 14);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('İşletme Kaydı')),
+      appBar: AppBar(title: const Text('İşletmeni ekle')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         child: Form(
@@ -309,25 +310,27 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const AuthHeader(title: 'İşletmeni ekle', subtitle: 'Kampanyalarını Hatay\'a duyur, yeni müşterilere ulaş.', icon: Icons.add_business_rounded, compact: true),
+              const SizedBox(height: 18),
               Card(
-                color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
+                color: AppColors.brandSoft,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Text(
-                    'Başvurunuz incelendikten sonra işletmeniz onaylanır ve ${meta.trialDays} gün ücretsiz deneme süreniz başlar. '
-                    'Bu sürede haftalık kampanyalarınızı yayınlayabilirsiniz.',
+                    'Başvurun onaylanınca ${meta.trialDays} günlük ücretsiz deneme süren başlar. '
+                    'Bu sürede kampanyalarını hemen yayınlayabilirsin.',
                   ),
                 ),
               ),
               const SectionTitle('Hesap bilgileri'),
-              TextFormField(controller: _ownerName, decoration: const InputDecoration(labelText: 'Ad Soyad'), validator: Validators.minLength(2, 'Ad soyad')),
+              TextFormField(controller: _ownerName, decoration: const InputDecoration(labelText: 'Ad soyad'), validator: Validators.minLength(2, 'Ad soyad')),
               gap,
               TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-posta (giriş için)'), validator: Validators.email),
               gap,
               TextFormField(
                 controller: _mobile,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Cep telefonunuz', hintText: '05XX XXX XX XX'),
+                decoration: const InputDecoration(labelText: 'Cep telefonu', hintText: '05XX XXX XX XX'),
                 validator: (v) => Validators.mobilePhone(v),
               ),
               gap,
@@ -341,7 +344,7 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
                 decoration: const InputDecoration(labelText: 'Kategori'),
                 items: [for (final c in meta.categories) DropdownMenuItem(value: c.key, child: Text(c.label))],
                 onChanged: (v) => setState(() => _category = v),
-                validator: (v) => v == null ? 'Kategori seçin' : null,
+                validator: (v) => v == null ? 'Kategori seç' : null,
               ),
               gap,
               DropdownButtonFormField<String>(
@@ -350,7 +353,7 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
                 decoration: const InputDecoration(labelText: 'İlçe'),
                 items: [for (final d in meta.districts) DropdownMenuItem(value: d.key, child: Text(d.label))],
                 onChanged: (v) => setState(() => _district = v),
-                validator: (v) => v == null ? 'İlçe seçin' : null,
+                validator: (v) => v == null ? 'İlçe seç' : null,
               ),
               gap,
               TextFormField(controller: _neighborhood, decoration: const InputDecoration(labelText: 'Mahalle (isteğe bağlı)')),
@@ -385,9 +388,9 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
               const SizedBox(height: 8),
               const LegalConsentField(merchant: true),
               const SizedBox(height: 16),
-              BusyButton(busy: _busy, onPressed: _submit, label: 'Başvuruyu Gönder', icon: Icons.send),
+              BusyButton(busy: _busy, onPressed: _submit, label: 'Başvuruyu gönder', icon: Icons.send),
               const SizedBox(height: 12),
-              TextButton(onPressed: () => context.pushReplacement('/login'), child: const Text('Zaten kayıtlı mısınız? Giriş yapın')),
+              TextButton(onPressed: () => context.pushReplacement('/login'), child: const Text('Zaten kayıtlı mısın? Giriş yap')),
             ],
           ),
         ),
@@ -466,7 +469,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     try {
       await ref.read(authRepositoryProvider).resetPassword(email: _email.text.trim(), code: _code.text.trim(), newPassword: _new.text);
       if (!mounted) return;
-      showSnack(context, 'Şifreniz yenilendi. Yeni şifrenizle giriş yapabilirsiniz.');
+      showSnack(context, 'Şifren yenilendi. Yeni şifrenle giriş yapabilirsin.');
       if (context.canPop()) {
         context.pop();
       } else {
@@ -483,7 +486,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Şifremi Unuttum')),
+      appBar: AppBar(title: const Text('Şifremi unuttum')),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -492,14 +495,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.lock_reset_rounded, size: 56, color: theme.colorScheme.primary),
-                const SizedBox(height: 12),
+                const AuthHeader(title: 'Şifreni sıfırla', icon: Icons.lock_reset_rounded, compact: true),
+                const SizedBox(height: 16),
                 Text(
                   _codeSent
                       ? '${_email.text.trim()} adresine gönderilen e-postadaki bağlantıya bu telefonda dokunun '
-                          've yeni şifrenizi belirleyin. Dilerseniz e-postadaki 6 haneli kodu aşağıya da girebilirsiniz. '
+                          've yeni şifreni belirle. İstersen e-postadaki 6 haneli kodu aşağıya da girebilirsin. '
                           'E-posta gelmediyse gereksiz (spam) klasörüne de bakın.'
-                      : 'Hesabınıza kayıtlı e-posta adresini girin. Size şifre sıfırlama bağlantısı göndereceğiz.',
+                      : 'Hesabına kayıtlı e-posta adresini yaz, sana sıfırlama bağlantısı gönderelim.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyLarge,
                 ),
@@ -519,7 +522,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (!_codeSent)
-                  BusyButton(busy: _busy, onPressed: _sendCode, label: 'Kod Gönder', icon: Icons.send_rounded)
+                  BusyButton(busy: _busy, onPressed: _sendCode, label: 'Kodu gönder', icon: Icons.send_rounded)
                 else
                   Form(
                     key: _resetForm,
@@ -534,7 +537,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 22, letterSpacing: 8, fontWeight: FontWeight.w800),
                           decoration: const InputDecoration(labelText: 'Doğrulama kodu', counterText: ''),
-                          validator: (v) => RegExp(r'^\d{6}$').hasMatch((v ?? '').trim()) ? null : '6 haneli kodu girin',
+                          validator: (v) => RegExp(r'^\d{6}$').hasMatch((v ?? '').trim()) ? null : '6 haneli kodu gir',
                         ),
                         const SizedBox(height: 14),
                         TextFormField(
@@ -552,7 +555,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           validator: (v) => v != _new.text ? 'Şifreler eşleşmiyor' : null,
                         ),
                         const SizedBox(height: 20),
-                        BusyButton(busy: _busy, onPressed: _reset, label: 'Şifreyi Yenile', icon: Icons.lock_reset),
+                        BusyButton(busy: _busy, onPressed: _reset, label: 'Şifreyi yenile', icon: Icons.lock_reset),
                         const SizedBox(height: 8),
                         Wrap(
                           alignment: WrapAlignment.center,
@@ -639,7 +642,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
     try {
       await ref.read(passwordRecoveryProvider.notifier).complete(_new.text);
       if (!mounted) return;
-      showSnack(context, 'Şifreniz yenilendi. Yeni şifrenizle giriş yapabilirsiniz.');
+      showSnack(context, 'Şifren yenilendi. Yeni şifrenle giriş yapabilirsin.');
       context.go('/login');
     } catch (e) {
       if (mounted) showSnack(context, ApiException.from(e).message, error: true);
@@ -660,7 +663,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
       canPop: false, // bağlantıyla gelen oturum yarım kalmasın: çıkış "Vazgeç" ile
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Yeni Şifre'),
+          title: const Text('Yeni şifre'),
           automaticallyImplyLeading: false,
           actions: [TextButton(onPressed: _busy ? null : _cancel, child: const Text('Vazgeç'))],
         ),
@@ -677,7 +680,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                     Icon(Icons.lock_reset_rounded, size: 56, color: theme.colorScheme.primary),
                     const SizedBox(height: 12),
                     Text(
-                      'E-posta adresiniz doğrulandı. Hesabınız için yeni bir şifre belirleyin.',
+                      'E-posta adresin doğrulandı. Şimdi yeni bir şifre belirle.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge,
                     ),
@@ -699,10 +702,10 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                       onFieldSubmitted: (_) => _save(),
                     ),
                     const SizedBox(height: 20),
-                    BusyButton(busy: _busy, onPressed: _save, label: 'Şifreyi Kaydet', icon: Icons.check_rounded),
+                    BusyButton(busy: _busy, onPressed: _save, label: 'Şifreyi kaydet', icon: Icons.check_rounded),
                     const SizedBox(height: 8),
                     const Text(
-                      'Şifreniz değişince tüm cihazlardaki oturumlarınız kapanır.',
+                      'Şifren değişince diğer cihazlardaki oturumların kapanır.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5),
                     ),
@@ -771,7 +774,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(forced ? 'Yeni Şifre Belirleyin' : 'Şifre Değiştir'),
+        title: Text(forced ? 'Yeni şifre belirle' : 'Şifre değiştir'),
         leading: widget.leading,
         automaticallyImplyLeading: !forced,
         actions: [
@@ -798,8 +801,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       child: const Padding(
                         padding: EdgeInsets.all(14),
                         child: Text(
-                          'Hesabınıza size verilen geçici şifreyle giriş yaptınız. '
-                          'Devam etmek için kendinize ait yeni bir şifre belirleyin.',
+                          'Geçici şifreyle giriş yaptın. '
+                          'Devam etmek için kendine yeni bir şifre belirle.',
                         ),
                       ),
                     ),
@@ -830,7 +833,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     validator: (v) => v != _new.text ? 'Şifreler eşleşmiyor' : null,
                   ),
                   const SizedBox(height: 24),
-                  BusyButton(busy: _busy, onPressed: () => _submit(forced), label: 'Şifreyi Kaydet', icon: Icons.lock_reset),
+                  BusyButton(busy: _busy, onPressed: () => _submit(forced), label: 'Şifreyi kaydet', icon: Icons.lock_reset),
                 ],
               ),
             ),
@@ -859,7 +862,7 @@ class LegalConsentField extends StatelessWidget {
 
     return FormField<bool>(
       initialValue: false,
-      validator: (v) => v == true ? null : 'Devam etmek için Kullanım Koşulları\'nı kabul etmelisiniz',
+      validator: (v) => v == true ? null : 'Devam etmek için Kullanım Koşulları\'nı kabul etmelisin',
       builder: (state) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -898,11 +901,11 @@ class LegalConsentField extends StatelessWidget {
               TextSpan(
                 style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
                 children: [
-                  const TextSpan(text: 'Kişisel verileriniz '),
+                  const TextSpan(text: 'Verilerini nasıl koruduğumuzu '),
                   link('KVKK Aydınlatma Metni', LegalDoc.kvkk),
                   const TextSpan(text: ' ve '),
                   link('Gizlilik Politikası', LegalDoc.privacy),
-                  const TextSpan(text: ' kapsamında işlenir.'),
+                  const TextSpan(text: ' metinlerinde sade bir dille anlattık.'),
                 ],
               ),
             ),
@@ -1007,7 +1010,7 @@ class _AcceptTermsScreenState extends ConsumerState<AcceptTermsScreen> {
                   const SizedBox(height: 8),
                   const Text(
                     'Hizmeti kullanabilmeniz için Kullanım Koşulları\'nı kabul etmeniz gerekiyor. '
-                    'Metinleri aşağıdaki bağlantılardan okuyabilirsiniz.',
+                    'Metinleri aşağıdaki bağlantılardan okuyabilirsin.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
@@ -1031,6 +1034,44 @@ class _AcceptTermsScreenState extends ConsumerState<AcceptTermsScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Giriş / kayıt ekranlarının üst kısmı: marka işareti (veya ikon) + başlık + açıklama
+class AuthHeader extends StatelessWidget {
+  const AuthHeader({super.key, required this.title, this.subtitle, this.icon, this.compact = false});
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        if (icon == null)
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), boxShadow: kSoftShadow),
+            child: BrandMark(size: compact ? 64 : 84),
+          )
+        else
+          Container(
+            width: compact ? 64 : 84,
+            height: compact ? 64 : 84,
+            decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(24), boxShadow: kSoftShadow),
+            child: Icon(icon, color: Colors.white, size: compact ? 32 : 40),
+          ),
+        const SizedBox(height: 16),
+        Text(title, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        if (subtitle != null) ...[
+          const SizedBox(height: 6),
+          Text(subtitle!, textAlign: TextAlign.center, style: TextStyle(color: AppColors.inkSoft, height: 1.4)),
+        ],
+      ],
     );
   }
 }

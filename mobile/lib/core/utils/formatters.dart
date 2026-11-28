@@ -12,6 +12,7 @@ final _dTime = DateFormat('d MMM y HH:mm', 'tr_TR');
 final _dDayMonth = DateFormat('d MMMM', 'tr_TR');
 final _dWeekday = DateFormat('d MMMM EEEE', 'tr_TR');
 final _int = NumberFormat.decimalPattern('tr_TR');
+final _hm = DateFormat('HH:mm', 'tr_TR');
 final _nonDigit = RegExp(r'\D');
 
 String formatDate(DateTime d) => _dLong.format(d);
@@ -25,6 +26,9 @@ String formatDayMonth(DateTime d) => _dDayMonth.format(d);
 
 /// "14 Kasım Cuma"
 String formatDayMonthWeekday(DateTime d) => _dWeekday.format(d);
+
+/// "Saat 21:30"
+String formatTime(DateTime d) => 'Saat ${_hm.format(d)}';
 
 /// "12.345"
 String formatInt(num v) => _int.format(v);

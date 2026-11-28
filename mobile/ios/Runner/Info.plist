@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Yakınındaki esnafın kampanyalarını göstermek ve haritada konumunu işaretlemek için konumun kullanılır. Konumun saklanmaz.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>İşletme logosu ve kampanya görseli seçmek için galerinize erişim gerekiyor.</string>
 	<key>NSCameraUsageDescription</key>

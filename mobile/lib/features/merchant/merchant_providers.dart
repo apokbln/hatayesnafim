@@ -113,6 +113,176 @@ class MerchantStats {
   }
 }
 
+/// Görünürlük Merkezi: son 7 gün vs önceki 7 gün (gösterim = ana sayfa / liste kartı ekrana geldi)
+class VisibilityPeriod {
+  const VisibilityPeriod({this.impressions = 0, this.campaignViews = 0, this.shopViews = 0, this.calls = 0, this.whatsapps = 0, this.directions = 0});
+
+  final int impressions;
+  final int campaignViews;
+  final int shopViews;
+  final int calls;
+  final int whatsapps;
+  final int directions;
+
+  int get views => campaignViews + shopViews;
+  int get contacts => calls + whatsapps + directions;
+
+  factory VisibilityPeriod.fromJson(Object? json) {
+    final m = asMap(json);
+    return VisibilityPeriod(
+      impressions: parseInt(m['impressions']),
+      campaignViews: parseInt(m['campaignViews']),
+      shopViews: parseInt(m['shopViews']),
+      calls: parseInt(m['calls']),
+      whatsapps: parseInt(m['whatsapps']),
+      directions: parseInt(m['directions']),
+    );
+  }
+}
+
+/// Kategori ortalaması (rakip adı / verisi yok): benzer esnafın son 7 gün ortalaması
+class CategoryBenchmark {
+  const CategoryBenchmark({required this.key, this.shopCount = 0, this.avgViews = 0, this.avgConversion = 0});
+
+  final String key;
+  final int shopCount;
+  final int avgViews;
+
+  /// (arama + WhatsApp + yol tarifi) / görüntülenme, yüzde
+  final double avgConversion;
+
+  factory CategoryBenchmark.fromJson(Object? json) {
+    final m = asMap(json);
+    return CategoryBenchmark(
+      key: str(m['key']) ?? '',
+      shopCount: parseInt(m['shopCount']),
+      avgViews: parseInt(m['avgViews']),
+      avgConversion: parseDouble(m['avgConversion']) ?? 0,
+    );
+  }
+}
+
+class MonthSummary {
+  const MonthSummary({this.impressions = 0, this.views = 0, this.calls = 0, this.whatsapps = 0, this.directions = 0, this.newFollowers = 0});
+
+  final int impressions;
+  final int views;
+  final int calls;
+  final int whatsapps;
+  final int directions;
+  final int newFollowers;
+
+  factory MonthSummary.fromJson(Object? json) {
+    final m = asMap(json);
+    return MonthSummary(
+      impressions: parseInt(m['impressions']),
+      views: parseInt(m['views']),
+      calls: parseInt(m['calls']),
+      whatsapps: parseInt(m['whatsapps']),
+      directions: parseInt(m['directions']),
+      newFollowers: parseInt(m['newFollowers']),
+    );
+  }
+}
+
+/// Aylık performans raporu (bu ay veya seçilen ay + bir önceki ay)
+class MonthlyReport {
+  const MonthlyReport({required this.month, required this.current, required this.previous, this.isCurrent = true, this.campaignsCreated = 0});
+
+  final DateTime month;
+  final MonthSummary current;
+  final MonthSummary previous;
+  final bool isCurrent;
+  final int campaignsCreated;
+
+  factory MonthlyReport.fromJson(Object? json) {
+    final m = asMap(json);
+    return MonthlyReport(
+      month: DateTime.tryParse('${m['month']}-01') ?? DateTime.now(),
+      current: MonthSummary.fromJson(m['current']),
+      previous: MonthSummary.fromJson(m['previous']),
+      isCurrent: m['isCurrent'] == true,
+      campaignsCreated: parseInt(m['campaignsCreated']),
+    );
+  }
+}
+
+class VisibilityDay {
+  const VisibilityDay({required this.day, required this.impressions, required this.views, required this.contacts});
+
+  final DateTime day;
+  final int impressions;
+  final int views;
+  final int contacts;
+}
+
+class VisibilityReport {
+  const VisibilityReport({
+    required this.current,
+    required this.previous,
+    required this.daily,
+    this.districtKey,
+    this.districtShopCount = 0,
+    this.districtAvgImpressions = 0,
+    this.followerCount = 0,
+    this.newShopBoostUntil,
+    this.hasLocation = false,
+    this.activeCampaigns = 0,
+    this.flashUsedToday = 0,
+    this.flashDailyLimit = 0,
+    this.flashMaxHours = 6,
+    this.category,
+    this.liveNote,
+  });
+
+  final CategoryBenchmark? category;
+  final String? liveNote;
+
+  final VisibilityPeriod current;
+  final VisibilityPeriod previous;
+  final List<VisibilityDay> daily;
+  final String? districtKey;
+  final int districtShopCount;
+  final int districtAvgImpressions;
+  final int followerCount;
+  final DateTime? newShopBoostUntil;
+  final bool hasLocation;
+  final int activeCampaigns;
+  final int flashUsedToday;
+  final int flashDailyLimit;
+  final int flashMaxHours;
+
+  /// Önceki 7 güne göre değişim (%); önceki 0 ise null
+  static int? change(int now, int before) => before == 0 ? null : (((now - before) / before) * 100).round();
+
+  factory VisibilityReport.fromJson(Object? json) {
+    final m = asMap(json);
+    final district = asMap(m['district']);
+    final flash = asMap(m['flash']);
+    return VisibilityReport(
+      current: VisibilityPeriod.fromJson(m['current']),
+      previous: VisibilityPeriod.fromJson(m['previous']),
+      daily: [
+        for (final d in asList(m['daily']))
+          if (DateTime.tryParse('${d['day']}') case final day?)
+            VisibilityDay(day: day, impressions: parseInt(d['impressions']), views: parseInt(d['views']), contacts: parseInt(d['contacts'])),
+      ],
+      districtKey: str(district['key']),
+      districtShopCount: parseInt(district['shopCount']),
+      districtAvgImpressions: parseInt(district['avgImpressions']),
+      followerCount: parseInt(m['followerCount']),
+      newShopBoostUntil: parseDate(m['newShopBoostUntil']),
+      hasLocation: m['hasLocation'] == true,
+      activeCampaigns: parseInt(m['activeCampaigns']),
+      flashUsedToday: parseInt(flash['usedToday']),
+      flashDailyLimit: parseInt(flash['dailyLimit']),
+      flashMaxHours: parseInt(flash['maxHours'], 6),
+      category: m['category'] == null ? null : CategoryBenchmark.fromJson(m['category']),
+      liveNote: str(m['liveNote']),
+    );
+  }
+}
+
 class MerchantRepository {
   MerchantRepository(this._api, this._shopId);
 
@@ -149,6 +319,20 @@ class MerchantRepository {
   Future<List<Payment>> payments() async => asList(await _api.rpc('merchant_payments')).map(Payment.fromJson).toList();
 
   Future<MerchantStats> stats() async => MerchantStats.fromJson(await _api.rpc('merchant_stats'));
+
+  Future<VisibilityReport> visibility() async => VisibilityReport.fromJson(await _api.rpc('merchant_visibility'));
+
+  Future<MonthlyReport> monthlyReport(DateTime month) async => MonthlyReport.fromJson(
+        await _api.rpc('merchant_monthly_report', {'p_month': '${month.year}-${month.month.toString().padLeft(2, '0')}-01'}),
+      );
+
+  /// Canlı durum notu ("Bugün açığız"); boş → kaldır. Gün sonunda kendiliğinden kalkar.
+  Future<ManagedShop> setLiveNote(String? note) async =>
+      ManagedShop.fromJson(await _api.rpc('merchant_set_live_note', {'p_note': note ?? ''}));
+
+  /// Anlık fırsat / stoklu kampanyada kalan adet
+  Future<Campaign> updateStock(String id, int stockLeft) async =>
+      Campaign.fromJson(await _api.rpc('merchant_update_stock', {'p_id': id, 'p_stock_left': stockLeft}));
 
   // Kampanyalar
   Future<List<Campaign>> campaigns(String status) async =>
@@ -196,6 +380,14 @@ final merchantSubscriptionProvider =
 final merchantPaymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) => ref.watch(merchantRepositoryProvider).payments());
 
 final merchantStatsProvider = FutureProvider.autoDispose<MerchantStats>((ref) => ref.watch(merchantRepositoryProvider).stats());
+
+/// Aylık rapor (ay başı tarihi anahtar)
+final merchantMonthlyReportProvider = FutureProvider.autoDispose.family<MonthlyReport, DateTime>(
+  (ref, month) => ref.watch(merchantRepositoryProvider).monthlyReport(month),
+);
+
+final merchantVisibilityProvider =
+    FutureProvider.autoDispose<VisibilityReport>((ref) => ref.watch(merchantRepositoryProvider).visibility());
 
 final myCampaignsProvider = FutureProvider.autoDispose.family<List<Campaign>, String>((ref, status) {
   // Sekmeler arasında geçişte liste her seferinde yeniden çekilmesin (2 dk önbellek)

@@ -13,6 +13,11 @@ class PrefKeys {
   static const category = 'filter_category';
   static const viewMode = 'feed_view_mode';
   static const installId = 'install_id';
+  static const themeMode = 'theme_mode';
+  static const savedCampaigns = 'saved_campaigns';
+  static const followedShops = 'followed_shops';
+  static const interests = 'category_interests';
+  static const locationHint = 'location_hint_seen';
 }
 
 /// Cihaza özel rastgele kimlik (kişisel veri değil). Misafir kullanıcıda aynı kampanyanın

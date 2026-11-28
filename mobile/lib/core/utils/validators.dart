@@ -15,7 +15,7 @@ class Validators {
   static String? email(String? v) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return 'E-posta zorunludur';
-    if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(t)) return 'Geçerli bir e-posta girin';
+    if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(t)) return 'Geçerli bir e-posta gir';
     return null;
   }
 
@@ -30,14 +30,14 @@ class Validators {
   static String? mobilePhone(String? v, {bool optional = false}) {
     final t = _strip(v ?? '');
     if (t.isEmpty) return optional ? null : 'Cep telefonu zorunludur';
-    if (!RegExp(r'^(\+90|0)?5\d{9}$').hasMatch(t)) return 'Geçerli bir cep telefonu girin (05XX XXX XX XX)';
+    if (!RegExp(r'^(\+90|0)?5\d{9}$').hasMatch(t)) return 'Geçerli bir cep telefonu gir (05XX XXX XX XX)';
     return null;
   }
 
   static String? businessPhone(String? v, {bool optional = false}) {
     final t = _strip(v ?? '');
     if (t.isEmpty) return optional ? null : 'Telefon zorunludur';
-    if (!RegExp(r'^(\+90|0)?[2-5]\d{9}$').hasMatch(t)) return 'Geçerli bir telefon numarası girin';
+    if (!RegExp(r'^(\+90|0)?[2-5]\d{9}$').hasMatch(t)) return 'Geçerli bir telefon numarası gir';
     return null;
   }
 }
