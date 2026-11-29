@@ -36,7 +36,7 @@ function Guard({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/panel">
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route

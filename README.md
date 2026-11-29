@@ -186,8 +186,11 @@ Repo kökündeki `vercel.json` hazır; Vercel'de ek ayar gerekmez:
 1. vercel.com → **Add New → Project** → GitHub'daki `hatayesnafim` reposunu seçin (**Import**).
 2. *Framework Preset*: **Other** bırakın, *Root Directory*: **boş (repo kökü)**. Build/Output ayarları `vercel.json`'dan okunur:
    `npm ci --prefix admin-panel` → `npm run build --prefix admin-panel` → `admin-panel/dist`.
+
+   Yayın düzeni: `/` herkese açık tanıtım sayfası (`admin-panel/site/index.html`), `/legal/*` yasal metinler
+   (`admin-panel/site/legal/`), **`/panel`** yönetim paneli (React uygulaması, `base: '/panel/'`).
 3. **Deploy**. Sonraki her `git push` (master) otomatik yayınlanır; diğer dallar önizleme adresi alır.
-4. (İsteğe bağlı) *Settings → Domains*: `panel.alanadiniz.com` gibi bir alan adı ekleyin.
+4. (İsteğe bağlı) *Settings → Domains*: alan adınızı ekleyin. Panel `https://ALANADINIZ.com/panel` adresindedir.
 5. (İsteğe bağlı) Farklı bir Supabase projesi için *Settings → Environment Variables*:
    `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (girilmezse varsayılan proje kullanılır).
 
@@ -205,7 +208,7 @@ bunları kendi içinde gösterir. "Kullanıcılardan yeniden onay iste" seçilir
 sonraki girişte yeni Kullanım Koşulları'nı onaylar. Mağaza listeleri (Google Play) için statik web sayfaları da üretilebilir:
 
 ```bash
-node supabase/scripts/render-legal.mjs      # → admin-panel/public/legal/*.html
+node supabase/scripts/render-legal.mjs      # → admin-panel/site/legal/*.html
 ```
 
 Yönetim paneli derlemesiyle birlikte `https://ALANADINIZ.com/legal/kvkk.html` gibi yayınlanır.

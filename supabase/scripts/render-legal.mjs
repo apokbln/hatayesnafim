@@ -4,7 +4,7 @@
  * Eskiden Express /legal/* altında sunuluyordu; artık herhangi bir statik barındırmada yayınlanır.
  *
  *   node supabase/scripts/render-legal.mjs [çıktı klasörü]
- *   (varsayılan: admin-panel/public/legal → yönetim paneli derlemesiyle birlikte /legal/*.html olarak yayınlanır)
+ *   (varsayılan: admin-panel/site/legal → site derlemesiyle birlikte /legal/*.html olarak yayınlanır)
  *
  * Şirket bilgileri ortam değişkenlerinden (veya supabase/.env) okunur:
  *   LEGAL_VERSION, LEGAL_CONTROLLER_NAME, LEGAL_CONTROLLER_ADDRESS, LEGAL_TAX_ID, LEGAL_KEP, LEGAL_EMAIL,
@@ -27,7 +27,7 @@ if (fs.existsSync(envFile)) {
 }
 const E = process.env;
 const DIR = path.join(root, 'legal');
-const OUT = path.resolve(process.argv[2] ?? path.join(root, '..', 'admin-panel', 'public', 'legal'));
+const OUT = path.resolve(process.argv[2] ?? path.join(root, '..', 'admin-panel', 'site', 'legal'));
 
 const PAGES = {
   kvkk: 'KVKK Aydınlatma Metni',
