@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -190,14 +191,15 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        AppNetworkImage(url: _shop.coverUrl, placeholderIcon: Icons.panorama_outlined),
+                        AppNetworkImage(url: _shop.coverUrl, placeholderIcon: LucideIcons.image),
                         Positioned(
                           right: 12,
                           top: 12,
                           child: Chip(
-                            avatar: _uploading == 'cover'
-                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Icon(Icons.photo_camera_outlined, size: 18),
+                            avatar:
+                                _uploading == 'cover'
+                                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                    : const Icon(LucideIcons.camera, size: 18),
                             label: const Text('Kapak'),
                           ),
                         ),
@@ -211,7 +213,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                   child: GestureDetector(
                     onTap: _uploading != null ? null : () => _upload('logo'),
                     child: Container(
-                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.cream, width: 4)),
                       child: Stack(
                         children: [
                           ShopAvatar(logoUrl: _shop.logoUrl, radius: 44),
@@ -221,9 +223,14 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                             child: CircleAvatar(
                               radius: 15,
                               backgroundColor: theme.colorScheme.primary,
-                              child: _uploading == 'logo'
-                                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                  : const Icon(Icons.edit, size: 15, color: Colors.white),
+                              child:
+                                  _uploading == 'logo'
+                                      ? const SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                      : const Icon(LucideIcons.pencil, size: 15, color: Colors.white),
                             ),
                           ),
                         ],
@@ -248,10 +255,14 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'İşletme adı'), validator: Validators.minLength(2, 'İşletme adı')),
+                TextFormField(
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'İşletme adı'),
+                  validator: Validators.minLength(2, 'İşletme adı'),
+                ),
                 gap,
                 DropdownButtonFormField<String>(
-                  value: _category,
+                  initialValue: _category,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Kategori'),
                   items: [for (final c in meta.categories) DropdownMenuItem(value: c.key, child: Text(c.label))],
@@ -259,7 +270,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 ),
                 gap,
                 DropdownButtonFormField<String>(
-                  value: _district,
+                  initialValue: _district,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'İlçe'),
                   items: [for (final d in meta.districts) DropdownMenuItem(value: d.key, child: Text(d.label))],
@@ -268,7 +279,12 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                 gap,
                 TextFormField(controller: _neighborhood, decoration: const InputDecoration(labelText: 'Mahalle (isteğe bağlı)')),
                 gap,
-                TextFormField(controller: _address, maxLines: 3, decoration: const InputDecoration(labelText: 'Açık adres'), validator: Validators.minLength(10, 'Açık adres')),
+                TextFormField(
+                  controller: _address,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Açık adres'),
+                  validator: Validators.minLength(10, 'Açık adres'),
+                ),
                 gap,
                 TextFormField(
                   controller: _phone,
@@ -284,13 +300,20 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                   validator: (v) => Validators.businessPhone(v, optional: true),
                 ),
                 gap,
-                TextFormField(controller: _description, maxLines: 3, maxLength: 500, decoration: const InputDecoration(labelText: 'Kısa tanıtım (isteğe bağlı)')),
+                TextFormField(
+                  controller: _description,
+                  maxLines: 3,
+                  maxLength: 500,
+                  decoration: const InputDecoration(labelText: 'Kısa tanıtım (isteğe bağlı)'),
+                ),
                 const SizedBox(height: 8),
                 // ---- Harita konumu ----
                 Text('Haritadaki konum', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                Text('Müşteriler seni haritada ve "En yakın" sıralamasında bulur, yol tarifi alır.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft)),
+                Text(
+                  'Müşteriler seni haritada ve "En yakın" sıralamasında bulur, yol tarifi alır.',
+                  style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
+                ),
                 const SizedBox(height: 10),
                 if (_shop.hasLocation) ...[
                   MiniMap(lat: _shop.lat!, lng: _shop.lng!, height: 140, onTap: _savingLocation ? null : () => _setLocation()),
@@ -300,7 +323,7 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _savingLocation ? null : () => _setLocation(),
-                          icon: const Icon(Icons.edit_location_alt_rounded),
+                          icon: const Icon(LucideIcons.mapPinPen),
                           label: const Text('Konumu değiştir'),
                         ),
                       ),
@@ -308,20 +331,21 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
                       IconButton(
                         tooltip: 'Konumu kaldır',
                         onPressed: _savingLocation ? null : () => _setLocation(remove: true),
-                        icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                        icon: Icon(LucideIcons.trash2, color: AppColors.danger),
                       ),
                     ],
                   ),
                 ] else
                   OutlinedButton.icon(
                     onPressed: _savingLocation ? null : () => _setLocation(),
-                    icon: _savingLocation
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Icon(Icons.add_location_alt_rounded, color: AppColors.brand),
+                    icon:
+                        _savingLocation
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Icon(LucideIcons.mapPinPlus, color: AppColors.brand),
                     label: const Text('Konumunu haritada işaretle'),
                   ),
                 const SizedBox(height: 20),
-                BusyButton(busy: _saving, onPressed: _save, label: 'Kaydet', icon: Icons.save_outlined),
+                BusyButton(busy: _saving, onPressed: _save, label: 'Kaydet', icon: LucideIcons.save),
               ],
             ),
           ),
@@ -361,11 +385,12 @@ class SubscriptionScreen extends ConsumerWidget {
         error: (e, _) => ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(merchantSubscriptionProvider)),
         data: (sub) {
           final info = sub.info;
-          final (color, icon, title) = info.isActive
-              ? (AppColors.success, Icons.verified, 'Aboneliğin aktif')
-              : info.neverStarted
-                  ? (AppColors.warning, Icons.hourglass_empty, 'Aboneliğin henüz başlamadı')
-                  : (AppColors.danger, Icons.error_outline, 'Aboneliğinin süresi doldu');
+          final (color, icon, title) =
+              info.isActive
+                  ? (AppColors.success, LucideIcons.badgeCheck, 'Aboneliğin aktif')
+                  : info.neverStarted
+                  ? (AppColors.warning, LucideIcons.hourglass, 'Aboneliğin henüz başlamadı')
+                  : (AppColors.danger, LucideIcons.circleAlert, 'Aboneliğinin süresi doldu');
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -391,7 +416,10 @@ class SubscriptionScreen extends ConsumerWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
                             child: Icon(icon, color: color),
                           ),
                           const SizedBox(width: 12),
@@ -408,7 +436,10 @@ class SubscriptionScreen extends ConsumerWidget {
                           if (info.isActive)
                             Column(
                               children: [
-                                Text('${info.daysLeft}', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, color: color)),
+                                Text(
+                                  '${info.daysLeft}',
+                                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, color: color),
+                                ),
                                 Text('gün kaldı', style: TextStyle(fontSize: 11.5, color: AppColors.inkSoft)),
                               ],
                             ),
@@ -427,8 +458,10 @@ class SubscriptionScreen extends ConsumerWidget {
                         ),
                       ] else ...[
                         const SizedBox(height: 12),
-                        Text('Kampanyaların şu an müşterilere gösterilmiyor. Uzatmak için bize ulaşman yeterli.',
-                            style: TextStyle(color: AppColors.inkSoft, height: 1.4)),
+                        Text(
+                          'Kampanyaların şu an müşterilere gösterilmiyor. Uzatmak için bize ulaşman yeterli.',
+                          style: TextStyle(color: AppColors.inkSoft, height: 1.4),
+                        ),
                       ],
                     ],
                   ),
@@ -450,18 +483,19 @@ class SubscriptionScreen extends ConsumerWidget {
                         if (sub.supportPhone != null)
                           FilledButton.icon(
                             onPressed: () => callPhone(context, sub.supportPhone!),
-                            icon: const Icon(Icons.call),
+                            icon: const Icon(LucideIcons.phone),
                             label: Text('Ara: ${formatPhone(sub.supportPhone!)}'),
                           ),
                         if (sub.supportWhatsapp != null) ...[
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
-                            onPressed: () => openWhatsApp(
-                              context,
-                              sub.supportWhatsapp!,
-                              text: 'Merhaba, "$shopName" işletmem hakkında görüşmek istiyorum.',
-                            ),
-                            icon: const Icon(Icons.chat_outlined),
+                            onPressed:
+                                () => openWhatsApp(
+                                  context,
+                                  sub.supportWhatsapp!,
+                                  text: 'Merhaba, "$shopName" işletmem hakkında görüşmek istiyorum.',
+                                ),
+                            icon: const Icon(LucideIcons.messageCircle),
                             label: const Text('WhatsApp ile yaz'),
                           ),
                         ],
@@ -473,25 +507,30 @@ class SubscriptionScreen extends ConsumerWidget {
                 payments.when(
                   loading: () => const Padding(padding: EdgeInsets.all(16), child: LoadingView()),
                   error: (e, _) => Text(ApiException.from(e).message),
-                  data: (list) => list.isEmpty
-                      ? Padding(padding: EdgeInsets.all(8), child: Text('Henüz kayıt yok.', style: TextStyle(color: AppColors.muted)))
-                      : Card(
-                          child: Column(
-                            children: [
-                              for (final p in list)
-                                ListTile(
-                                  leading: const Icon(Icons.event_available_outlined),
-                                  // Tutar gösterilmez (ödeme uygulama dışında)
-                                  title: Text(
-                                    p.coveredFrom != null && p.coveredTo != null
-                                        ? '${formatShortDate(p.coveredFrom!)} – ${formatDate(p.coveredTo!)}'
-                                        : 'Süre uzatma',
-                                  ),
-                                  trailing: p.paidAt != null ? Text(formatShortDate(p.paidAt!)) : null,
+                  data:
+                      (list) =>
+                          list.isEmpty
+                              ? Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Text('Henüz kayıt yok.', style: TextStyle(color: AppColors.muted)),
+                              )
+                              : Card(
+                                child: Column(
+                                  children: [
+                                    for (final p in list)
+                                      ListTile(
+                                        leading: const Icon(LucideIcons.calendarCheck),
+                                        // Tutar gösterilmez (ödeme uygulama dışında)
+                                        title: Text(
+                                          p.coveredFrom != null && p.coveredTo != null
+                                              ? '${formatShortDate(p.coveredFrom!)} – ${formatDate(p.coveredTo!)}'
+                                              : 'Süre uzatma',
+                                        ),
+                                        trailing: p.paidAt != null ? Text(formatShortDate(p.paidAt!)) : null,
+                                      ),
+                                  ],
                                 ),
-                            ],
-                          ),
-                        ),
+                              ),
                 ),
               ],
             ),

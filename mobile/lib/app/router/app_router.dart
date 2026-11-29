@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +18,6 @@ import '../../features/merchant/shop_and_subscription_screens.dart';
 import '../../features/shops/shop_screens.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/double_back_exit.dart';
-import '../theme/app_theme.dart';
 import '../splash_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -117,7 +117,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/register-merchant', builder: (_, __) => const MerchantRegisterScreen()),
-      GoRoute(path: '/forgot-password', builder: (_, s) => ForgotPasswordScreen(initialEmail: s.extra is String ? s.extra as String : null)),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (_, s) => ForgotPasswordScreen(initialEmail: s.extra is String ? s.extra as String : null),
+      ),
       GoRoute(path: '/change-password', builder: (_, __) => const ChangePasswordScreen()),
       GoRoute(path: '/new-password', builder: (_, __) => const NewPasswordScreen()),
       GoRoute(path: '/accept-terms', builder: (_, __) => const AcceptTermsScreen()),
@@ -126,27 +129,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MerchantShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/merchant/campaigns',
-              builder: (_, __) => const MyCampaignsScreen(),
-              routes: [
-                GoRoute(
-                  path: 'new',
-                  parentNavigatorKey: _rootKey,
-                  builder: (_, __) => const CampaignFormScreen(),
-                ),
-                GoRoute(
-                  path: ':id/edit',
-                  parentNavigatorKey: _rootKey,
-                  builder: (_, s) => CampaignFormScreen(
-                    campaignId: s.pathParameters['id'],
-                    initial: s.extra is Campaign ? s.extra as Campaign : null,
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/merchant/campaigns',
+                builder: (_, __) => const MyCampaignsScreen(),
+                routes: [
+                  GoRoute(path: 'new', parentNavigatorKey: _rootKey, builder: (_, __) => const CampaignFormScreen()),
+                  GoRoute(
+                    path: ':id/edit',
+                    parentNavigatorKey: _rootKey,
+                    builder:
+                        (_, s) => CampaignFormScreen(
+                          campaignId: s.pathParameters['id'],
+                          initial: s.extra is Campaign ? s.extra as Campaign : null,
+                        ),
                   ),
-                ),
-              ],
-            ),
-          ]),
+                ],
+              ),
+            ],
+          ),
           StatefulShellBranch(routes: [GoRoute(path: '/merchant/stats', builder: (_, __) => const MerchantStatsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/merchant/shop', builder: (_, __) => const ShopEditScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/merchant/subscription', builder: (_, __) => const SubscriptionScreen())]),
@@ -167,23 +169,16 @@ class CustomerShell extends StatelessWidget {
       shell: shell,
       child: Scaffold(
         body: shell,
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-          child: NavigationBar(
-            selectedIndex: shell.currentIndex,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            onDestinationSelected: (i) {
-              if (i != shell.currentIndex) Haptics.selection();
-              shell.goBranch(i, initialLocation: i == shell.currentIndex);
-            },
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Keşfet'),
-              NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map_rounded), label: 'Harita'),
-              NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront_rounded), label: 'Esnaflar'),
-              NavigationDestination(icon: Icon(Icons.favorite_border_rounded), selectedIcon: Icon(Icons.favorite_rounded), label: 'Favoriler'),
-              NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Hesabım'),
-            ],
-          ),
+        bottomNavigationBar: AppBottomNav(
+          index: shell.currentIndex,
+          onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          items: const [
+            AppNavItem(icon: LucideIcons.compass, label: 'Keşfet'),
+            AppNavItem(icon: LucideIcons.mapPinned, label: 'Harita'),
+            AppNavItem(icon: LucideIcons.store, label: 'Esnaflar'),
+            AppNavItem(icon: LucideIcons.heart, activeIcon: Icons.favorite_rounded, label: 'Favoriler'),
+            AppNavItem(icon: LucideIcons.circleUserRound, label: 'Hesabım'),
+          ],
         ),
       ),
     );

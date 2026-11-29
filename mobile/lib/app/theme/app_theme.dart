@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Renk paleti (açık / koyu). Bileşenler `AppColors.x` ile okur.
 ///
@@ -147,10 +148,10 @@ class AppColors {
 
   /// Marka geçişi (ana buton, rozet, öne çıkan kartlar)
   static LinearGradient get brandGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: _p.dark ? const [Color(0xFFFF8A3D), Color(0xFFE2531F)] : const [Color(0xFFF26B1D), Color(0xFFC9431A)],
-      );
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: _p.dark ? const [Color(0xFFFF8A3D), Color(0xFFE2531F)] : const [Color(0xFFF26B1D), Color(0xFFC9431A)],
+  );
 
   /// Anlık fırsat geçişi (mor → pembe): indirim turuncusundan ve aciliyet kırmızısından ayrışır
   static const flashGradient = LinearGradient(
@@ -173,9 +174,7 @@ class AppRadius {
 List<BoxShadow> get kSoftShadow => [BoxShadow(color: AppColors.palette.shadow, blurRadius: 18, offset: const Offset(0, 6))];
 
 /// Daha belirgin gölge (yüzen alt bar, harita kartı)
-List<BoxShadow> get kLiftShadow => [
-      BoxShadow(color: AppColors.palette.shadow, blurRadius: 28, offset: const Offset(0, 10)),
-    ];
+List<BoxShadow> get kLiftShadow => [BoxShadow(color: AppColors.palette.shadow, blurRadius: 28, offset: const Offset(0, 10))];
 
 class AppTheme {
   static ThemeData light() => _build(AppPalette.light);
@@ -196,27 +195,52 @@ class AppTheme {
   }
 
   static ThemeData _build(AppPalette p) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: p.brand,
-      brightness: p.dark ? Brightness.dark : Brightness.light,
+    // Şema paletten AÇIKÇA kurulur: seed'den türeyen ve iki temada uyumsuz kalan ara tonlar
+    // (tonal buton, FAB, menü, tarih seçici zemini vb.) olmaz.
+    final onInk = p.dark ? p.cream : Colors.white;
+    final scheme = ColorScheme.fromSeed(seedColor: p.brand, brightness: p.dark ? Brightness.dark : Brightness.light).copyWith(
       primary: p.brand,
       onPrimary: Colors.white,
-      secondary: p.pistachio,
+      primaryContainer: p.brandSoft,
+      onPrimaryContainer: p.brand,
+      secondary: p.ink,
+      onSecondary: onInk,
+      secondaryContainer: p.surfaceAlt,
+      onSecondaryContainer: p.ink,
+      tertiary: p.flash,
+      onTertiary: Colors.white,
+      tertiaryContainer: p.flash.withValues(alpha: 0.14),
+      onTertiaryContainer: p.flash,
       surface: p.surface,
       onSurface: p.ink,
+      onSurfaceVariant: p.inkSoft,
+      surfaceDim: p.cream,
+      surfaceBright: p.surface,
+      surfaceContainerLowest: p.surface,
+      surfaceContainerLow: p.surface,
+      surfaceContainer: p.surface,
+      surfaceContainerHigh: p.surfaceAlt,
+      surfaceContainerHighest: p.surfaceAlt,
+      inverseSurface: p.ink,
+      onInverseSurface: onInk,
+      inversePrimary: p.brandSoft,
       error: p.danger,
+      onError: Colors.white,
+      errorContainer: p.danger.withValues(alpha: 0.12),
+      onErrorContainer: p.danger,
       outline: p.line,
       outlineVariant: p.line,
+      shadow: Colors.black,
+      scrim: Colors.black54,
+      surfaceTint: Colors.transparent,
     );
 
     final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: scheme.brightness);
     final text = _text(base.textTheme, p.ink);
     final font = GoogleFonts.plusJakartaSans;
 
-    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: c, width: w),
-        );
+    OutlineInputBorder border(Color c, [double w = 1]) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: c, width: w));
 
     return base.copyWith(
       textTheme: text,
@@ -231,7 +255,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        systemOverlayStyle: p.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: systemBarsFor(p),
         titleTextStyle: font(color: p.ink, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3),
       ),
       cardTheme: CardThemeData(
@@ -239,10 +263,7 @@ class AppTheme {
         color: p.surface,
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: p.line),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg), side: BorderSide(color: p.line)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -257,14 +278,20 @@ class AppTheme {
         focusedErrorBorder: border(p.danger, 1.6),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: p.surface,
-        selectedColor: p.ink,
+        // Seçili çip: koyu zemin + zıt yazı (iki temada da okunur)
+        color: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? p.ink : p.surface),
         side: BorderSide(color: p.line),
-        labelStyle: font(fontWeight: FontWeight.w700, color: p.ink),
-        secondaryLabelStyle: font(fontWeight: FontWeight.w700, color: p.dark ? p.cream : Colors.white),
-        checkmarkColor: p.dark ? p.cream : Colors.white,
+        labelStyle: font(
+          fontWeight: FontWeight.w700,
+          fontSize: 13.5,
+          color: WidgetStateColor.resolveWith((st) => st.contains(WidgetState.selected) ? onInk : p.ink),
+        ),
+        secondaryLabelStyle: font(fontWeight: FontWeight.w700, fontSize: 13.5, color: onInk),
+        iconTheme: IconThemeData(color: p.inkSoft, size: 16),
+        checkmarkColor: onInk,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        showCheckmark: false,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -321,13 +348,18 @@ class AppTheme {
           (states) => IconThemeData(color: states.contains(WidgetState.selected) ? p.brand : p.inkSoft),
         ),
       ),
+      // Sekmeler: kapsül gösterge (alt çizgi yerine), seçili sekme koyu zemin + zıt yazı
       tabBarTheme: TabBarThemeData(
-        labelColor: p.ink,
+        labelColor: onInk,
         unselectedLabelColor: p.inkSoft,
-        indicatorColor: p.brand,
-        dividerColor: p.line,
-        labelStyle: font(fontWeight: FontWeight.w800, fontSize: 14),
-        unselectedLabelStyle: font(fontWeight: FontWeight.w600, fontSize: 14),
+        indicator: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(AppRadius.pill)),
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerHeight: 0,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        splashFactory: NoSplash.splashFactory,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 18),
+        labelStyle: font(fontWeight: FontWeight.w800, fontSize: 13.5),
+        unselectedLabelStyle: font(fontWeight: FontWeight.w600, fontSize: 13.5),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: p.cream,
@@ -354,8 +386,75 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
       ),
       listTileTheme: ListTileThemeData(iconColor: p.inkSoft, textColor: p.ink),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: p.brand, linearTrackColor: p.surfaceAlt),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: p.brand, linearTrackColor: p.surfaceAlt, circularTrackColor: Colors.transparent),
+      iconTheme: IconThemeData(color: p.ink, size: 22),
+      // Geri tuşu da Lucide (uygulamanın geri kalanıyla aynı çizgi dili)
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(_LucideBack.icon),
+        closeButtonIconBuilder: (_) => const Icon(_LucideBack.close),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: p.brand,
+        foregroundColor: Colors.white,
+        elevation: 2,
+        highlightElevation: 4,
+        extendedTextStyle: font(fontWeight: FontWeight.w800, fontSize: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.brand : Colors.transparent),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+        side: BorderSide(color: p.inkSoft, width: 1.6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.brand : p.inkSoft)),
+      textSelectionTheme: TextSelectionThemeData(cursorColor: p.brand, selectionColor: p.brand.withValues(alpha: 0.25), selectionHandleColor: p.brand),
+      expansionTileTheme: ExpansionTileThemeData(
+        iconColor: p.brand,
+        collapsedIconColor: p.inkSoft,
+        textColor: p.ink,
+        collapsedTextColor: p.ink,
+        shape: const Border(),
+        collapsedShape: const Border(),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(p.surface), surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent)),
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(backgroundColor: WidgetStatePropertyAll(p.surface), surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent)),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: p.brand,
+        headerForegroundColor: Colors.white,
+        todayForegroundColor: WidgetStatePropertyAll(p.brand),
+        todayBorder: BorderSide(color: p.brand),
+        dayForegroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : (s.contains(WidgetState.disabled) ? p.line : p.ink)),
+        dayBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.brand : null),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(AppRadius.xs)),
+        textStyle: font(color: onInk, fontSize: 12.5, fontWeight: FontWeight.w600),
+      ),
+      badgeTheme: BadgeThemeData(backgroundColor: p.brand, textColor: Colors.white),
       sliderTheme: SliderThemeData(activeTrackColor: p.brand, thumbColor: p.brand, inactiveTrackColor: p.surfaceAlt),
     );
   }
 }
+
+class _LucideBack {
+  static const icon = LucideIcons.arrowLeft;
+  static const close = LucideIcons.x;
+}
+
+/// Sistem çubukları (durum + gezinme) tema rengine uyar: AppBar'ı olmayan ekranlarda da doğru görünür
+SystemUiOverlayStyle systemBarsFor(AppPalette p) => SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: p.dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: p.dark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: p.surface,
+      systemNavigationBarIconBrightness: p.dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarDividerColor: Colors.transparent,
+    );

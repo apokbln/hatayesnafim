@@ -18,15 +18,16 @@ Future<void> bootstrap(Widget app, {Future<void> Function(ProviderContainer cont
   WidgetsFlutterBinding.ensureInitialized();
   CrashReporter.init();
 
-  final (prefs, _, _) = await (
-    SharedPreferences.getInstance(),
-    initializeDateFormatting('tr_TR'),
-    Supabase.initialize(
-      url: Env.supabaseUrl,
-      publishableKey: Env.supabasePublishableKey,
-      authOptions: FlutterAuthClientOptions(localStorage: SupabaseSecureStorage(secureStore)),
-    ),
-  ).wait;
+  final (prefs, _, _) =
+      await (
+        SharedPreferences.getInstance(),
+        initializeDateFormatting('tr_TR'),
+        Supabase.initialize(
+          url: Env.supabaseUrl,
+          publishableKey: Env.supabasePublishableKey,
+          authOptions: FlutterAuthClientOptions(localStorage: SupabaseSecureStorage(secureStore)),
+        ),
+      ).wait;
   Intl.defaultLocale = 'tr_TR';
 
   final container = ProviderContainer(overrides: [sharedPrefsProvider.overrideWithValue(prefs)]);

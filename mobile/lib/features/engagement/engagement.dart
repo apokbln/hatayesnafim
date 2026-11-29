@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,12 +18,12 @@ class EngagementRepository {
   final String _clientId;
 
   Future<void> report({String? campaignId, String? shopId, required String reason, String? note}) => _api.rpc('create_report', {
-        'p_campaign_id': campaignId,
-        'p_shop_id': shopId,
-        'p_reason': reason,
-        'p_note': note == null || note.trim().isEmpty ? null : note.trim(),
-        'p_client': _clientId,
-      });
+    'p_campaign_id': campaignId,
+    'p_shop_id': shopId,
+    'p_reason': reason,
+    'p_note': note == null || note.trim().isEmpty ? null : note.trim(),
+    'p_client': _clientId,
+  });
 
   /// Arka planda gönderilir; hata kullanıcıya hiç yansımaz.
   void track(String type, {required String shopId, String? campaignId}) {
@@ -38,14 +39,14 @@ final engagementRepositoryProvider = Provider<EngagementRepository>(
 
 /// Şikayet sebebi simgeleri (sebepler yönetim panelinden yönetilir, metinler /meta ile gelir)
 IconData reportReasonIcon(String key) => switch (key) {
-      'misleading' => Icons.price_change_outlined,
-      'inappropriate' => Icons.no_photography_outlined,
-      'fraud' => Icons.gpp_maybe_outlined,
-      'wrong_info' => Icons.wrong_location_outlined,
-      'closed' => Icons.store_mall_directory_outlined,
-      'other' => Icons.more_horiz,
-      _ => Icons.report_outlined,
-    };
+  'misleading' => LucideIcons.badgePercent,
+  'inappropriate' => LucideIcons.cameraOff,
+  'fraud' => LucideIcons.shieldAlert,
+  'wrong_info' => LucideIcons.mapPinOff,
+  'closed' => LucideIcons.store,
+  'other' => LucideIcons.ellipsis,
+  _ => LucideIcons.octagonAlert,
+};
 
 /// Kampanya veya işletme şikayet formu (alt sayfa)
 Future<void> showReportSheet(BuildContext context, {String? campaignId, String? shopId, required String subject}) {
@@ -99,7 +100,12 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
     try {
       await ref
           .read(engagementRepositoryProvider)
-          .report(campaignId: widget.campaignId, shopId: widget.campaignId == null ? widget.shopId : null, reason: _reason!, note: _note.text);
+          .report(
+            campaignId: widget.campaignId,
+            shopId: widget.campaignId == null ? widget.shopId : null,
+            reason: _reason!,
+            note: _note.text,
+          );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
@@ -127,7 +133,12 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
             children: [
               Text('Şikayet et', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
-              Text(widget.subject, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft)),
+              Text(
+                widget.subject,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+              ),
               const SizedBox(height: 12),
               for (final r in reasons)
                 ListTile(
@@ -136,13 +147,14 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
                   leading: Icon(reportReasonIcon(r.key), color: AppColors.inkSoft),
                   title: Text(r.label),
                   trailing: Icon(
-                    _reason == r.key ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    _reason == r.key ? LucideIcons.circleDot : LucideIcons.circle,
                     color: _reason == r.key ? AppColors.brand : AppColors.inkSoft,
                   ),
-                  onTap: () => setState(() {
-                    _reason = r.key;
-                    _error = null;
-                  }),
+                  onTap:
+                      () => setState(() {
+                        _reason = r.key;
+                        _error = null;
+                      }),
                 ),
               const SizedBox(height: 8),
               TextField(
@@ -163,7 +175,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
                 style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
               ),
               const SizedBox(height: 14),
-              BusyButton(busy: _busy, onPressed: _submit, label: 'Gönder', icon: Icons.flag_outlined),
+              BusyButton(busy: _busy, onPressed: _submit, label: 'Gönder', icon: LucideIcons.flag),
             ],
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -20,10 +21,10 @@ class LegalLinks {
 
 /// Yasal metin sayfaları (statik HTML)
 enum LegalDoc {
-  kvkk('/legal/kvkk.html', 'KVKK Aydınlatma Metni', Icons.shield_outlined),
-  privacy('/legal/gizlilik.html', 'Gizlilik Politikası', Icons.privacy_tip_outlined),
-  terms('/legal/kosullar.html', 'Kullanım Koşulları', Icons.gavel_outlined),
-  deletion('/legal/hesap-silme.html', 'Hesap ve Veri Silme', Icons.person_remove_outlined);
+  kvkk('/legal/kvkk.html', 'KVKK Aydınlatma Metni', LucideIcons.shield),
+  privacy('/legal/gizlilik.html', 'Gizlilik Politikası', LucideIcons.shieldCheck),
+  terms('/legal/kosullar.html', 'Kullanım Koşulları', LucideIcons.gavel),
+  deletion('/legal/hesap-silme.html', 'Hesap ve Veri Silme', LucideIcons.userX);
 
   const LegalDoc(this.path, this.title, this.icon);
 

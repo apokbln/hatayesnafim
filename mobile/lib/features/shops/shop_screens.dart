@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -85,8 +86,11 @@ class _ShopListScreenState extends ConsumerState<ShopListScreen> {
                           controller: _search,
                           decoration: InputDecoration(
                             hintText: 'İşletme adı ara',
-                            prefixIcon: Icon(Icons.search_rounded, color: AppColors.inkSoft),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide.none),
+                            prefixIcon: Icon(LucideIcons.search, color: AppColors.inkSoft),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
                           onChanged: (v) {
                             _debounce?.cancel();
@@ -114,7 +118,7 @@ class _ShopListScreenState extends ConsumerState<ShopListScreen> {
                       FilterChip(
                         selected: _nearest,
                         showCheckmark: false,
-                        avatar: Icon(Icons.near_me_rounded, size: 16, color: _nearest ? AppColors.surface : AppColors.inkSoft),
+                        avatar: Icon(LucideIcons.navigation, size: 16, color: _nearest ? AppColors.surface : AppColors.inkSoft),
                         label: const Text('En yakın'),
                         labelStyle: TextStyle(fontWeight: FontWeight.w700, color: _nearest ? AppColors.surface : AppColors.ink),
                         onSelected: (_) => _toggleNearest(),
@@ -124,49 +128,54 @@ class _ShopListScreenState extends ConsumerState<ShopListScreen> {
                 ),
               ),
               ...async.when<List<Widget>>(
-                loading: () => [
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverToBoxAdapter(
-                      child: Shimmer(
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < 6; i++) ...[
-                              if (i > 0) const SizedBox(height: 10),
-                              const Skeleton(height: 88, radius: AppRadius.lg),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                error: (e, _) => [
-                  SliverToBoxAdapter(
-                    child: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(shopListProvider(query))),
-                  ),
-                ],
-                data: (shops) => shops.isEmpty
-                    ? [
-                        const SliverToBoxAdapter(
-                          child: EmptyView(icon: Icons.storefront_rounded, title: 'Bu filtrelerle işletme bulunamadı'),
-                        ),
-                      ]
-                    : [
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                          sliver: SliverList.separated(
-                            itemCount: shops.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 10),
-                            itemBuilder: (_, i) => ImpressionMarker(
-                              key: ValueKey(shops[i].id),
-                              shopId: shops[i].id,
-                              scope: district,
-                              child: _ShopTile(shop: shops[i]),
+                loading:
+                    () => [
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        sliver: SliverToBoxAdapter(
+                          child: Shimmer(
+                            child: Column(
+                              children: [
+                                for (var i = 0; i < 6; i++) ...[
+                                  if (i > 0) const SizedBox(height: 10),
+                                  const Skeleton(height: 88, radius: AppRadius.lg),
+                                ],
+                              ],
                             ),
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                error:
+                    (e, _) => [
+                      SliverToBoxAdapter(
+                        child: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(shopListProvider(query))),
+                      ),
+                    ],
+                data:
+                    (shops) =>
+                        shops.isEmpty
+                            ? [
+                              const SliverToBoxAdapter(
+                                child: EmptyView(icon: LucideIcons.store, title: 'Bu filtrelerle işletme bulunamadı'),
+                              ),
+                            ]
+                            : [
+                              SliverPadding(
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                                sliver: SliverList.separated(
+                                  itemCount: shops.length,
+                                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                                  itemBuilder:
+                                      (_, i) => ImpressionMarker(
+                                        key: ValueKey(shops[i].id),
+                                        shopId: shops[i].id,
+                                        scope: district,
+                                        child: _ShopTile(shop: shops[i]),
+                                      ),
+                                ),
+                              ),
+                            ],
               ),
             ],
           ),
@@ -183,8 +192,9 @@ class _ShopTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (categoryLabel, districtLabel) =
-        ref.watch(metaProvider.select((m) => (m.categoryLabel(shop.category), m.districtLabel(shop.district))));
+    final (categoryLabel, districtLabel) = ref.watch(
+      metaProvider.select((m) => (m.categoryLabel(shop.category), m.districtLabel(shop.district))),
+    );
     final count = shop.activeCampaignCount ?? 0;
     return Pressable(
       onTap: () {
@@ -209,7 +219,12 @@ class _ShopTile extends ConsumerWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(shop.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        child: Text(
+                          shop.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                        ),
                       ),
                       if (shop.isVerified) ...[const SizedBox(width: 4), const VerifiedBadge(size: 16)],
                     ],
@@ -220,13 +235,22 @@ class _ShopTile extends ConsumerWidget {
                       Icon(categoryIcon(shop.category), size: 14, color: AppColors.inkSoft),
                       const SizedBox(width: 4),
                       Flexible(
-                        child: Text(categoryLabel,
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.inkSoft, fontSize: 13)),
+                        child: Text(
+                          categoryLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
+                        ),
                       ),
                       const SizedBox(width: 8),
-                      Icon(Icons.location_on_rounded, size: 14, color: AppColors.inkSoft),
+                      Icon(LucideIcons.mapPin, size: 14, color: AppColors.inkSoft),
                       Flexible(
-                        child: Text(districtLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.inkSoft, fontSize: 13)),
+                        child: Text(
+                          districtLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
+                        ),
                       ),
                     ],
                   ),
@@ -238,7 +262,7 @@ class _ShopTile extends ConsumerWidget {
                     children: [
                       AppPill(
                         small: true,
-                        icon: Icons.local_offer_rounded,
+                        icon: LucideIcons.tag,
                         label: count == 0 ? 'Kampanya yok' : '$count kampanya',
                         color: count == 0 ? AppColors.inkSoft : AppColors.pistachio,
                       ),
@@ -273,38 +297,40 @@ class ShopProfileScreen extends ConsumerWidget {
     final async = ref.watch(shopProfileProvider(idOrSlug));
 
     return async.when(
-      loading: () => Scaffold(
-        body: Shimmer(
-          child: ListView(
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            children: const [
-              Skeleton(height: _coverHeight, radius: 0),
-              Padding(
-                padding: EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Skeleton(width: 220, height: 26),
-                    SizedBox(height: 12),
-                    Skeleton(width: 160, height: 14),
-                    SizedBox(height: 20),
-                    Skeleton(height: 52, radius: AppRadius.md),
-                    SizedBox(height: 20),
-                    Skeleton(height: 110, radius: AppRadius.lg),
-                    SizedBox(height: 10),
-                    Skeleton(height: 110, radius: AppRadius.lg),
-                  ],
-                ),
+      loading:
+          () => Scaffold(
+            body: Shimmer(
+              child: ListView(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                children: const [
+                  Skeleton(height: _coverHeight, radius: 0),
+                  Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Skeleton(width: 220, height: 26),
+                        SizedBox(height: 12),
+                        Skeleton(width: 160, height: 14),
+                        SizedBox(height: 20),
+                        Skeleton(height: 52, radius: AppRadius.md),
+                        SizedBox(height: 20),
+                        Skeleton(height: 110, radius: AppRadius.lg),
+                        SizedBox(height: 10),
+                        Skeleton(height: 110, radius: AppRadius.lg),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-      error: (e, _) => Scaffold(
-        appBar: AppBar(),
-        body: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(shopProfileProvider(idOrSlug))),
-      ),
+      error:
+          (e, _) => Scaffold(
+            appBar: AppBar(),
+            body: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(shopProfileProvider(idOrSlug))),
+          ),
       data: (data) => _ShopProfileBody(data: data),
     );
   }
@@ -320,8 +346,9 @@ class _ShopProfileBody extends ConsumerWidget {
     final shop = data.shop;
     final theme = Theme.of(context);
     final showReports = ref.watch(metaProvider.select((m) => m.flag(Flags.contentReports)));
-    final (categoryLabel, districtLabel) =
-        ref.watch(metaProvider.select((m) => (m.categoryLabel(shop.category), m.districtLabel(shop.district))));
+    final (categoryLabel, districtLabel) = ref.watch(
+      metaProvider.select((m) => (m.categoryLabel(shop.category), m.districtLabel(shop.district))),
+    );
     // Takipçi sayısı: sunucu sayısı + bu cihazdaki iyimser değişiklik
     final following = ref.watch(followsProvider.select((s) => s.contains(shop.id)));
     final followers = shop.followerCount + (following == shop.isFollowing ? 0 : (following ? 1 : -1));
@@ -360,14 +387,14 @@ class _ShopProfileBody extends ConsumerWidget {
                   Positioned(
                     top: MediaQuery.paddingOf(context).top + 8,
                     left: 12,
-                    child: CircleIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onPressed: () => context.pop()),
+                    child: CircleIconButton(icon: LucideIcons.arrowLeft, tooltip: 'Geri', onPressed: () => context.pop()),
                   ),
                   if (showReports)
                     Positioned(
                       top: MediaQuery.paddingOf(context).top + 8,
                       right: 12,
                       child: CircleIconButton(
-                        icon: Icons.flag_outlined,
+                        icon: LucideIcons.flag,
                         tooltip: 'Şikayet et',
                         onPressed: () => showReportSheet(context, shopId: shop.id, subject: shop.name),
                       ),
@@ -405,7 +432,10 @@ class _ShopProfileBody extends ConsumerWidget {
                   if (shop.isVerified)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text('Doğrulanmış işletme', style: TextStyle(color: AppColors.info, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      child: Text(
+                        'Doğrulanmış işletme',
+                        style: TextStyle(color: AppColors.info, fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
                     ),
                   if (shop.liveNote != null) ...[const SizedBox(height: 10), LiveNoteBadge(note: shop.liveNote!)],
                   const SizedBox(height: 14),
@@ -439,7 +469,7 @@ class _ShopProfileBody extends ConsumerWidget {
                     runSpacing: 6,
                     children: [
                       AppPill(icon: categoryIcon(shop.category), label: categoryLabel),
-                      AppPill(icon: Icons.location_on_rounded, label: districtLabel),
+                      AppPill(icon: LucideIcons.mapPin, label: districtLabel),
                     ],
                   ),
                   if (shop.description != null && shop.description!.isNotEmpty) ...[
@@ -456,7 +486,11 @@ class _ShopProfileBody extends ConsumerWidget {
                   const SizedBox(height: 18),
                   // Konum: mini harita + yol tarifi
                   if (shop.hasLocation) ...[
-                    MiniMap(lat: shop.lat!, lng: shop.lng!, onTap: () => openShopDirections(context, ref, shopId: shop.id, lat: shop.lat!, lng: shop.lng!, label: shop.name)),
+                    MiniMap(
+                      lat: shop.lat!,
+                      lng: shop.lng!,
+                      onTap: () => openShopDirections(context, ref, shopId: shop.id, lat: shop.lat!, lng: shop.lng!, label: shop.name),
+                    ),
                     const SizedBox(height: 10),
                   ],
                   Container(
@@ -468,7 +502,7 @@ class _ShopProfileBody extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.place_rounded, color: AppColors.inkSoft),
+                        Icon(LucideIcons.mapPin, color: AppColors.inkSoft),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -482,8 +516,9 @@ class _ShopProfileBody extends ConsumerWidget {
                         ),
                         if (shop.hasLocation)
                           TextButton.icon(
-                            onPressed: () => openShopDirections(context, ref, shopId: shop.id, lat: shop.lat!, lng: shop.lng!, label: shop.name),
-                            icon: const Icon(Icons.directions_rounded, size: 18),
+                            onPressed:
+                                () => openShopDirections(context, ref, shopId: shop.id, lat: shop.lat!, lng: shop.lng!, label: shop.name),
+                            icon: const Icon(LucideIcons.route, size: 18),
                             label: const Text('Yol tarifi'),
                           ),
                       ],
@@ -505,11 +540,13 @@ class _ShopProfileBody extends ConsumerWidget {
                   decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
                   child: Row(
                     children: [
-                      Icon(Icons.notifications_active_outlined, color: AppColors.brand),
+                      Icon(LucideIcons.bellRing, color: AppColors.brand),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text('Şu an aktif kampanya yok. Takip edersen yeni kampanyasında haber veririz.',
-                            style: TextStyle(color: AppColors.inkSoft)),
+                        child: Text(
+                          'Şu an aktif kampanya yok. Takip edersen yeni kampanyasında haber veririz.',
+                          style: TextStyle(color: AppColors.inkSoft),
+                        ),
                       ),
                     ],
                   ),

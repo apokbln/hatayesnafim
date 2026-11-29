@@ -133,8 +133,7 @@ class UserLocationController extends Notifier<UserLocation> {
 final userLocationProvider = NotifierProvider<UserLocationController, UserLocation>(UserLocationController.new);
 
 /// İki nokta arası mesafe (km)
-double distanceKm(double lat1, double lng1, double lat2, double lng2) =>
-    Geolocator.distanceBetween(lat1, lng1, lat2, lng2) / 1000;
+double distanceKm(double lat1, double lng1, double lat2, double lng2) => Geolocator.distanceBetween(lat1, lng1, lat2, lng2) / 1000;
 
 String formatDistance(double km) => km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(km < 10 ? 1 : 0).replaceAll('.', ',')} km';
 
@@ -409,8 +408,7 @@ class DealAlertsController extends AsyncNotifier<List<DealAlert>> {
   String get _client => ref.read(installIdProvider);
 
   @override
-  Future<List<DealAlert>> build() async =>
-      asList(await _api.rpc('list_alerts', {'p_client': _client})).map(DealAlert.fromJson).toList();
+  Future<List<DealAlert>> build() async => asList(await _api.rpc('list_alerts', {'p_client': _client})).map(DealAlert.fromJson).toList();
 
   Future<void> save(Map<String, dynamic> body) async {
     final saved = DealAlert.fromJson(await _api.rpc('save_alert', {'p_body': body, 'p_client': _client}));
@@ -430,7 +428,10 @@ class DealAlertsController extends AsyncNotifier<List<DealAlert>> {
             : x,
     ]);
     try {
-      await _api.rpc('save_alert', {'p_body': {'id': a.id, 'isActive': active}, 'p_client': _client});
+      await _api.rpc('save_alert', {
+        'p_body': {'id': a.id, 'isActive': active},
+        'p_client': _client,
+      });
     } catch (e) {
       state = AsyncData(before);
       rethrow;
@@ -510,7 +511,18 @@ class MapPin {
 }
 
 class MapPinCampaign {
-  const MapPinCampaign({required this.id, required this.title, required this.endsAt, this.imageUrl, this.oldPrice, this.newPrice, this.discountPercent, this.unit, this.isFlash = false, this.stockLeft});
+  const MapPinCampaign({
+    required this.id,
+    required this.title,
+    required this.endsAt,
+    this.imageUrl,
+    this.oldPrice,
+    this.newPrice,
+    this.discountPercent,
+    this.unit,
+    this.isFlash = false,
+    this.stockLeft,
+  });
 
   final String id;
   final String title;

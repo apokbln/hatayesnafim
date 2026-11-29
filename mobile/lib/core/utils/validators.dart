@@ -6,11 +6,11 @@ class Validators {
       (v) => (v == null || v.trim().isEmpty) ? message : null;
 
   static String? Function(String?) minLength(int n, String fieldName) => (v) {
-        final t = v?.trim() ?? '';
-        if (t.isEmpty) return '$fieldName zorunludur';
-        if (t.length < n) return '$fieldName en az $n karakter olmalı';
-        return null;
-      };
+    final t = v?.trim() ?? '';
+    if (t.isEmpty) return '$fieldName zorunludur';
+    if (t.length < n) return '$fieldName en az $n karakter olmalı';
+    return null;
+  };
 
   static String? email(String? v) {
     final t = v?.trim() ?? '';

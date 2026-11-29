@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,17 +31,12 @@ class FavoritesScreen extends ConsumerWidget {
             if (showAlerts)
               TextButton.icon(
                 onPressed: () => context.push('/alerts'),
-                icon: const Icon(Icons.notifications_active_outlined, size: 20),
+                icon: const Icon(LucideIcons.bellRing, size: 20),
                 label: const Text('Alarmlar'),
               ),
             const SizedBox(width: 8),
           ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Kaydedilenler'),
-              Tab(text: 'Takip ettiklerim'),
-            ],
-          ),
+          bottom: const PillTabBar(tabs: ['Kaydedilenler', 'Takip ettiklerim']),
         ),
         body: const TabBarView(children: [_SavedTab(), _FollowsTab()]),
       ),
@@ -56,7 +52,7 @@ class _SavedTab extends ConsumerWidget {
     final ids = ref.watch(savedCampaignsProvider);
     if (ids.isEmpty) {
       return EmptyView(
-        icon: Icons.favorite_border_rounded,
+        icon: LucideIcons.heart,
         title: 'Henüz kaydettiğin kampanya yok',
         subtitle: 'Beğendiğin kampanyalardaki kalbe dokun; burada toplansın.',
         action: OutlinedButton(onPressed: () => context.go('/'), child: const Text('Kampanyalara göz at')),
@@ -66,34 +62,40 @@ class _SavedTab extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(savedCampaignsDataProvider.future),
       child: async.when(
-        loading: () => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Shimmer(
-              child: Column(
-                children: [
-                  for (var i = 0; i < 4; i++) ...[if (i > 0) const SizedBox(height: 10), const CampaignListTileSkeleton()],
-                ],
-              ),
+        loading:
+            () => ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Shimmer(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < 4; i++) ...[if (i > 0) const SizedBox(height: 10), const CampaignListTileSkeleton()],
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        error: (e, _) => ListView(children: [
-          const SizedBox(height: 60),
-          ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(savedCampaignsDataProvider)),
-        ]),
+        error:
+            (e, _) => ListView(
+              children: [
+                const SizedBox(height: 60),
+                ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(savedCampaignsDataProvider)),
+              ],
+            ),
         data: (items) {
           // Kaldırılanlar anında listeden düşer (yeniden istek atılmaz)
           final visible = items.where((c) => ids.contains(c.id)).toList();
           if (visible.isEmpty) {
-            return ListView(children: const [
-              SizedBox(height: 60),
-              EmptyView(
-                icon: Icons.history_toggle_off_rounded,
-                title: 'Kaydettiğin kampanyaların süresi doldu',
-                subtitle: 'Süresi dolan kampanyalar listeden otomatik kaldırılır.',
-              ),
-            ]);
+            return ListView(
+              children: const [
+                SizedBox(height: 60),
+                EmptyView(
+                  icon: LucideIcons.history,
+                  title: 'Kaydettiğin kampanyaların süresi doldu',
+                  subtitle: 'Süresi dolan kampanyalar listeden otomatik kaldırılır.',
+                ),
+              ],
+            );
           }
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -115,7 +117,7 @@ class _FollowsTab extends ConsumerWidget {
     final followed = ref.watch(followsProvider);
     if (followed.isEmpty) {
       return EmptyView(
-        icon: Icons.storefront_rounded,
+        icon: LucideIcons.store,
         title: 'Henüz takip ettiğin işletme yok',
         subtitle: 'Sevdiğin esnafı takip et, yeni kampanyalarında ilk sen haberdar ol.',
         action: OutlinedButton(onPressed: () => context.go('/shops'), child: const Text('Esnaflara göz at')),
@@ -125,20 +127,29 @@ class _FollowsTab extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(myFollowsProvider.future),
       child: async.when(
-        loading: () => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Shimmer(
-              child: Column(
-                children: [for (var i = 0; i < 4; i++) ...[if (i > 0) const SizedBox(height: 10), const Skeleton(height: 76, radius: AppRadius.lg)]],
-              ),
+        loading:
+            () => ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Shimmer(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < 4; i++) ...[
+                        if (i > 0) const SizedBox(height: 10),
+                        const Skeleton(height: 76, radius: AppRadius.lg),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        error: (e, _) => ListView(children: [
-          const SizedBox(height: 60),
-          ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(myFollowsProvider)),
-        ]),
+        error:
+            (e, _) => ListView(
+              children: [
+                const SizedBox(height: 60),
+                ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(myFollowsProvider)),
+              ],
+            ),
         data: (shops) {
           // Takipten çıkarılan anında kaybolmasın: yanlışlıkla dokunulduysa geri alınabilsin diye liste sabit kalır
           return ListView.separated(
@@ -168,14 +179,21 @@ class _FollowsTab extends ConsumerWidget {
                           children: [
                             Row(
                               children: [
-                                Flexible(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+                                Flexible(
+                                  child: Text(
+                                    s.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w800),
+                                  ),
+                                ),
                                 if (s.isVerified) ...[const SizedBox(width: 4), const VerifiedBadge(size: 15)],
                               ],
                             ),
                             const SizedBox(height: 4),
                             AppPill(
                               small: true,
-                              icon: Icons.local_offer_rounded,
+                              icon: LucideIcons.tag,
                               label: count == 0 ? 'Şu an kampanya yok' : '$count aktif kampanya',
                               color: count == 0 ? AppColors.inkSoft : AppColors.pistachio,
                             ),
@@ -210,7 +228,7 @@ class AlertsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Fırsat alarmlarım')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showAlertEditor(context),
-        icon: const Icon(Icons.add_alert_rounded),
+        icon: const Icon(LucideIcons.bellPlus),
         label: const Text('Alarm kur'),
       ),
       body: RefreshIndicator(
@@ -220,14 +238,11 @@ class AlertsScreen extends ConsumerWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.brandSoft,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-              ),
+              decoration: BoxDecoration(color: AppColors.brandSoft, borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.notifications_active_rounded, color: AppColors.brand),
+                  Icon(LucideIcons.bellRing, color: AppColors.brand),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -241,22 +256,32 @@ class AlertsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             ...async.when<List<Widget>>(
-              loading: () => [
-                Shimmer(
-                  child: Column(children: [for (var i = 0; i < 3; i++) ...[if (i > 0) const SizedBox(height: 10), const Skeleton(height: 72, radius: AppRadius.lg)]]),
-                ),
-              ],
-              error: (e, _) => [ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(dealAlertsProvider))],
-              data: (alerts) => alerts.isEmpty
-                  ? [
-                      const SizedBox(height: 30),
-                      const EmptyView(
-                        icon: Icons.notifications_none_rounded,
-                        title: 'Henüz alarm kurmadın',
-                        subtitle: 'Ör. "Antakya\'da kafe kampanyaları" veya "Giyimde %30 ve üzeri indirim".',
+              loading:
+                  () => [
+                    Shimmer(
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < 3; i++) ...[
+                            if (i > 0) const SizedBox(height: 10),
+                            const Skeleton(height: 72, radius: AppRadius.lg),
+                          ],
+                        ],
                       ),
-                    ]
-                  : [for (final a in alerts) Padding(padding: const EdgeInsets.only(bottom: 10), child: _AlertTile(alert: a))],
+                    ),
+                  ],
+              error: (e, _) => [ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(dealAlertsProvider))],
+              data:
+                  (alerts) =>
+                      alerts.isEmpty
+                          ? [
+                            const SizedBox(height: 30),
+                            const EmptyView(
+                              icon: LucideIcons.bell,
+                              title: 'Henüz alarm kurmadın',
+                              subtitle: 'Ör. "Antakya\'da kafe kampanyaları" veya "Giyimde %30 ve üzeri indirim".',
+                            ),
+                          ]
+                          : [for (final a in alerts) Padding(padding: const EdgeInsets.only(bottom: 10), child: _AlertTile(alert: a))],
             ),
           ],
         ),
@@ -274,21 +299,22 @@ class _AlertTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final meta = ref.watch(metaProvider);
     final (icon, color, gradient) = switch (alert.kind) {
-      DealAlertKind.follows => (Icons.storefront_rounded, AppColors.info, null),
-      DealAlertKind.flash => (Icons.bolt_rounded, AppColors.flash, AppColors.flashGradient),
-      _ => (Icons.local_offer_rounded, AppColors.brand, null),
+      DealAlertKind.follows => (LucideIcons.store, AppColors.info, null),
+      DealAlertKind.flash => (LucideIcons.zap, AppColors.flash, AppColors.flashGradient),
+      _ => (LucideIcons.tag, AppColors.brand, null),
     };
     final title = switch (alert.kind) {
       DealAlertKind.follows => 'Takip ettiğim işletmeler',
       DealAlertKind.flash => alert.category == null ? 'Anlık fırsatlar' : '${meta.categoryLabel(alert.category)} · anlık fırsatlar',
       _ => [
-          alert.category == null ? 'Tüm kategoriler' : meta.categoryLabel(alert.category),
-          if (alert.minDiscount != null && alert.minDiscount! > 0) '%${alert.minDiscount} ve üzeri indirim',
-        ].join(' · '),
+        alert.category == null ? 'Tüm kategoriler' : meta.categoryLabel(alert.category),
+        if (alert.minDiscount != null && alert.minDiscount! > 0) '%${alert.minDiscount} ve üzeri indirim',
+      ].join(' · '),
     };
-    final subtitle = alert.kind == DealAlertKind.follows
-        ? 'Yeni kampanya paylaştıklarında'
-        : (alert.district == null ? 'Tüm ilçeler' : meta.districtLabel(alert.district));
+    final subtitle =
+        alert.kind == DealAlertKind.follows
+            ? 'Yeni kampanya paylaştıklarında'
+            : (alert.district == null ? 'Tüm ilçeler' : meta.districtLabel(alert.district));
 
     Future<void> run(Future<void> Function() action) async {
       try {
@@ -336,15 +362,16 @@ class _AlertTile extends ConsumerWidget {
             },
           ),
           PopupMenuButton<String>(
-            icon: Icon(Icons.more_vert_rounded, color: AppColors.inkSoft),
+            icon: Icon(LucideIcons.ellipsisVertical, color: AppColors.inkSoft),
             onSelected: (v) {
               if (v == 'edit') showAlertEditor(context, initial: alert);
               if (v == 'delete') run(() => ref.read(dealAlertsProvider.notifier).remove(alert.id));
             },
-            itemBuilder: (_) => [
-              if (alert.kind != DealAlertKind.follows) const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-              const PopupMenuItem(value: 'delete', child: Text('Sil')),
-            ],
+            itemBuilder:
+                (_) => [
+                  if (alert.kind != DealAlertKind.follows) const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
+                  const PopupMenuItem(value: 'delete', child: Text('Sil')),
+                ],
           ),
         ],
       ),
@@ -421,8 +448,8 @@ class _AlertEditorState extends ConsumerState<_AlertEditor> {
           if (widget.initial == null && showFlash) ...[
             SegmentedButton<String>(
               segments: const [
-                ButtonSegment(value: DealAlertKind.category, icon: Icon(Icons.local_offer_rounded), label: Text('Kampanyalar')),
-                ButtonSegment(value: DealAlertKind.flash, icon: Icon(Icons.bolt_rounded), label: Text('Anlık fırsatlar')),
+                ButtonSegment(value: DealAlertKind.category, icon: Icon(LucideIcons.tag), label: Text('Kampanyalar')),
+                ButtonSegment(value: DealAlertKind.flash, icon: Icon(LucideIcons.zap), label: Text('Anlık fırsatlar')),
               ],
               selected: {_kind},
               onSelectionChanged: (s) => setState(() => _kind = s.first),
@@ -465,7 +492,7 @@ class _AlertEditorState extends ConsumerState<_AlertEditor> {
             ),
           ],
           const SizedBox(height: 20),
-          BusyButton(busy: _busy, onPressed: _save, label: widget.initial == null ? 'Alarmı kur' : 'Kaydet', icon: Icons.check_rounded),
+          BusyButton(busy: _busy, onPressed: _save, label: widget.initial == null ? 'Alarmı kur' : 'Kaydet', icon: LucideIcons.check),
         ],
       ),
     );

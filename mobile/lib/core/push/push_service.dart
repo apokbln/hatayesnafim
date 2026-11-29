@@ -61,6 +61,7 @@ class PushService {
       return false;
     }
   }
+
   String? _token;
   String? _lastSyncedKey;
 
@@ -156,19 +157,21 @@ class PushService {
     final route = message.data['route'] as String?;
     rootMessengerKey.currentState
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 6),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (n.title != null) Text(n.title!, style: const TextStyle(fontWeight: FontWeight.w700)),
-            if (n.body != null) Text(n.body!),
-          ],
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (n.title != null) Text(n.title!, style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (n.body != null) Text(n.body!),
+            ],
+          ),
+          action: route == null ? null : SnackBarAction(label: 'Aç', onPressed: () => _navigate(route)),
         ),
-        action: route == null ? null : SnackBarAction(label: 'Aç', onPressed: () => _navigate(route)),
-      ));
+      );
   }
 
   Future<void> _onOpened(RemoteMessage message) async {

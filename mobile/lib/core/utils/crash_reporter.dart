@@ -50,14 +50,19 @@ class CrashReporter {
     if (_sentThisSession.length >= _maxPerSession || !_sentThisSession.add(key)) return;
 
     try {
-      await Supabase.instance.client.rpc<dynamic>('log_client_error', params: {
-        'p_message': _trim(msg, 1000),
-        'p_stack': stack == null ? null : _trim(stack.toString(), 6000),
-        'p_context': context == null || context.isEmpty ? null : _trim(context, 300),
-        'p_fatal': fatal,
-        'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
-        'p_app_version': kAppVersion,
-      }).timeout(const Duration(seconds: 5));
+      await Supabase.instance.client
+          .rpc<dynamic>(
+            'log_client_error',
+            params: {
+              'p_message': _trim(msg, 1000),
+              'p_stack': stack == null ? null : _trim(stack.toString(), 6000),
+              'p_context': context == null || context.isEmpty ? null : _trim(context, 300),
+              'p_fatal': fatal,
+              'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+              'p_app_version': kAppVersion,
+            },
+          )
+          .timeout(const Duration(seconds: 5));
     } catch (_) {
       // Supabase henüz başlatılmadıysa veya hata bildirimi de başarısız olursa yapılacak bir şey yok
     }

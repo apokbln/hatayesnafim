@@ -122,11 +122,9 @@ class AppMeta {
   List<Option> get categories => allCategories.where((c) => c.active).toList();
   List<Option> get reportReasons => allReportReasons.where((r) => r.active).toList();
 
-  String districtLabel(String? key) =>
-      allDistricts.firstWhere((d) => d.key == key, orElse: () => Option(key ?? '', key ?? '')).label;
+  String districtLabel(String? key) => allDistricts.firstWhere((d) => d.key == key, orElse: () => Option(key ?? '', key ?? '')).label;
 
-  String categoryLabel(String? key) =>
-      allCategories.firstWhere((c) => c.key == key, orElse: () => Option(key ?? '', key ?? '')).label;
+  String categoryLabel(String? key) => allCategories.firstWhere((c) => c.key == key, orElse: () => Option(key ?? '', key ?? '')).label;
 
   /// Özellik açık mı? Kayıt yoksa açık kabul edilir. [audience]: customers | merchants
   bool flag(String key, {String audience = 'customers'}) {
@@ -202,9 +200,8 @@ class AppMeta {
     final maintenance = asMap(m['maintenance']);
     final flash = asMap(m['flash']);
     final alerts = asMap(m['alerts']);
-    List<Option> opts(Object? v) => asList(v)
-        .map((e) => Option('${e['key']}', '${e['label']}', active: e['active'] != false, icon: str(e['icon'])))
-        .toList();
+    List<Option> opts(Object? v) =>
+        asList(v).map((e) => Option('${e['key']}', '${e['label']}', active: e['active'] != false, icon: str(e['icon']))).toList();
     final districts = opts(m['districts']);
     final categories = opts(m['categories']);
     final reasons = opts(m['reportReasons']);
@@ -223,9 +220,8 @@ class AppMeta {
       supportPhone: str(support['phone']),
       supportWhatsapp: str(support['whatsapp']),
       supportEmail: str(support['email']),
-      legalDocs: asList(legal['docs'])
-          .map((d) => LegalDocInfo(key: '${d['key']}', title: '${d['title']}', inApp: d['inApp'] == true))
-          .toList(),
+      legalDocs:
+          asList(legal['docs']).map((d) => LegalDocInfo(key: '${d['key']}', title: '${d['title']}', inApp: d['inApp'] == true)).toList(),
       minAppVersion: str(m['minAppVersion']),
       storeUrlAndroid: str(store['android']),
       storeUrlIos: str(store['ios']),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hatay_esnafim/app/theme/app_theme.dart';
@@ -165,7 +166,7 @@ void main() {
 
     testWidgets('kaydet butonu iyimser çalışır ve cihazda saklanır', (tester) async {
       await pump(tester, const SaveButton(campaignId: 'c1'));
-      expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+      expect(find.byIcon(LucideIcons.heart), findsOneWidget);
       await tester.tap(find.byType(SaveButton));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);

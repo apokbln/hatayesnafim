@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -103,12 +104,7 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Row(
-                        children: [
-                          Expanded(child: DistrictSelectorButton()),
-                          _AlertsButton(),
-                          SizedBox(width: 4),
-                          BrandMark(size: 40),
-                        ],
+                        children: [Expanded(child: DistrictSelectorButton()), _AlertsButton(), SizedBox(width: 4), BrandMark(size: 40)],
                       ),
                       const SizedBox(height: 18),
                       const _FeedTitle(),
@@ -126,16 +122,18 @@ class _CampaignFeedScreenState extends ConsumerState<CampaignFeedScreen> {
                                 textInputAction: TextInputAction.search,
                                 decoration: InputDecoration(
                                   hintText: 'Künefe, kıyma, mont ara...',
-                                  prefixIcon: Icon(Icons.search_rounded, color: AppColors.inkSoft),
+                                  prefixIcon: Icon(LucideIcons.search, color: AppColors.inkSoft),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(AppRadius.md),
                                     borderSide: BorderSide.none,
                                   ),
                                   suffixIcon: ValueListenableBuilder<TextEditingValue>(
                                     valueListenable: _search,
-                                    builder: (_, v, _) => v.text.isEmpty
-                                        ? const SizedBox.shrink()
-                                        : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _clearSearch),
+                                    builder:
+                                        (_, v, _) =>
+                                            v.text.isEmpty
+                                                ? const SizedBox.shrink()
+                                                : IconButton(icon: const Icon(LucideIcons.x), onPressed: _clearSearch),
                                   ),
                                 ),
                               ),
@@ -191,10 +189,7 @@ class _CategoryHeader extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return ColoredBox(
-      color: AppColors.cream,
-      child: const Padding(padding: EdgeInsets.only(top: 4, bottom: 12), child: CategoryChipBar()),
-    );
+    return ColoredBox(color: AppColors.cream, child: const Padding(padding: EdgeInsets.only(top: 4, bottom: 12), child: CategoryChipBar()));
   }
 
   @override
@@ -208,11 +203,7 @@ class _AlertsButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(metaProvider.select((m) => m.flag(Flags.dealAlerts)))) return const SizedBox.shrink();
-    return IconButton(
-      tooltip: 'Fırsat alarmlarım',
-      onPressed: () => context.push('/alerts'),
-      icon: const Icon(Icons.notifications_none_rounded),
-    );
+    return IconButton(tooltip: 'Fırsat alarmlarım', onPressed: () => context.push('/alerts'), icon: const Icon(LucideIcons.bell));
   }
 }
 
@@ -231,7 +222,7 @@ class _MapShortcut extends ConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: () => context.go('/map'),
-          child: SizedBox(width: 52, height: 52, child: Icon(Icons.map_rounded, color: AppColors.surface)),
+          child: SizedBox(width: 52, height: 52, child: Icon(LucideIcons.map, color: AppColors.surface)),
         ),
       ),
     );
@@ -249,10 +240,7 @@ class _FeedTitle extends ConsumerWidget {
     return Text.rich(
       TextSpan(
         style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.2),
-        children: [
-          TextSpan(text: '${withGenitive(label)} '),
-          TextSpan(text: 'fırsatları', style: TextStyle(color: AppColors.brand)),
-        ],
+        children: [TextSpan(text: '${withGenitive(label)} '), TextSpan(text: 'fırsatları', style: TextStyle(color: AppColors.brand))],
       ),
     );
   }
@@ -263,8 +251,7 @@ class _HomeTop extends ConsumerWidget {
   const _HomeTop();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      HomeTopSliver(district: ref.watch(campaignFilterProvider.select((f) => f.district)));
+  Widget build(BuildContext context, WidgetRef ref) => HomeTopSliver(district: ref.watch(campaignFilterProvider.select((f) => f.district)));
 }
 
 class _Featured extends ConsumerWidget {
@@ -280,8 +267,8 @@ class _FlashDealsSliver extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final show = ref.watch(campaignFilterProvider.select((f) => f.q.isEmpty)) &&
-        ref.watch(metaProvider.select((m) => m.flag(Flags.flashDeals)));
+    final show =
+        ref.watch(campaignFilterProvider.select((f) => f.q.isEmpty)) && ref.watch(metaProvider.select((m) => m.flag(Flags.flashDeals)));
     if (!show) return const SliverToBoxAdapter(child: SizedBox.shrink());
     final items = ref.watch(flashDealsProvider).value ?? const [];
     if (items.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
@@ -293,7 +280,7 @@ class _FlashDealsSliver extends ConsumerWidget {
           SectionHeader(
             title: 'Anlık fırsatlar',
             subtitle: 'Saatle sınırlı · stoklar gerçek',
-            icon: Icons.bolt_rounded,
+            icon: LucideIcons.zap,
             gradient: AppColors.flashGradient,
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 12),
           ),
@@ -304,11 +291,12 @@ class _FlashDealsSliver extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (_, i) => ImpressionMarker(
-                shopId: items[i].shop.id,
-                scope: scope,
-                child: FlashDealCard(key: ValueKey(items[i].id), campaign: items[i]),
-              ),
+              itemBuilder:
+                  (_, i) => ImpressionMarker(
+                    shopId: items[i].shop.id,
+                    scope: scope,
+                    child: FlashDealCard(key: ValueKey(items[i].id), campaign: items[i]),
+                  ),
             ),
           ),
         ],
@@ -322,7 +310,8 @@ class _EndingSoonSliver extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final show = ref.watch(campaignFilterProvider.select((f) => f.q.isEmpty && f.sort != CampaignSort.endingSoon)) &&
+    final show =
+        ref.watch(campaignFilterProvider.select((f) => f.q.isEmpty && f.sort != CampaignSort.endingSoon)) &&
         ref.watch(metaProvider.select((m) => m.flag(Flags.endingSoonStrip)));
     return SliverToBoxAdapter(child: show ? const _EndingSoonStrip() : const SizedBox.shrink());
   }
@@ -358,12 +347,12 @@ class _FeedListHeader extends ConsumerWidget {
                 ),
                 IconButton(
                   tooltip: 'Sıralama nasıl çalışır?',
-                  icon: Icon(Icons.info_outline_rounded, color: AppColors.inkSoft, size: 21),
+                  icon: Icon(LucideIcons.info, color: AppColors.inkSoft, size: 21),
                   onPressed: () => showFairRankingInfo(context),
                 ),
                 IconButton(
                   tooltip: mode == FeedViewMode.card ? 'Liste görünümü' : 'Kart görünümü',
-                  icon: Icon(mode == FeedViewMode.card ? Icons.view_list_rounded : Icons.view_agenda_rounded, color: AppColors.inkSoft),
+                  icon: Icon(mode == FeedViewMode.card ? LucideIcons.list : LucideIcons.galleryVerticalEnd, color: AppColors.inkSoft),
                   onPressed: () {
                     Haptics.selection();
                     ref.read(feedViewModeProvider.notifier).toggle();
@@ -384,21 +373,26 @@ class _FeedListHeader extends ConsumerWidget {
                     child: ChoiceChip(
                       selected: s == sort,
                       showCheckmark: false,
-                      avatar: s == CampaignSort.nearest && locLoading
-                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Icon(
-                              switch (s) {
-                                CampaignSort.smart => Icons.auto_awesome_rounded,
-                                CampaignSort.nearest => Icons.near_me_rounded,
-                                CampaignSort.newest => Icons.fiber_new_rounded,
-                                CampaignSort.endingSoon => Icons.hourglass_bottom_rounded,
-                                CampaignSort.discount => Icons.percent_rounded,
-                              },
-                              size: 16,
-                              color: s == sort ? AppColors.surface : AppColors.inkSoft,
-                            ),
+                      avatar:
+                          s == CampaignSort.nearest && locLoading
+                              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                              : Icon(
+                                switch (s) {
+                                  CampaignSort.smart => LucideIcons.sparkles,
+                                  CampaignSort.nearest => LucideIcons.navigation,
+                                  CampaignSort.newest => LucideIcons.sparkles,
+                                  CampaignSort.endingSoon => LucideIcons.hourglass,
+                                  CampaignSort.discount => LucideIcons.percent,
+                                },
+                                size: 16,
+                                color: s == sort ? AppColors.surface : AppColors.inkSoft,
+                              ),
                       label: Text(s.label),
-                      labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: s == sort ? AppColors.surface : AppColors.ink),
+                      labelStyle: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: s == sort ? AppColors.surface : AppColors.ink,
+                      ),
                       onSelected: (_) => _selectSort(context, ref, s),
                     ),
                   ),
@@ -415,51 +409,64 @@ class _FeedListHeader extends ConsumerWidget {
 /// Şeffaflık: müşteri ve esnafa sıralamanın nasıl yapıldığını anlatır
 Future<void> showFairRankingInfo(BuildContext context) {
   Widget row(IconData icon, String title, String body) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: AppColors.brandSoft, borderRadius: BorderRadius.circular(AppRadius.sm)),
-              child: Icon(icon, size: 20, color: AppColors.brand),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(body, style: TextStyle(color: AppColors.inkSoft, fontSize: 13.5, height: 1.4)),
-                ],
-              ),
-            ),
-          ],
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(color: AppColors.brandSoft, borderRadius: BorderRadius.circular(AppRadius.sm)),
+          child: Icon(icon, size: 20, color: AppColors.brand),
         ),
-      );
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(body, style: TextStyle(color: AppColors.inkSoft, fontSize: 13.5, height: 1.4)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (ctx) => SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(ctx).bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Sıralama nasıl çalışır?', style: Theme.of(ctx).textTheme.titleLarge),
-          const SizedBox(height: 6),
-          Text('Kimseye torpil yok: sıra kurallı ve otomatik.', style: TextStyle(color: AppColors.inkSoft)),
-          const SizedBox(height: 20),
-          row(Icons.balance_rounded, 'Adil gösterim', 'Son 7 günde az gösterilen işletmeler öne alınır. Her müşteri dükkanları farklı sırayla görür.'),
-          row(Icons.near_me_rounded, 'Yakınlık ve ilçe', 'Seçtiğin ilçe ve (izin verdiysen) konumuna yakın esnaf daha üstte çıkar.'),
-          row(Icons.fiber_new_rounded, 'Güncellik', 'Yeni eklenen kampanyalar ve yeni katılan işletmeler kısa süre destek alır.'),
-          row(Icons.view_carousel_rounded, 'Herkese yer var', 'Önce her işletmenin en iyi kampanyası gösterilir; tek bir işletme listeyi kaplayamaz.'),
-          row(Icons.campaign_rounded, 'Sponsorlu alan ayrı', '"Sponsorlu" etiketli kampanyalar ücretli vitrin alanındadır ve her zaman etiketlenir.'),
-        ],
-      ),
-    ),
+    builder:
+        (ctx) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(ctx).bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Sıralama nasıl çalışır?', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Text('Kimseye torpil yok: sıra kurallı ve otomatik.', style: TextStyle(color: AppColors.inkSoft)),
+              const SizedBox(height: 20),
+              row(
+                LucideIcons.scale,
+                'Adil gösterim',
+                'Son 7 günde az gösterilen işletmeler öne alınır. Her müşteri dükkanları farklı sırayla görür.',
+              ),
+              row(LucideIcons.navigation, 'Yakınlık ve ilçe', 'Seçtiğin ilçe ve (izin verdiysen) konumuna yakın esnaf daha üstte çıkar.'),
+              row(LucideIcons.sparkles, 'Güncellik', 'Yeni eklenen kampanyalar ve yeni katılan işletmeler kısa süre destek alır.'),
+              row(
+                LucideIcons.galleryHorizontal,
+                'Herkese yer var',
+                'Önce her işletmenin en iyi kampanyası gösterilir; tek bir işletme listeyi kaplayamaz.',
+              ),
+              row(
+                LucideIcons.megaphone,
+                'Sponsorlu alan ayrı',
+                '"Sponsorlu" etiketli kampanyalar ücretli vitrin alanındadır ve her zaman etiketlenir.',
+              ),
+            ],
+          ),
+        ),
   );
 }
 
@@ -497,10 +504,7 @@ class _FeedSlivers extends ConsumerWidget {
     }
     if (feed.error != null && feed.items.isEmpty) {
       return SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 40),
-          child: ErrorView(message: feed.error!, onRetry: onRetry),
-        ),
+        child: Padding(padding: const EdgeInsets.only(top: 40), child: ErrorView(message: feed.error!, onRetry: onRetry)),
       );
     }
     if (feed.items.isEmpty) {
@@ -510,11 +514,12 @@ class _FeedSlivers extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.only(top: 8),
           child: EmptyView(
-            icon: q.isNotEmpty ? Icons.search_off_rounded : Icons.local_offer_rounded,
+            icon: q.isNotEmpty ? LucideIcons.searchX : LucideIcons.tag,
             title: q.isNotEmpty ? '"$q" için sonuç yok' : 'Burada şimdilik kampanya yok',
-            subtitle: q.isNotEmpty
-                ? 'Daha kısa bir kelime dene ya da tüm Hatay\'da ara.'
-                : 'Yeni bir fırsat çıktığında haber vermemizi ister misin?',
+            subtitle:
+                q.isNotEmpty
+                    ? 'Daha kısa bir kelime dene ya da tüm Hatay\'da ara.'
+                    : 'Yeni bir fırsat çıktığında haber vermemizi ister misin?',
             action: Wrap(
               alignment: WrapAlignment.center,
               spacing: 8,
@@ -529,7 +534,7 @@ class _FeedSlivers extends ConsumerWidget {
                 if (alerts && q.isEmpty)
                   FilledButton.icon(
                     onPressed: () => showAlertEditor(context),
-                    icon: const Icon(Icons.notifications_active_rounded, size: 18),
+                    icon: const Icon(LucideIcons.bellRing, size: 18),
                     label: const Text('Haber ver'),
                   ),
               ],
@@ -563,17 +568,18 @@ class _FeedSlivers extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Center(
-              child: feed.isLoadingMore
-                  ? const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.6))
-                  : feed.loadMoreFailed
+              child:
+                  feed.isLoadingMore
+                      ? const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.6))
+                      : feed.loadMoreFailed
                       ? TextButton.icon(
-                          onPressed: () => ref.read(campaignFeedProvider.notifier).retryLoadMore(),
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Daha fazla yüklenemedi · Tekrar dene'),
-                        )
+                        onPressed: () => ref.read(campaignFeedProvider.notifier).retryLoadMore(),
+                        icon: const Icon(LucideIcons.refreshCw),
+                        label: const Text('Daha fazla yüklenemedi · Tekrar dene'),
+                      )
                       : !feed.hasMore
-                          ? Text('Hepsi bu kadar 🎉', style: TextStyle(color: AppColors.inkSoft, fontWeight: FontWeight.w700))
-                          : const SizedBox(height: 24),
+                      ? Text('Hepsi bu kadar 🎉', style: TextStyle(color: AppColors.inkSoft, fontWeight: FontWeight.w700))
+                      : const SizedBox(height: 24),
             ),
           ),
         ),
@@ -596,7 +602,7 @@ class _EndingSoonStrip extends ConsumerWidget {
         SectionHeader(
           title: 'Kaçırma, bitmek üzere',
           subtitle: '3 gün içinde sona erecek kampanyalar',
-          icon: Icons.local_fire_department_rounded,
+          icon: LucideIcons.flame,
           iconColor: AppColors.urgent,
           padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
         ),
@@ -607,11 +613,12 @@ class _EndingSoonStrip extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => ImpressionMarker(
-              shopId: items[i].shop.id,
-              scope: scope,
-              child: EndingSoonCard(key: ValueKey(items[i].id), campaign: items[i]),
-            ),
+            itemBuilder:
+                (_, i) => ImpressionMarker(
+                  shopId: items[i].shop.id,
+                  scope: scope,
+                  child: EndingSoonCard(key: ValueKey(items[i].id), campaign: items[i]),
+                ),
           ),
         ),
       ],
@@ -633,38 +640,46 @@ class CampaignDetailScreen extends ConsumerWidget {
     final async = ref.watch(campaignDetailProvider(id));
 
     return async.when(
-      loading: () => Scaffold(
-        body: Shimmer(
-          child: ListView(
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            children: [
-              Hero(tag: campaignHeroTag(id), child: const SizedBox(height: 340, width: double.infinity, child: Skeleton(radius: 0))),
-              const Padding(
-                padding: EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [Skeleton(width: 90, height: 26, radius: 13), SizedBox(width: 8), Skeleton(width: 80, height: 26, radius: 13)]),
-                    SizedBox(height: 16),
-                    Skeleton(height: 24),
-                    SizedBox(height: 8),
-                    Skeleton(width: 200, height: 24),
-                    SizedBox(height: 20),
-                    Skeleton(height: 84, radius: AppRadius.lg),
-                    SizedBox(height: 12),
-                    Skeleton(height: 60, radius: AppRadius.md),
-                  ],
-                ),
+      loading:
+          () => Scaffold(
+            body: Shimmer(
+              child: ListView(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                children: [
+                  Hero(tag: campaignHeroTag(id), child: const SizedBox(height: 340, width: double.infinity, child: Skeleton(radius: 0))),
+                  const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Skeleton(width: 90, height: 26, radius: 13),
+                            SizedBox(width: 8),
+                            Skeleton(width: 80, height: 26, radius: 13),
+                          ],
+                        ),
+                        SizedBox(height: 16),
+                        Skeleton(height: 24),
+                        SizedBox(height: 8),
+                        Skeleton(width: 200, height: 24),
+                        SizedBox(height: 20),
+                        Skeleton(height: 84, radius: AppRadius.lg),
+                        SizedBox(height: 12),
+                        Skeleton(height: 60, radius: AppRadius.md),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-      error: (e, _) => Scaffold(
-        appBar: AppBar(),
-        body: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(campaignDetailProvider(id))),
-      ),
+      error:
+          (e, _) => Scaffold(
+            appBar: AppBar(),
+            body: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(campaignDetailProvider(id))),
+          ),
       data: (d) => _CampaignDetailBody(detail: d),
     );
   }
@@ -696,7 +711,7 @@ class _CampaignDetailBody extends ConsumerWidget {
             leadingWidth: 64,
             leading: Padding(
               padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-              child: CircleIconButton(icon: Icons.arrow_back_rounded, tooltip: 'Geri', onPressed: () => context.pop()),
+              child: CircleIconButton(icon: LucideIcons.arrowLeft, tooltip: 'Geri', onPressed: () => context.pop()),
             ),
             actions: [
               Padding(padding: const EdgeInsets.only(top: 4, bottom: 4), child: SaveButton(campaignId: c.id, size: 22)),
@@ -704,7 +719,7 @@ class _CampaignDetailBody extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 8, right: 12, top: 4, bottom: 4),
                   child: CircleIconButton(
-                    icon: Icons.flag_outlined,
+                    icon: LucideIcons.flag,
                     tooltip: 'Şikayet et',
                     onPressed: () => showReportSheet(context, campaignId: c.id, subject: '"${c.title}" · ${c.shop.name}'),
                   ),
@@ -756,7 +771,7 @@ class _CampaignDetailBody extends ConsumerWidget {
                     runSpacing: 6,
                     children: [
                       AppPill(icon: categoryIcon(c.shop.category), label: categoryLabel),
-                      AppPill(icon: Icons.location_on_rounded, label: districtLabel),
+                      AppPill(icon: LucideIcons.mapPin, label: districtLabel),
                       if (c.featured != null) FeaturedPill(label: c.featured!.label, sponsored: c.featured!.isSponsored),
                     ],
                   ),
@@ -785,8 +800,10 @@ class _CampaignDetailBody extends ConsumerWidget {
                               child: Column(
                                 children: [
                                   Text('Kazancın', style: TextStyle(fontSize: 11, color: AppColors.pistachio, fontWeight: FontWeight.w700)),
-                                  Text(formatPrice(saving),
-                                      style: TextStyle(fontSize: 17, color: AppColors.pistachio, fontWeight: FontWeight.w900)),
+                                  Text(
+                                    formatPrice(saving),
+                                    style: TextStyle(fontSize: 17, color: AppColors.pistachio, fontWeight: FontWeight.w900),
+                                  ),
                                 ],
                               ),
                             ),
@@ -807,16 +824,17 @@ class _CampaignDetailBody extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          Icon(urgent ? Icons.local_fire_department_rounded : Icons.event_available_rounded,
-                              color: urgent ? AppColors.urgent : AppColors.ink),
+                          Icon(urgent ? LucideIcons.flame : LucideIcons.calendarCheck, color: urgent ? AppColors.urgent : AppColors.ink),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(endsInLabel(c.endsAt), style: const TextStyle(fontWeight: FontWeight.w900)),
-                                Text('${formatDate(c.endsAt)} tarihine kadar geçerli',
-                                    style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft)),
+                                Text(
+                                  '${formatDate(c.endsAt)} tarihine kadar geçerli',
+                                  style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
+                                ),
                               ],
                             ),
                           ),
@@ -842,27 +860,25 @@ class _CampaignDetailBody extends ConsumerWidget {
       ),
       // Sabit alt bar: Ara / WhatsApp
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.line)),
-        ),
+        decoration: BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.line))),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: c.isSoldOut
-                ? Container(
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppRadius.md)),
-                    child: Text('Bu fırsat tükendi', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.inkSoft)),
-                  )
-                : ContactButtons(
-                    shopId: detail.shop.id,
-                    campaignId: c.id,
-                    phone: detail.shop.phone,
-                    whatsapp: detail.shop.whatsapp,
-                    whatsappText: 'Merhaba, Hatay Mobil Esnafım uygulamasında "${c.title}" kampanyanızı gördüm.',
-                  ),
+            child:
+                c.isSoldOut
+                    ? Container(
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppRadius.md)),
+                      child: Text('Bu fırsat tükendi', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.inkSoft)),
+                    )
+                    : ContactButtons(
+                      shopId: detail.shop.id,
+                      campaignId: c.id,
+                      phone: detail.shop.phone,
+                      whatsapp: detail.shop.whatsapp,
+                      whatsappText: 'Merhaba, Hatay Mobil Esnafım uygulamasında "${c.title}" kampanyanızı gördüm.',
+                    ),
           ),
         ),
       ),
@@ -893,14 +909,17 @@ class _FlashPanel extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(gradient: AppColors.flashGradient, borderRadius: BorderRadius.circular(AppRadius.sm)),
-                  child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 20),
+                  child: const Icon(LucideIcons.zap, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Anlık fırsat bitimine', style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      Text(
+                        'Anlık fırsat bitimine',
+                        style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
                       LiveCountdown(
                         endsAt: c.endsAt,
                         style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.flash, letterSpacing: -0.5),

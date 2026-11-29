@@ -52,12 +52,7 @@ class ApiException implements Exception {
     if (c.startsWith('PT')) {
       final status = int.tryParse(c.substring(2));
       final field = (e.hint ?? '').isEmpty ? null : e.hint!;
-      return ApiException(
-        e.message,
-        code: details,
-        statusCode: status,
-        fieldErrors: field == null ? const {} : {field: e.message},
-      );
+      return ApiException(e.message, code: details, statusCode: status, fieldErrors: field == null ? const {} : {field: e.message});
     }
     // JWT süresi doldu / geçersiz oturum
     if (c == 'PGRST301' || c == 'PGRST302' || c == 'PGRST303') {
@@ -103,14 +98,17 @@ class ApiException implements Exception {
       'over_request_rate_limit' || 'over_email_send_rate_limit' => 'Çok fazla deneme yapıldı, biraz sonra tekrar dene',
       'same_password' => 'Yeni şifre mevcut şifreden farklı olmalı',
       'weak_password' => 'Şifre çok zayıf, daha güçlü bir şifre seç',
-      'session_not_found' || 'refresh_token_not_found' || 'refresh_token_already_used' =>
-        'Oturumun sona erdi, tekrar giriş yap',
+      'session_not_found' || 'refresh_token_not_found' || 'refresh_token_already_used' => 'Oturumun sona erdi, tekrar giriş yap',
       _ => null,
     };
     if (message != null) {
       const expired = {'session_not_found', 'refresh_token_not_found', 'refresh_token_already_used'};
       if (expired.contains(code)) return ApiException(message, code: 'INVALID_TOKEN', statusCode: 401);
-      return ApiException(message, code: code == 'user_banned' ? 'ACCOUNT_DISABLED' : code, statusCode: code == 'user_banned' ? 403 : status);
+      return ApiException(
+        message,
+        code: code == 'user_banned' ? 'ACCOUNT_DISABLED' : code,
+        statusCode: code == 'user_banned' ? 403 : status,
+      );
     }
     if (status == null || e is AuthRetryableFetchException) return ApiException(_network);
     return ApiException(e.message.isEmpty ? _unexpected : e.message, code: code, statusCode: status);

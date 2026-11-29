@@ -38,7 +38,15 @@ class DailyCount {
 }
 
 class TopCampaignStat {
-  const TopCampaignStat({required this.id, required this.title, this.imageUrl, this.views = 0, this.calls = 0, this.whatsapps = 0, this.isExpired = false});
+  const TopCampaignStat({
+    required this.id,
+    required this.title,
+    this.imageUrl,
+    this.views = 0,
+    this.calls = 0,
+    this.whatsapps = 0,
+    this.isExpired = false,
+  });
 
   final String id;
   final String title;
@@ -115,7 +123,14 @@ class MerchantStats {
 
 /// Görünürlük Merkezi: son 7 gün vs önceki 7 gün (gösterim = ana sayfa / liste kartı ekrana geldi)
 class VisibilityPeriod {
-  const VisibilityPeriod({this.impressions = 0, this.campaignViews = 0, this.shopViews = 0, this.calls = 0, this.whatsapps = 0, this.directions = 0});
+  const VisibilityPeriod({
+    this.impressions = 0,
+    this.campaignViews = 0,
+    this.shopViews = 0,
+    this.calls = 0,
+    this.whatsapps = 0,
+    this.directions = 0,
+  });
 
   final int impressions;
   final int campaignViews;
@@ -163,7 +178,14 @@ class CategoryBenchmark {
 }
 
 class MonthSummary {
-  const MonthSummary({this.impressions = 0, this.views = 0, this.calls = 0, this.whatsapps = 0, this.directions = 0, this.newFollowers = 0});
+  const MonthSummary({
+    this.impressions = 0,
+    this.views = 0,
+    this.calls = 0,
+    this.whatsapps = 0,
+    this.directions = 0,
+    this.newFollowers = 0,
+  });
 
   final int impressions;
   final int views;
@@ -187,7 +209,13 @@ class MonthSummary {
 
 /// Aylık performans raporu (bu ay veya seçilen ay + bir önceki ay)
 class MonthlyReport {
-  const MonthlyReport({required this.month, required this.current, required this.previous, this.isCurrent = true, this.campaignsCreated = 0});
+  const MonthlyReport({
+    required this.month,
+    required this.current,
+    required this.previous,
+    this.isCurrent = true,
+    this.campaignsCreated = 0,
+  });
 
   final DateTime month;
   final MonthSummary current;
@@ -265,7 +293,12 @@ class VisibilityReport {
       daily: [
         for (final d in asList(m['daily']))
           if (DateTime.tryParse('${d['day']}') case final day?)
-            VisibilityDay(day: day, impressions: parseInt(d['impressions']), views: parseInt(d['views']), contacts: parseInt(d['contacts'])),
+            VisibilityDay(
+              day: day,
+              impressions: parseInt(d['impressions']),
+              views: parseInt(d['views']),
+              contacts: parseInt(d['contacts']),
+            ),
       ],
       districtKey: str(district['key']),
       districtShopCount: parseInt(district['shopCount']),
@@ -323,8 +356,8 @@ class MerchantRepository {
   Future<VisibilityReport> visibility() async => VisibilityReport.fromJson(await _api.rpc('merchant_visibility'));
 
   Future<MonthlyReport> monthlyReport(DateTime month) async => MonthlyReport.fromJson(
-        await _api.rpc('merchant_monthly_report', {'p_month': '${month.year}-${month.month.toString().padLeft(2, '0')}-01'}),
-      );
+    await _api.rpc('merchant_monthly_report', {'p_month': '${month.year}-${month.month.toString().padLeft(2, '0')}-01'}),
+  );
 
   /// Canlı durum notu ("Bugün açığız"); boş → kaldır. Gün sonunda kendiliğinden kalkar.
   Future<ManagedShop> setLiveNote(String? note) async =>
@@ -358,8 +391,7 @@ class MerchantRepository {
     unawaited(_api.removeImages([str(m['orphanedImage'])]));
   }
 
-  Future<ImageRef> uploadCampaignImage(XFile file) async =>
-      _api.uploadImage(shopId: await _requireShopId(), kind: 'campaign', file: file);
+  Future<ImageRef> uploadCampaignImage(XFile file) async => _api.uploadImage(shopId: await _requireShopId(), kind: 'campaign', file: file);
 
   Future<String> _requireShopId() async {
     final cached = _shopId();
@@ -374,8 +406,9 @@ final merchantRepositoryProvider = Provider<MerchantRepository>(
 
 final merchantShopProvider = FutureProvider.autoDispose<ManagedShop>((ref) => ref.watch(merchantRepositoryProvider).shop());
 
-final merchantSubscriptionProvider =
-    FutureProvider.autoDispose<SubscriptionDetail>((ref) => ref.watch(merchantRepositoryProvider).subscription());
+final merchantSubscriptionProvider = FutureProvider.autoDispose<SubscriptionDetail>(
+  (ref) => ref.watch(merchantRepositoryProvider).subscription(),
+);
 
 final merchantPaymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) => ref.watch(merchantRepositoryProvider).payments());
 
@@ -386,8 +419,9 @@ final merchantMonthlyReportProvider = FutureProvider.autoDispose.family<MonthlyR
   (ref, month) => ref.watch(merchantRepositoryProvider).monthlyReport(month),
 );
 
-final merchantVisibilityProvider =
-    FutureProvider.autoDispose<VisibilityReport>((ref) => ref.watch(merchantRepositoryProvider).visibility());
+final merchantVisibilityProvider = FutureProvider.autoDispose<VisibilityReport>(
+  (ref) => ref.watch(merchantRepositoryProvider).visibility(),
+);
 
 final myCampaignsProvider = FutureProvider.autoDispose.family<List<Campaign>, String>((ref, status) {
   // Sekmeler arasında geçişte liste her seferinde yeniden çekilmesin (2 dk önbellek)

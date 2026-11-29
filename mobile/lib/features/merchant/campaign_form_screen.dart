@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -22,7 +23,9 @@ class CampaignFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (campaignId == null || initial != null) return _CampaignForm(initial: initial);
 
-    return ref.watch(myCampaignProvider(campaignId!)).when(
+    return ref
+        .watch(myCampaignProvider(campaignId!))
+        .when(
           loading: () => Scaffold(appBar: AppBar(), body: const ListSkeleton(header: true, count: 5, height: 56)),
           error: (e, _) => Scaffold(appBar: AppBar(), body: ErrorView(message: ApiException.from(e).message)),
           data: (c) => _CampaignForm(initial: c),
@@ -109,7 +112,8 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
 
   Future<void> _pickStart() async {
     final now = DateTime.now();
-    final first = _startsAt.isBefore(now) ? DateTime(_startsAt.year, _startsAt.month, _startsAt.day) : DateTime(now.year, now.month, now.day);
+    final first =
+        _startsAt.isBefore(now) ? DateTime(_startsAt.year, _startsAt.month, _startsAt.day) : DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
       initialDate: _startsAt,
@@ -236,7 +240,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.fact_check_outlined, color: AppColors.info),
+                    Icon(LucideIcons.clipboardCheck, color: AppColors.info),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -277,7 +281,13 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
               ),
               const SizedBox(height: 16),
             ] else if (_isFlash) ...[
-              Row(children: [_FlashTag(), const SizedBox(width: 8), Text('Anlık fırsat · türü değiştirilemez', style: TextStyle(color: AppColors.inkSoft))]),
+              Row(
+                children: [
+                  _FlashTag(),
+                  const SizedBox(width: 8),
+                  Text('Anlık fırsat · türü değiştirilemez', style: TextStyle(color: AppColors.inkSoft)),
+                ],
+              ),
               const SizedBox(height: 16),
             ],
             // Görsel
@@ -298,7 +308,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
                         Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.add_photo_alternate_outlined, size: 44),
+                            Icon(LucideIcons.imagePlus, size: 44),
                             SizedBox(height: 6),
                             Text('Kampanya görseli ekle'),
                             Text('(isteğe bağlı, önerilir)', style: TextStyle(fontSize: 12, color: AppColors.muted)),
@@ -312,9 +322,9 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
                           right: 8,
                           child: Row(
                             children: [
-                              IconButton.filledTonal(onPressed: _pickImage, icon: const Icon(Icons.edit)),
+                              IconButton.filledTonal(onPressed: _pickImage, icon: const Icon(LucideIcons.pencil)),
                               const SizedBox(width: 6),
-                              IconButton.filledTonal(onPressed: () => setState(() => _image = null), icon: const Icon(Icons.delete_outline)),
+                              IconButton.filledTonal(onPressed: () => setState(() => _image = null), icon: const Icon(LucideIcons.trash2)),
                             ],
                           ),
                         ),
@@ -335,7 +345,10 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
               controller: _description,
               maxLines: 4,
               maxLength: 1000,
-              decoration: const InputDecoration(labelText: 'Açıklama (isteğe bağlı)', hintText: 'Koşullar, geçerli ürünler, stok bilgisi...'),
+              decoration: const InputDecoration(
+                labelText: 'Açıklama (isteğe bağlı)',
+                hintText: 'Koşullar, geçerli ürünler, stok bilgisi...',
+              ),
             ),
             const SectionTitle('Fiyat (isteğe bağlı)'),
             Row(
@@ -364,7 +377,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded, size: 18, color: AppColors.info),
+                  Icon(LucideIcons.info, size: 18, color: AppColors.info),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -377,7 +390,11 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
               ),
             ),
             gap,
-            TextFormField(controller: _unit, maxLength: 20, decoration: const InputDecoration(labelText: 'Birim (isteğe bağlı)', hintText: 'kg, adet, porsiyon')),
+            TextFormField(
+              controller: _unit,
+              maxLength: 20,
+              decoration: const InputDecoration(labelText: 'Birim (isteğe bağlı)', hintText: 'kg, adet, porsiyon'),
+            ),
             if (_isFlash) ..._flashSection(theme) else ..._durationSection(theme, days, gap),
             const SectionTitle('Stok (isteğe bağlı)'),
             SwitchListTile(
@@ -395,7 +412,10 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
                 decoration: InputDecoration(
                   labelText: 'Toplam adet',
                   suffixText: 'adet',
-                  helperText: _isEdit && widget.initial?.stockLeft != null ? 'Şu an kalan: ${widget.initial!.stockLeft}' : 'Gerçek stok gir; sahte stok yasaktır.',
+                  helperText:
+                      _isEdit && widget.initial?.stockLeft != null
+                          ? 'Şu an kalan: ${widget.initial!.stockLeft}'
+                          : 'Gerçek stok gir; sahte stok yasaktır.',
                 ),
               ),
             ],
@@ -408,7 +428,12 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
               subtitle: const Text('Kapalıysa kampanya taslak olarak kaydedilir, müşteriler görmez.'),
             ),
             const SizedBox(height: 16),
-            BusyButton(busy: _saving, onPressed: _uploading ? null : _save, label: _isEdit ? 'Değişiklikleri kaydet' : (_isFlash ? 'Anlık fırsatı yayınla' : 'Kampanyayı yayınla'), icon: _isFlash ? Icons.bolt_rounded : Icons.check),
+            BusyButton(
+              busy: _saving,
+              onPressed: _uploading ? null : _save,
+              label: _isEdit ? 'Değişiklikleri kaydet' : (_isFlash ? 'Anlık fırsatı yayınla' : 'Kampanyayı yayınla'),
+              icon: _isFlash ? LucideIcons.zap : LucideIcons.check,
+            ),
           ],
         ),
       ),
@@ -422,10 +447,14 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
         const SectionTitle('Süre'),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md), border: Border.all(color: AppColors.line)),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.line),
+          ),
           child: Row(
             children: [
-              Icon(Icons.timer_outlined, color: AppColors.flash),
+              Icon(LucideIcons.timer, color: AppColors.flash),
               const SizedBox(width: 10),
               Expanded(child: Text('${formatDateTime(_endsAt)} saatinde sona erer')),
             ],
@@ -441,11 +470,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
         runSpacing: 8,
         children: [
           for (final h in [1, 2, 3, 4, 6, 8, 12, 24].where((h) => h <= max))
-            ChoiceChip(
-              label: Text('$h saat'),
-              selected: _flashHours == h,
-              onSelected: (_) => setState(() => _flashHours = h),
-            ),
+            ChoiceChip(label: Text('$h saat'), selected: _flashHours == h, onSelected: (_) => setState(() => _flashHours = h)),
         ],
       ),
       const SizedBox(height: 10),
@@ -455,7 +480,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.bolt_rounded, size: 18, color: AppColors.flash),
+            Icon(LucideIcons.zap, size: 18, color: AppColors.flash),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -472,38 +497,38 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
 
   List<Widget> _durationSection(ThemeData theme, int days, Widget gap) {
     return [
-            const SectionTitle('Süre'),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.play_circle_outline),
-                    title: const Text('Başlangıç'),
-                    trailing: Text(formatDate(_startsAt), style: const TextStyle(fontWeight: FontWeight.w600)),
-                    onTap: _pickStart,
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.stop_circle_outlined),
-                    title: const Text('Bitiş'),
-                    subtitle: Text('$days gün sürecek'),
-                    trailing: Text(formatDate(_endsAt), style: const TextStyle(fontWeight: FontWeight.w600)),
-                    onTap: _pickEnd,
-                  ),
-                ],
-              ),
+      const SectionTitle('Süre'),
+      Card(
+        child: Column(
+          children: [
+            ListTile(
+              leading: const Icon(LucideIcons.circlePlay),
+              title: const Text('Başlangıç'),
+              trailing: Text(formatDate(_startsAt), style: const TextStyle(fontWeight: FontWeight.w600)),
+              onTap: _pickStart,
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                ActionChip(label: const Text('1 hafta'), onPressed: () => _quickDuration(7)),
-                ActionChip(label: const Text('2 hafta'), onPressed: () => _quickDuration(14)),
-                ActionChip(label: const Text('1 ay'), onPressed: () => _quickDuration(30)),
-              ],
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(LucideIcons.circleStop),
+              title: const Text('Bitiş'),
+              subtitle: Text('$days gün sürecek'),
+              trailing: Text(formatDate(_endsAt), style: const TextStyle(fontWeight: FontWeight.w600)),
+              onTap: _pickEnd,
             ),
-            const SizedBox(height: 4),
-            Text('Bir kampanya en fazla $_maxDurationDays gün sürebilir.', style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+          ],
+        ),
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          ActionChip(label: const Text('1 hafta'), onPressed: () => _quickDuration(7)),
+          ActionChip(label: const Text('2 hafta'), onPressed: () => _quickDuration(14)),
+          ActionChip(label: const Text('1 ay'), onPressed: () => _quickDuration(30)),
+        ],
+      ),
+      const SizedBox(height: 4),
+      Text('Bir kampanya en fazla $_maxDurationDays gün sürebilir.', style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
     ];
   }
 }
@@ -528,10 +553,7 @@ class _TypeSelector extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(
-                color: selected ? (flash ? AppColors.flash : AppColors.brand) : AppColors.line,
-                width: selected ? 2 : 1,
-              ),
+              border: Border.all(color: selected ? (flash ? AppColors.flash : AppColors.brand) : AppColors.line, width: selected ? 2 : 1),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -557,9 +579,9 @@ class _TypeSelector extends StatelessWidget {
 
     return Row(
       children: [
-        option(false, Icons.local_offer_rounded, 'Kampanya', 'Günlerce süren indirim'),
+        option(false, LucideIcons.tag, 'Kampanya', 'Günlerce süren indirim'),
         const SizedBox(width: 10),
-        option(true, Icons.bolt_rounded, 'Anlık fırsat', 'Birkaç saatlik, stoklu fırsat'),
+        option(true, LucideIcons.zap, 'Anlık fırsat', 'Birkaç saatlik, stoklu fırsat'),
       ],
     );
   }
@@ -568,15 +590,15 @@ class _TypeSelector extends StatelessWidget {
 class _FlashTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(gradient: AppColors.flashGradient, borderRadius: BorderRadius.circular(AppRadius.pill)),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.bolt_rounded, size: 13, color: Colors.white),
-            SizedBox(width: 2),
-            Text('ANLIK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11)),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(gradient: AppColors.flashGradient, borderRadius: BorderRadius.circular(AppRadius.pill)),
+    child: const Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(LucideIcons.zap, size: 13, color: Colors.white),
+        SizedBox(width: 2),
+        Text('ANLIK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11)),
+      ],
+    ),
+  );
 }

@@ -33,9 +33,10 @@ Future<void> sendEmail(BuildContext context, String email) async {
 Future<void> openDirections(BuildContext context, double lat, double lng, {String? label}) async {
   final dest = '$lat,$lng';
   final apple = Theme.of(context).platform == TargetPlatform.iOS;
-  final uri = apple
-      ? Uri.parse('https://maps.apple.com/?daddr=$dest${label == null ? '' : '&q=${Uri.encodeComponent(label)}'}')
-      : Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$dest');
+  final uri =
+      apple
+          ? Uri.parse('https://maps.apple.com/?daddr=$dest${label == null ? '' : '&q=${Uri.encodeComponent(label)}'}')
+          : Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$dest');
   final ok = await _launch(uri);
   if (!ok && context.mounted) showSnack(context, 'Harita uygulaması açılamadı', error: true);
 }

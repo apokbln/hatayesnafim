@@ -1,34 +1,63 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vector_map_tiles/vector_map_tiles.dart' as vmt;
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../../app/theme/app_theme.dart';
 import '../../core/config/env.dart';
 
-/// Ücretsiz döşeme katmanı (varsayılan OpenStreetMap). Koyu temada tüm katmana TEK renk filtresi
-/// uygulanır (her döşemeye ayrı ayrı değil) → ek maliyet yok.
-class AppTileLayer extends StatelessWidget {
+/// Harita stili (OpenFreeMap Positron / Dark): uygulama ömrü boyunca bir kez indirilir ve önbellekte kalır
+final mapStyleProvider = FutureProvider.family<vmt.Style, bool>((ref, dark) async {
+  ref.keepAlive();
+  return vmt.StyleReader(uri: dark ? Env.mapStyleDark : Env.mapStyleLight).read();
+});
+
+/// Sade, Uber tarzı harita katmanı. Vektör döşemeler cihazda raster olarak çizilir (en akıcı mod)
+/// ve dosya önbelleğinde tutulur. Stil yüklenemezse gri tonlu raster yedeğe düşer.
+class AppTileLayer extends ConsumerWidget {
   const AppTileLayer({super.key});
 
-  static const _darkMatrix = ColorFilter.matrix(<double>[
-    -0.574, -1.43, -0.144, 0, 255, //
-    -0.426, -0.43, -0.144, 0, 255, //
-    -0.426, -1.43, 0.856, 0, 255, //
+  // Yedek raster: renkleri sönümlenmiş (arazi/doğa renkleri bastırılır) → sade görünüm
+  static const _greyLight = ColorFilter.matrix(<double>[
+    0.28, 0.55, 0.08, 0, 22, //
+    0.28, 0.55, 0.08, 0, 22, //
+    0.28, 0.55, 0.08, 0, 26, //
+    0, 0, 0, 1, 0,
+  ]);
+  static const _greyDark = ColorFilter.matrix(<double>[
+    -0.25, -0.5, -0.07, 0, 235, //
+    -0.25, -0.5, -0.07, 0, 238, //
+    -0.25, -0.5, -0.07, 0, 245, //
     0, 0, 0, 1, 0,
   ]);
 
   @override
-  Widget build(BuildContext context) {
-    final layer = TileLayer(
-      urlTemplate: Env.mapTileUrl,
-      userAgentPackageName: Env.mapUserAgent,
-      maxNativeZoom: 19,
-      // Yalnızca Türkiye civarı: gereksiz döşeme isteği yok
-      tileBounds: LatLngBounds(const LatLng(34.0, 33.5), const LatLng(39.0, 38.5)),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dark = AppColors.isDark;
+    final style = ref.watch(mapStyleProvider(dark));
+    return style.when(
+      data: (s) => vmt.VectorTileLayer(
+        key: ValueKey(dark),
+        theme: s.theme,
+        sprites: s.sprites,
+        tileProviders: s.providers,
+        layerMode: vmt.VectorTileLayerMode.raster,
+        maximumZoom: 19,
+        fileCacheTtl: const Duration(days: 14),
+      ),
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => ColorFiltered(
+        colorFilter: dark ? _greyDark : _greyLight,
+        child: TileLayer(
+          urlTemplate: Env.mapTileUrl,
+          userAgentPackageName: Env.mapUserAgent,
+          maxNativeZoom: 19,
+          tileBounds: LatLngBounds(const LatLng(34.0, 33.5), const LatLng(39.0, 38.5)),
+        ),
+      ),
     );
-    if (!AppColors.isDark) return layer;
-    // Ters çevrilmiş renkler + hafif karartma: koyu temada göz yormaz
-    return ColorFiltered(colorFilter: _darkMatrix, child: layer);
   }
 }
 
@@ -58,7 +87,7 @@ class MapAttribution extends StatelessWidget {
 
 /// İşletme konumu pini
 class ShopPin extends StatelessWidget {
-  const ShopPin({super.key, this.color, this.icon = Icons.storefront_rounded, this.size = 40});
+  const ShopPin({super.key, this.color, this.icon = LucideIcons.store, this.size = 40});
 
   final Color? color;
   final IconData icon;
@@ -94,11 +123,12 @@ class _PinTail extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width / 2, size.height)
-      ..close();
+    final path =
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(size.width, 0)
+          ..lineTo(size.width / 2, size.height)
+          ..close();
     canvas.drawPath(path, Paint()..color = color);
   }
 
@@ -135,9 +165,9 @@ class MiniMap extends StatelessWidget {
                 ),
                 children: [
                   const AppTileLayer(),
-                  MarkerLayer(markers: [
-                    Marker(point: point, width: 40, height: 48, alignment: Alignment.topCenter, child: const ShopPin()),
-                  ]),
+                  MarkerLayer(
+                    markers: [Marker(point: point, width: 40, height: 48, alignment: Alignment.topCenter, child: const ShopPin())],
+                  ),
                 ],
               ),
             ),

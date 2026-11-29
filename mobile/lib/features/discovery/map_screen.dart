@@ -1,10 +1,11 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 
 import '../../app/theme/app_theme.dart';
 import '../../core/config/env.dart';
@@ -59,15 +60,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   List<MapPin> _filter(List<MapPin> pins, UserLocation loc) {
     final now = DateTime.now();
-    final list = pins.where((p) {
-      if (_category != null && p.category != _category) return false;
-      if (_minDiscount > 0 && (p.maxDiscount ?? 0) < _minDiscount) return false;
-      if (_flashOnly && !p.hasFlash) return false;
-      final end = p.soonestEnd;
-      if (_ending == _Ending.today && (end == null || end.difference(now).inHours >= 24)) return false;
-      if (_ending == _Ending.threeDays && (end == null || end.difference(now).inHours >= 72)) return false;
-      return true;
-    }).toList();
+    final list =
+        pins.where((p) {
+          if (_category != null && p.category != _category) return false;
+          if (_minDiscount > 0 && (p.maxDiscount ?? 0) < _minDiscount) return false;
+          if (_flashOnly && !p.hasFlash) return false;
+          final end = p.soonestEnd;
+          if (_ending == _Ending.today && (end == null || end.difference(now).inHours >= 24)) return false;
+          if (_ending == _Ending.threeDays && (end == null || end.difference(now).inHours >= 72)) return false;
+          return true;
+        }).toList();
     if (loc.inRegion) {
       double d(MapPin p) => distanceKm(loc.lat!, loc.lng!, p.lat, p.lng);
       list.sort((a, b) => d(a).compareTo(d(b)));
@@ -111,30 +113,31 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       showDragHandle: true,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (ctx) => SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(ctx).bottom),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Kategori', style: Theme.of(ctx).textTheme.titleLarge),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 10,
+      builder:
+          (ctx) => SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(ctx).bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ChoiceChip(label: const Text('Tümü'), selected: _category == null, onSelected: (_) => Navigator.pop(ctx, '')),
-                for (final c in categories)
-                  ChoiceChip(
-                    avatar: Icon(categoryIcon(c.key), size: 16),
-                    label: Text(c.label),
-                    selected: _category == c.key,
-                    onSelected: (_) => Navigator.pop(ctx, c.key),
-                  ),
+                Text('Kategori', style: Theme.of(ctx).textTheme.titleLarge),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 10,
+                  children: [
+                    ChoiceChip(label: const Text('Tümü'), selected: _category == null, onSelected: (_) => Navigator.pop(ctx, '')),
+                    for (final c in categories)
+                      ChoiceChip(
+                        avatar: Icon(categoryIcon(c.key), size: 16),
+                        label: Text(c.label),
+                        selected: _category == c.key,
+                        onSelected: (_) => Navigator.pop(ctx, c.key),
+                      ),
+                  ],
+                ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
     );
     if (picked == null || !mounted) return;
     setState(() => _category = picked.isEmpty ? null : picked);
@@ -145,7 +148,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Widget build(BuildContext context) {
     final enabled = ref.watch(metaProvider.select((m) => m.flag(Flags.mapDiscovery)));
     if (!enabled) {
-      return const Scaffold(body: EmptyView(icon: Icons.map_outlined, title: 'Harita şu an kullanılamıyor'));
+      return const Scaffold(body: EmptyView(icon: LucideIcons.map, title: 'Harita şu an kullanılamıyor'));
     }
     final async = ref.watch(mapPinsProvider);
     // Konum yalnızca ~1 km değişince listeyi yeniden sıralar
@@ -167,9 +170,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               minZoom: 8,
               maxZoom: 18.5,
               backgroundColor: AppColors.surfaceAlt,
-              cameraConstraint: CameraConstraint.containCenter(
-                bounds: LatLngBounds(const LatLng(35.3, 35.3), const LatLng(37.4, 37.2)),
-              ),
+              cameraConstraint: CameraConstraint.containCenter(bounds: LatLngBounds(const LatLng(35.3, 35.3), const LatLng(37.4, 37.2))),
               interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
               onMapReady: () => _mapReady = true,
               onTap: (_, _) => _selected.value = null,
@@ -177,30 +178,30 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             children: [
               const AppTileLayer(),
               if (loc.inRegion)
-                MarkerLayer(markers: [
-                  Marker(point: LatLng(loc.lat!, loc.lng!), width: 22, height: 22, child: const _MyLocationDot()),
-                ]),
+                MarkerLayer(markers: [Marker(point: LatLng(loc.lat!, loc.lng!), width: 22, height: 22, child: const _MyLocationDot())]),
               ValueListenableBuilder<String?>(
                 valueListenable: _selected,
-                builder: (_, selected, _) => MarkerLayer(
-                  markers: [
-                    for (final p in list)
-                      Marker(
-                        key: ValueKey(p.shopId),
-                        point: LatLng(p.lat, p.lng),
-                        width: p.shopId == selected ? 74 : 60,
-                        height: p.shopId == selected ? 58 : 46,
-                        alignment: Alignment.topCenter,
-                        child: GestureDetector(
-                          onTap: () {
-                            Haptics.selection();
-                            _select(list, p);
-                          },
-                          child: _DealPin(pin: p, selected: p.shopId == selected),
-                        ),
-                      ),
-                  ],
-                ),
+                builder:
+                    (_, selected, _) => MarkerLayer(
+                      markers: [
+                        for (final p in list)
+                          Marker(
+                            key: ValueKey(p.shopId),
+                            point: LatLng(p.lat, p.lng),
+                            // Etiket genişliği değişken: kutu geniş, pin altta ortalı (ucu tam konumda)
+                            width: 120,
+                            height: p.shopId == selected ? 50 : 44,
+                            alignment: Alignment.topCenter,
+                            child: GestureDetector(
+                              onTap: () {
+                                Haptics.selection();
+                                _select(list, p);
+                              },
+                              child: Align(alignment: Alignment.bottomCenter, child: _DealPin(pin: p, selected: p.shopId == selected)),
+                            ),
+                          ),
+                      ],
+                    ),
               ),
             ],
           ),
@@ -215,10 +216,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md), boxShadow: kLiftShadow),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      boxShadow: kLiftShadow,
+                    ),
                     child: Row(
                       children: [
-                        Icon(Icons.map_rounded, color: AppColors.brand),
+                        Icon(LucideIcons.map, color: AppColors.brand),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -245,24 +250,31 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     children: [
+                      _FilterChip(icon: LucideIcons.layoutGrid, label: categoryLabel, active: _category != null, onTap: _pickCategory),
                       _FilterChip(
-                        icon: Icons.category_rounded,
-                        label: categoryLabel,
-                        active: _category != null,
-                        onTap: _pickCategory,
-                      ),
-                      _FilterChip(
-                        icon: Icons.percent_rounded,
+                        icon: LucideIcons.percent,
                         label: _minDiscount == 0 ? 'İndirim' : '%$_minDiscount ve üzeri',
                         active: _minDiscount > 0,
                         onTap: () {
                           Haptics.selection();
-                          setState(() => _minDiscount = switch (_minDiscount) { 0 => 20, 20 => 30, 30 => 50, _ => 0 });
+                          setState(
+                            () =>
+                                _minDiscount = switch (_minDiscount) {
+                                  0 => 20,
+                                  20 => 30,
+                                  30 => 50,
+                                  _ => 0,
+                                },
+                          );
                         },
                       ),
                       _FilterChip(
-                        icon: Icons.hourglass_bottom_rounded,
-                        label: switch (_ending) { _Ending.any => 'Bitiş', _Ending.today => 'Bugün bitiyor', _Ending.threeDays => '3 gün içinde' },
+                        icon: LucideIcons.hourglass,
+                        label: switch (_ending) {
+                          _Ending.any => 'Bitiş',
+                          _Ending.today => 'Bugün bitiyor',
+                          _Ending.threeDays => '3 gün içinde',
+                        },
                         active: _ending != _Ending.any,
                         onTap: () {
                           Haptics.selection();
@@ -271,7 +283,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       ),
                       if (ref.watch(metaProvider.select((m) => m.flag(Flags.flashDeals))))
                         _FilterChip(
-                          icon: Icons.bolt_rounded,
+                          icon: LucideIcons.zap,
                           label: 'Anlık fırsat',
                           active: _flashOnly,
                           activeColor: AppColors.flash,
@@ -300,7 +312,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   foregroundColor: AppColors.brand,
                   elevation: 3,
                   onPressed: loading ? null : _locate,
-                  child: loading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location_rounded),
+                  child:
+                      loading
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(LucideIcons.locateFixed),
                 );
               },
             ),
@@ -316,7 +331,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 child: ListTile(
-                  leading: Icon(Icons.wifi_off_rounded, color: AppColors.danger),
+                  leading: Icon(LucideIcons.wifiOff, color: AppColors.danger),
                   title: Text(ApiException.from(async.error!).message),
                   trailing: TextButton(onPressed: () => ref.invalidate(mapPinsProvider), child: const Text('Tekrar')),
                 ),
@@ -329,10 +344,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               bottom: 24,
               child: Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: kLiftShadow),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  boxShadow: kLiftShadow,
+                ),
                 child: Row(
                   children: [
-                    Icon(Icons.search_off_rounded, color: AppColors.inkSoft),
+                    Icon(LucideIcons.searchX, color: AppColors.inkSoft),
                     const SizedBox(width: 10),
                     const Expanded(child: Text('Bu filtrelerle haritada fırsat yok')),
                   ],
@@ -349,10 +368,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 controller: _pages,
                 itemCount: list.length,
                 onPageChanged: (i) => _select(list, list[i], fromPage: true),
-                itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: ImpressionMarker(shopId: list[i].shopId, child: _PinCard(pin: list[i])),
-                ),
+                itemBuilder:
+                    (_, i) => Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: ImpressionMarker(shopId: list[i].shopId, child: _PinCard(pin: list[i])),
+                    ),
               ),
             ),
         ],
@@ -402,7 +422,7 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-/// Haritadaki fırsat pini: en yüksek indirim veya anlık fırsat simgesi
+/// Haritadaki fırsat pini: beyaz kapsül + koyu yazı (seçilince koyu kapsül). Anlık fırsat mor şimşekle ayrışır.
 class _DealPin extends StatelessWidget {
   const _DealPin({required this.pin, required this.selected});
 
@@ -412,34 +432,54 @@ class _DealPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flash = pin.hasFlash;
-    final label = (pin.maxDiscount ?? 0) > 0 ? '%${pin.maxDiscount}' : (pin.campaignCount > 1 ? '${pin.campaignCount}' : null);
-    final bubble = Container(
-      padding: EdgeInsets.symmetric(horizontal: selected ? 11 : 9, vertical: selected ? 7 : 5),
-      decoration: BoxDecoration(
-        gradient: flash ? AppColors.flashGradient : AppColors.brandGradient,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: Colors.white, width: selected ? 3 : 2),
-        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 3))],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(flash ? Icons.bolt_rounded : Icons.local_offer_rounded, size: selected ? 16 : 13, color: Colors.white),
-          if (label != null) ...[
-            const SizedBox(width: 3),
-            Text(label, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: selected ? 14 : 12)),
-          ],
-        ],
-      ),
-    );
+    final label = (pin.maxDiscount ?? 0) > 0 ? '%${pin.maxDiscount}' : (pin.campaignCount > 1 ? '${pin.campaignCount} fırsat' : 'Fırsat');
+    final bg = selected ? AppColors.ink : AppColors.surface;
+    final fg = selected ? (AppColors.isDark ? AppColors.cream : Colors.white) : AppColors.ink;
+    final accent = flash ? AppColors.flash : AppColors.brand;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        bubble,
-        Container(width: 3, height: selected ? 10 : 7, color: Colors.white),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: EdgeInsets.symmetric(horizontal: selected ? 11 : 9, vertical: selected ? 7 : 5),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: selected ? bg : AppColors.line),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(flash ? LucideIcons.zap : LucideIcons.tag, size: selected ? 15 : 13, color: selected ? fg : accent),
+              const SizedBox(width: 4),
+              Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: selected ? 13.5 : 12)),
+            ],
+          ),
+        ),
+        CustomPaint(size: const Size(10, 6), painter: _Tail(bg)),
       ],
     );
   }
+}
+
+class _Tail extends CustomPainter {
+  const _Tail(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_Tail oldDelegate) => oldDelegate.color != color;
 }
 
 class _MyLocationDot extends StatelessWidget {
@@ -491,7 +531,7 @@ class _PinCard extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                         decoration: BoxDecoration(gradient: AppColors.flashGradient, borderRadius: BorderRadius.circular(AppRadius.pill)),
-                        child: const Icon(Icons.bolt_rounded, size: 13, color: Colors.white),
+                        child: const Icon(LucideIcons.zap, size: 13, color: Colors.white),
                       ),
                     ),
                 ],
@@ -508,35 +548,51 @@ class _PinCard extends ConsumerWidget {
                         ShopAvatar(logoUrl: pin.logoUrl, radius: 10),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Text(pin.name,
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.inkSoft)),
+                          child: Text(
+                            pin.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.inkSoft),
+                          ),
                         ),
                         if (pin.isVerified) ...[const SizedBox(width: 3), const VerifiedBadge(size: 13)],
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(top?.title ?? '${pin.campaignCount} kampanya',
-                        maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.2)),
+                    Text(
+                      top?.title ?? '${pin.campaignCount} kampanya',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, height: 1.2),
+                    ),
                     const Spacer(),
                     Row(
                       children: [
                         if (top?.newPrice != null)
-                          Text(formatPrice(top!.newPrice!), style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w900, fontSize: 15))
+                          Text(
+                            formatPrice(top!.newPrice!),
+                            style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w900, fontSize: 15),
+                          )
                         else if ((top?.discountPercent ?? 0) > 0)
                           Text('%${top!.discountPercent} indirim', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w900)),
                         const Spacer(),
-                        Consumer(builder: (context, ref, _) {
-                          final key = ref.watch(userLocationProvider.select((l) => l.coarseKey));
-                          if (key == null) return const SizedBox.shrink();
-                          final l = ref.read(userLocationProvider);
-                          return Text(formatDistance(distanceKm(l.lat!, l.lng!, pin.lat, pin.lng)),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.inkSoft));
-                        }),
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final key = ref.watch(userLocationProvider.select((l) => l.coarseKey));
+                            if (key == null) return const SizedBox.shrink();
+                            final l = ref.read(userLocationProvider);
+                            return Text(
+                              formatDistance(distanceKm(l.lat!, l.lng!, pin.lat, pin.lng)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.inkSoft),
+                            );
+                          },
+                        ),
                         IconButton(
                           tooltip: 'Yol tarifi',
                           visualDensity: VisualDensity.compact,
-                          icon: Icon(Icons.directions_rounded, color: AppColors.info),
-                          onPressed: () => openShopDirections(context, ref, shopId: pin.shopId, lat: pin.lat, lng: pin.lng, label: pin.name),
+                          icon: Icon(LucideIcons.route, color: AppColors.info),
+                          onPressed:
+                              () => openShopDirections(context, ref, shopId: pin.shopId, lat: pin.lat, lng: pin.lng, label: pin.name),
                         ),
                       ],
                     ),

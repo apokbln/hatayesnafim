@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,48 +25,49 @@ Future<bool> _explain(
     showDragHandle: true,
     useSafeArea: true,
     isScrollControlled: true,
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.paddingOf(ctx).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(20)),
-              child: Icon(icon, color: Colors.white, size: 30),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(title, textAlign: TextAlign.center, style: Theme.of(ctx).textTheme.titleLarge),
-          const SizedBox(height: 6),
-          Text(body, textAlign: TextAlign.center, style: TextStyle(color: AppColors.inkSoft, height: 1.4)),
-          const SizedBox(height: 18),
-          for (final p in points)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.check_circle_rounded, size: 20, color: AppColors.success),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(p, style: const TextStyle(height: 1.35))),
-                ],
+    builder:
+        (ctx) => Padding(
+          padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.paddingOf(ctx).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(20)),
+                  child: Icon(icon, color: Colors.white, size: 30),
+                ),
               ),
-            ),
-          const SizedBox(height: 10),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(allow)),
-          const SizedBox(height: 4),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.inkSoft),
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Şimdi değil'),
+              const SizedBox(height: 16),
+              Text(title, textAlign: TextAlign.center, style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Text(body, textAlign: TextAlign.center, style: TextStyle(color: AppColors.inkSoft, height: 1.4)),
+              const SizedBox(height: 18),
+              for (final p in points)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(LucideIcons.circleCheck, size: 20, color: AppColors.success),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(p, style: const TextStyle(height: 1.35))),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 10),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(allow)),
+              const SizedBox(height: 4),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: AppColors.inkSoft),
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Şimdi değil'),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
+        ),
   );
   return ok ?? false;
 }
@@ -86,14 +88,16 @@ Future<bool> ensureNotificationPermission(BuildContext context, {bool merchant =
   if (_notificationsDeclinedThisSession) return false;
   final ok = await _explain(
     context,
-    icon: Icons.notifications_active_rounded,
+    icon: LucideIcons.bellRing,
     title: merchant ? 'Önemli gelişmeleri kaçırma' : 'Fırsatları kaçırma',
-    body: merchant
-        ? 'Başvuru onayı, kampanya incelemesi ve aylık raporun için bildirim gönderelim.'
-        : 'Takip ettiğin esnaf yeni kampanya paylaşınca veya alarmına uyan bir fırsat çıkınca haber verelim.',
-    points: merchant
-        ? const ['Yalnızca işletmenle ilgili bildirimler', 'Reklam yok']
-        : const ['Sadece seçtiğin konularda', 'Günde en fazla 2 bildirim', 'İstediğin zaman kapatabilirsin'],
+    body:
+        merchant
+            ? 'Başvuru onayı, kampanya incelemesi ve aylık raporun için bildirim gönderelim.'
+            : 'Takip ettiğin esnaf yeni kampanya paylaşınca veya alarmına uyan bir fırsat çıkınca haber verelim.',
+    points:
+        merchant
+            ? const ['Yalnızca işletmenle ilgili bildirimler', 'Reklam yok']
+            : const ['Sadece seçtiğin konularda', 'Günde en fazla 2 bildirim', 'İstediğin zaman kapatabilirsin'],
     allow: 'Bildirimlere izin ver',
   );
   if (!ok) {
@@ -112,7 +116,7 @@ Future<bool> requestLocation(BuildContext context, WidgetRef ref, {String? reaso
   if (firstTime && loc.status != LocationStatus.granted) {
     final ok = await _explain(
       context,
-      icon: Icons.near_me_rounded,
+      icon: LucideIcons.navigation,
       title: 'Yakınındaki fırsatları göster',
       body: reason ?? 'Konumunu yalnızca sana en yakın esnafı sıralamak ve haritada göstermek için kullanırız.',
       points: const ['Konumun sunucuda saklanmaz', 'Yalnızca uygulama açıkken', 'İstersen ilçe seçerek de devam edebilirsin'],
@@ -131,9 +135,10 @@ Future<bool> requestLocation(BuildContext context, WidgetRef ref, {String? reaso
           ? 'Konum izni kapalı. Ayarlardan açabilir veya ilçe seçerek devam edebilirsin.'
           : 'Konum alınamadı. İlçe seçerek devam edebilirsin.',
       error: true,
-      action: now.status == LocationStatus.deniedForever
-          ? SnackBarAction(label: 'Ayarlar', onPressed: () => ref.read(userLocationProvider.notifier).openSettings())
-          : null,
+      action:
+          now.status == LocationStatus.deniedForever
+              ? SnackBarAction(label: 'Ayarlar', onPressed: () => ref.read(userLocationProvider.notifier).openSettings())
+              : null,
     );
     return false;
   }

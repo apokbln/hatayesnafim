@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -17,13 +18,14 @@ import 'auth_controller.dart';
 void goAfterAuth(BuildContext context, WidgetRef ref) {
   final auth = ref.read(authControllerProvider);
   if (!auth.isLoggedIn) return; // ör. admin paneline admin olmayan biri girdi → oturum kapatıldı
-  final target = auth.user?.mustChangePassword == true
-      ? '/change-password'
-      : auth.isMerchant
+  final target =
+      auth.user?.mustChangePassword == true
+          ? '/change-password'
+          : auth.isMerchant
           ? '/merchant/campaigns'
           : auth.isAdmin
-              ? '/'
-              : '/account';
+          ? '/'
+          : '/account';
   context.go(target);
 }
 
@@ -89,7 +91,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'E-posta', prefixIcon: Icon(Icons.email_outlined)),
+                    decoration: const InputDecoration(labelText: 'E-posta', prefixIcon: Icon(LucideIcons.mail)),
                     validator: Validators.email,
                   ),
                   const SizedBox(height: 14),
@@ -100,9 +102,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onFieldSubmitted: (_) => _submit(),
                     decoration: InputDecoration(
                       labelText: 'Şifre',
-                      prefixIcon: const Icon(Icons.lock_outline),
+                      prefixIcon: const Icon(LucideIcons.lock),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
@@ -125,7 +127,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextButton(onPressed: () => context.pushReplacement('/register'), child: const Text('Hesabın yok mu? Kayıt ol')),
                     OutlinedButton.icon(
                       onPressed: () => context.pushReplacement('/register-merchant'),
-                      icon: const Icon(Icons.add_business_outlined),
+                      icon: const Icon(LucideIcons.store),
                       label: const Text('İşletmeni ücretsiz ekle'),
                     ),
                   ],
@@ -170,12 +172,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await ref.read(authControllerProvider.notifier).register(
-            name: _name.text.trim(),
-            email: _email.text.trim(),
-            password: _password.text,
-            phone: _phone.text.trim(),
-          );
+      await ref
+          .read(authControllerProvider.notifier)
+          .register(name: _name.text.trim(), email: _email.text.trim(), password: _password.text, phone: _phone.text.trim());
       if (mounted) {
         showSnack(context, 'Hesabın hazır, hoş geldin!');
         goAfterAuth(context, ref);
@@ -198,11 +197,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AuthHeader(title: 'Hesap oluştur', subtitle: 'Kampanyaları görmek için hesap gerekmez; hesabınla bilgilerini yönetirsin.', compact: true),
+              const AuthHeader(
+                title: 'Hesap oluştur',
+                subtitle: 'Kampanyaları görmek için hesap gerekmez; hesabınla bilgilerini yönetirsin.',
+                compact: true,
+              ),
               const SizedBox(height: 22),
-              TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Ad soyad'), validator: Validators.minLength(2, 'Ad soyad')),
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'Ad soyad'),
+                validator: Validators.minLength(2, 'Ad soyad'),
+              ),
               const SizedBox(height: 14),
-              TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-posta'), validator: Validators.email),
+              TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'E-posta'),
+                validator: Validators.email,
+              ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _phone,
@@ -211,7 +223,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 validator: (v) => Validators.mobilePhone(v, optional: true),
               ),
               const SizedBox(height: 14),
-              TextFormField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'Şifre (en az 8 karakter)'), validator: Validators.password),
+              TextFormField(
+                controller: _password,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Şifre (en az 8 karakter)'),
+                validator: Validators.password,
+              ),
               const SizedBox(height: 16),
               const LegalConsentField(),
               const SizedBox(height: 16),
@@ -269,24 +286,21 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
     setState(() => _busy = true);
     String? opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     try {
-      await ref.read(authControllerProvider.notifier).registerMerchant(
-        {
-          'name': _ownerName.text.trim(),
-          'email': _email.text.trim(),
-          'password': _password.text,
-          'phone': _mobile.text.trim(),
-        },
-        {
-          'name': _shopName.text.trim(),
-          'category': _category,
-          'district': _district,
-          'address': _address.text.trim(),
-          'phone': _shopPhone.text.trim(),
-          if (opt(_neighborhood) != null) 'neighborhood': opt(_neighborhood),
-          if (opt(_whatsapp) != null) 'whatsapp': opt(_whatsapp),
-          if (opt(_description) != null) 'description': opt(_description),
-        },
-      );
+      await ref
+          .read(authControllerProvider.notifier)
+          .registerMerchant(
+            {'name': _ownerName.text.trim(), 'email': _email.text.trim(), 'password': _password.text, 'phone': _mobile.text.trim()},
+            {
+              'name': _shopName.text.trim(),
+              'category': _category,
+              'district': _district,
+              'address': _address.text.trim(),
+              'phone': _shopPhone.text.trim(),
+              if (opt(_neighborhood) != null) 'neighborhood': opt(_neighborhood),
+              if (opt(_whatsapp) != null) 'whatsapp': opt(_whatsapp),
+              if (opt(_description) != null) 'description': opt(_description),
+            },
+          );
       // "Hesap açma isteğiniz gönderildi" diyaloğu, yönlendirilen esnaf ekranında gösterilir
       if (mounted) goAfterAuth(context, ref);
     } catch (e) {
@@ -310,7 +324,12 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AuthHeader(title: 'İşletmeni ekle', subtitle: 'Kampanyalarını Hatay\'a duyur, yeni müşterilere ulaş.', icon: Icons.add_business_rounded, compact: true),
+              const AuthHeader(
+                title: 'İşletmeni ekle',
+                subtitle: 'Kampanyalarını Hatay\'a duyur, yeni müşterilere ulaş.',
+                icon: LucideIcons.store,
+                compact: true,
+              ),
               const SizedBox(height: 18),
               Card(
                 color: AppColors.brandSoft,
@@ -323,9 +342,18 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
                 ),
               ),
               const SectionTitle('Hesap bilgileri'),
-              TextFormField(controller: _ownerName, decoration: const InputDecoration(labelText: 'Ad soyad'), validator: Validators.minLength(2, 'Ad soyad')),
+              TextFormField(
+                controller: _ownerName,
+                decoration: const InputDecoration(labelText: 'Ad soyad'),
+                validator: Validators.minLength(2, 'Ad soyad'),
+              ),
               gap,
-              TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-posta (giriş için)'), validator: Validators.email),
+              TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'E-posta (giriş için)'),
+                validator: Validators.email,
+              ),
               gap,
               TextFormField(
                 controller: _mobile,
@@ -334,12 +362,21 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
                 validator: (v) => Validators.mobilePhone(v),
               ),
               gap,
-              TextFormField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'Şifre (en az 8 karakter)'), validator: Validators.password),
+              TextFormField(
+                controller: _password,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Şifre (en az 8 karakter)'),
+                validator: Validators.password,
+              ),
               const SectionTitle('İşletme bilgileri'),
-              TextFormField(controller: _shopName, decoration: const InputDecoration(labelText: 'İşletme adı'), validator: Validators.minLength(2, 'İşletme adı')),
+              TextFormField(
+                controller: _shopName,
+                decoration: const InputDecoration(labelText: 'İşletme adı'),
+                validator: Validators.minLength(2, 'İşletme adı'),
+              ),
               gap,
               DropdownButtonFormField<String>(
-                value: _category,
+                initialValue: _category,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Kategori'),
                 items: [for (final c in meta.categories) DropdownMenuItem(value: c.key, child: Text(c.label))],
@@ -348,7 +385,7 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
               ),
               gap,
               DropdownButtonFormField<String>(
-                value: _district,
+                initialValue: _district,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'İlçe'),
                 items: [for (final d in meta.districts) DropdownMenuItem(value: d.key, child: Text(d.label))],
@@ -388,7 +425,7 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
               const SizedBox(height: 8),
               const LegalConsentField(merchant: true),
               const SizedBox(height: 16),
-              BusyButton(busy: _busy, onPressed: _submit, label: 'Başvuruyu gönder', icon: Icons.send),
+              BusyButton(busy: _busy, onPressed: _submit, label: 'Başvuruyu gönder', icon: LucideIcons.send),
               const SizedBox(height: 12),
               TextButton(onPressed: () => context.pushReplacement('/login'), child: const Text('Zaten kayıtlı mısın? Giriş yap')),
             ],
@@ -495,7 +532,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const AuthHeader(title: 'Şifreni sıfırla', icon: Icons.lock_reset_rounded, compact: true),
+                const AuthHeader(title: 'Şifreni sıfırla', icon: LucideIcons.keyRound, compact: true),
                 const SizedBox(height: 16),
                 Text(
                   _codeSent
@@ -515,14 +552,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     enabled: !_codeSent,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'E-posta', prefixIcon: Icon(Icons.email_outlined)),
+                    decoration: const InputDecoration(labelText: 'E-posta', prefixIcon: Icon(LucideIcons.mail)),
                     validator: Validators.email,
                     onFieldSubmitted: (_) => _codeSent ? null : _sendCode(),
                   ),
                 ),
                 const SizedBox(height: 16),
                 if (!_codeSent)
-                  BusyButton(busy: _busy, onPressed: _sendCode, label: 'Kodu gönder', icon: Icons.send_rounded)
+                  BusyButton(busy: _busy, onPressed: _sendCode, label: 'Kodu gönder', icon: LucideIcons.send)
                 else
                   Form(
                     key: _resetForm,
@@ -555,7 +592,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           validator: (v) => v != _new.text ? 'Şifreler eşleşmiyor' : null,
                         ),
                         const SizedBox(height: 20),
-                        BusyButton(busy: _busy, onPressed: _reset, label: 'Şifreyi yenile', icon: Icons.lock_reset),
+                        BusyButton(busy: _busy, onPressed: _reset, label: 'Şifreyi yenile', icon: LucideIcons.keyRound),
                         const SizedBox(height: 8),
                         Wrap(
                           alignment: WrapAlignment.center,
@@ -565,9 +602,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                               child: Text(_cooldown > 0 ? 'Kodu tekrar gönder ($_cooldown sn)' : 'Kodu tekrar gönder'),
                             ),
                             TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => setState(() {
+                              onPressed:
+                                  _busy
+                                      ? null
+                                      : () => setState(() {
                                         _codeSent = false;
                                         _code.clear();
                                       }),
@@ -603,7 +641,7 @@ class _RecoveryErrorBanner extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.link_off_rounded, color: color),
+          Icon(LucideIcons.unlink, color: color),
           const SizedBox(width: 10),
           Expanded(child: Text(error, style: TextStyle(color: color, fontWeight: FontWeight.w600))),
         ],
@@ -677,7 +715,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.lock_reset_rounded, size: 56, color: theme.colorScheme.primary),
+                    Icon(LucideIcons.keyRound, size: 56, color: theme.colorScheme.primary),
                     const SizedBox(height: 12),
                     Text(
                       'E-posta adresin doğrulandı. Şimdi yeni bir şifre belirle.',
@@ -690,19 +728,19 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                       obscureText: true,
                       autofocus: true,
                       autofillHints: const [AutofillHints.newPassword],
-                      decoration: const InputDecoration(labelText: 'Yeni şifre (en az 8 karakter)', prefixIcon: Icon(Icons.lock_outline)),
+                      decoration: const InputDecoration(labelText: 'Yeni şifre (en az 8 karakter)', prefixIcon: Icon(LucideIcons.lock)),
                       validator: Validators.password,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _confirm,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Yeni şifre (tekrar)', prefixIcon: Icon(Icons.lock_outline)),
+                      decoration: const InputDecoration(labelText: 'Yeni şifre (tekrar)', prefixIcon: Icon(LucideIcons.lock)),
                       validator: (v) => v != _new.text ? 'Şifreler eşleşmiyor' : null,
                       onFieldSubmitted: (_) => _save(),
                     ),
                     const SizedBox(height: 20),
-                    BusyButton(busy: _busy, onPressed: _save, label: 'Şifreyi kaydet', icon: Icons.check_rounded),
+                    BusyButton(busy: _busy, onPressed: _save, label: 'Şifreyi kaydet', icon: LucideIcons.check),
                     const SizedBox(height: 8),
                     const Text(
                       'Şifren değişince diğer cihazlardaki oturumların kapanır.',
@@ -778,11 +816,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         leading: widget.leading,
         automaticallyImplyLeading: !forced,
         actions: [
-          if (forced)
-            TextButton(
-              onPressed: () => ref.read(authControllerProvider.notifier).logout(),
-              child: const Text('Çıkış yap'),
-            ),
+          if (forced) TextButton(onPressed: () => ref.read(authControllerProvider.notifier).logout(), child: const Text('Çıkış yap')),
         ],
       ),
       body: Center(
@@ -833,7 +867,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     validator: (v) => v != _new.text ? 'Şifreler eşleşmiyor' : null,
                   ),
                   const SizedBox(height: 24),
-                  BusyButton(busy: _busy, onPressed: () => _submit(forced), label: 'Şifreyi kaydet', icon: Icons.lock_reset),
+                  BusyButton(busy: _busy, onPressed: () => _submit(forced), label: 'Şifreyi kaydet', icon: LucideIcons.keyRound),
                 ],
               ),
             ),
@@ -843,7 +877,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     );
   }
 }
-
 
 // ===========================================================================
 // Yasal onay: Kullanım Koşulları kabulü (zorunlu) + KVKK aydınlatması (bilgilendirme)
@@ -863,55 +896,61 @@ class LegalConsentField extends StatelessWidget {
     return FormField<bool>(
       initialValue: false,
       validator: (v) => v == true ? null : 'Devam etmek için Kullanım Koşulları\'nı kabul etmelisin',
-      builder: (state) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => state.didChange(!(state.value ?? false)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Checkbox(value: state.value ?? false, onChanged: (v) => state.didChange(v ?? false)),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text.rich(
-                      TextSpan(
-                        style: theme.textTheme.bodyMedium,
-                        children: [
-                          link('Kullanım Koşulları', LegalDoc.terms),
-                          TextSpan(text: merchant ? '\'nı (esnaf üyelik ve kampanya kuralları dâhil) okudum, kabul ediyorum.' : '\'nı okudum, kabul ediyorum.'),
-                        ],
+      builder:
+          (state) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => state.didChange(!(state.value ?? false)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Checkbox(value: state.value ?? false, onChanged: (v) => state.didChange(v ?? false)),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text.rich(
+                          TextSpan(
+                            style: theme.textTheme.bodyMedium,
+                            children: [
+                              link('Kullanım Koşulları', LegalDoc.terms),
+                              TextSpan(
+                                text:
+                                    merchant
+                                        ? '\'nı (esnaf üyelik ve kampanya kuralları dâhil) okudum, kabul ediyorum.'
+                                        : '\'nı okudum, kabul ediyorum.',
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+              if (state.hasError)
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, top: 2),
+                  child: Text(state.errorText!, style: TextStyle(color: theme.colorScheme.error, fontSize: 12.5)),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+                child: Text.rich(
+                  TextSpan(
+                    style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
+                    children: [
+                      const TextSpan(text: 'Verilerini nasıl koruduğumuzu '),
+                      link('KVKK Aydınlatma Metni', LegalDoc.kvkk),
+                      const TextSpan(text: ' ve '),
+                      link('Gizlilik Politikası', LegalDoc.privacy),
+                      const TextSpan(text: ' metinlerinde sade bir dille anlattık.'),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          if (state.hasError)
-            Padding(
-              padding: const EdgeInsets.only(left: 12, top: 2),
-              child: Text(state.errorText!, style: TextStyle(color: theme.colorScheme.error, fontSize: 12.5)),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
-            child: Text.rich(
-              TextSpan(
-                style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
-                children: [
-                  const TextSpan(text: 'Verilerini nasıl koruduğumuzu '),
-                  link('KVKK Aydınlatma Metni', LegalDoc.kvkk),
-                  const TextSpan(text: ' ve '),
-                  link('Gizlilik Politikası', LegalDoc.privacy),
-                  const TextSpan(text: ' metinlerinde sade bir dille anlattık.'),
-                ],
               ),
-            ),
+            ],
           ),
-        ],
-      ),
     );
   }
 }
@@ -919,11 +958,7 @@ class LegalConsentField extends StatelessWidget {
 /// Metin içinde tıklanabilir bağlantı (TapGestureRecognizer yönetimi gerektirmez)
 class WidgetSpanLink extends WidgetSpan {
   WidgetSpanLink({required String text, required VoidCallback onTap})
-      : super(
-          alignment: PlaceholderAlignment.baseline,
-          baseline: TextBaseline.alphabetic,
-          child: _LinkText(text: text, onTap: onTap),
-        );
+    : super(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: _LinkText(text: text, onTap: onTap));
 }
 
 class _LinkText extends StatelessWidget {
@@ -986,9 +1021,7 @@ class _AcceptTermsScreenState extends ConsumerState<AcceptTermsScreen> {
       appBar: AppBar(
         title: const Text('Kullanım Koşulları'),
         automaticallyImplyLeading: false,
-        actions: [
-          TextButton(onPressed: () => ref.read(authControllerProvider.notifier).logout(), child: const Text('Çıkış yap')),
-        ],
+        actions: [TextButton(onPressed: () => ref.read(authControllerProvider.notifier).logout(), child: const Text('Çıkış yap'))],
       ),
       body: Center(
         child: SingleChildScrollView(
@@ -1000,7 +1033,7 @@ class _AcceptTermsScreenState extends ConsumerState<AcceptTermsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.gavel_rounded, size: 52, color: Theme.of(context).colorScheme.primary),
+                  Icon(LucideIcons.gavel, size: 52, color: Theme.of(context).colorScheme.primary),
                   const SizedBox(height: 12),
                   Text(
                     'Devam etmek için güncel koşulları onaylayın',
@@ -1020,14 +1053,14 @@ class _AcceptTermsScreenState extends ConsumerState<AcceptTermsScreen> {
                       child: ListTile(
                         leading: Icon(doc.icon),
                         title: Text(doc.title),
-                        trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                        trailing: const Icon(LucideIcons.externalLink, size: 18),
                         onTap: () => openLegalDoc(context, doc),
                       ),
                     ),
                   const SizedBox(height: 8),
                   LegalConsentField(merchant: isMerchant),
                   const SizedBox(height: 16),
-                  BusyButton(busy: _busy, onPressed: _submit, label: 'Onayla ve devam et', icon: Icons.check),
+                  BusyButton(busy: _busy, onPressed: _submit, label: 'Onayla ve devam et', icon: LucideIcons.check),
                 ],
               ),
             ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,9 +51,15 @@ class AccountScreen extends ConsumerWidget {
                       style: TextStyle(color: AppColors.inkSoft, height: 1.4),
                     ),
                     const SizedBox(height: 18),
-                    SizedBox(width: double.infinity, child: FilledButton(onPressed: () => context.push('/login'), child: const Text('Giriş yap'))),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(onPressed: () => context.push('/login'), child: const Text('Giriş yap')),
+                    ),
                     const SizedBox(height: 8),
-                    SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => context.push('/register'), child: const Text('Kayıt ol'))),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(onPressed: () => context.push('/register'), child: const Text('Kayıt ol')),
+                    ),
                   ],
                 ),
               ),
@@ -74,15 +81,21 @@ class AccountScreen extends ConsumerWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(AppRadius.md)),
-                            child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 28),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                            child: const Icon(LucideIcons.store, color: Colors.white, size: 28),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Esnaf mısın?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+                                const Text(
+                                  'Esnaf mısın?',
+                                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17),
+                                ),
                                 const SizedBox(height: 4),
                                 Text(
                                   'İşletmeni ekle, kampanyalarını Hatay\'a duyur. İlk ${meta.trialDays} gün ücretsiz.',
@@ -91,7 +104,7 @@ class AccountScreen extends ConsumerWidget {
                               ],
                             ),
                           ),
-                          const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                          const Icon(LucideIcons.arrowRight, color: Colors.white),
                         ],
                       ),
                     ),
@@ -177,7 +190,7 @@ class AccountScreen extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _QuickTile(
-                      icon: Icons.storefront_rounded,
+                      icon: LucideIcons.store,
                       color: AppColors.info,
                       title: 'Takip',
                       value: '$followCount',
@@ -188,7 +201,7 @@ class AccountScreen extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _QuickTile(
-                        icon: Icons.notifications_active_rounded,
+                        icon: LucideIcons.bellRing,
                         color: AppColors.flash,
                         title: 'Alarmlar',
                         onTap: () => context.push('/alerts'),
@@ -199,123 +212,125 @@ class AccountScreen extends ConsumerWidget {
               ),
             ],
 
-            if (auth.isLoggedIn) ...[
-              const _Header('Hesap'),
-              _Panel(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.lock_outline_rounded),
-                      title: const Text('Şifre değiştir'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push('/change-password'),
+            if (auth.isLoggedIn)
+              SettingsGroup(
+                title: 'Hesap',
+                children: [
+                  SettingsTile(
+                    icon: LucideIcons.keyRound,
+                    color: AppColors.info,
+                    title: 'Şifre değiştir',
+                    onTap: () => context.push('/change-password'),
+                  ),
+                  SettingsTile(
+                    icon: LucideIcons.logOut,
+                    color: AppColors.inkSoft,
+                    title: 'Çıkış yap',
+                    onTap: () async {
+                      final ok = await confirmDialog(context, title: 'Çıkış yap', message: 'Hesabından çıkış yapılsın mı?', confirmLabel: 'Çıkış yap');
+                      if (ok) await ref.read(authControllerProvider.notifier).logout();
+                    },
+                  ),
+                  if (!auth.isAdmin)
+                    SettingsTile(
+                      icon: LucideIcons.trash2,
+                      title: 'Hesabımı sil',
+                      destructive: true,
+                      onTap: () => showDeleteAccountDialog(context, ref),
                     ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.logout_rounded),
-                      title: const Text('Çıkış yap'),
-                      onTap: () async {
-                        final ok = await confirmDialog(context, title: 'Çıkış yap', message: 'Hesabından çıkış yapılsın mı?', confirmLabel: 'Çıkış yap');
-                        if (ok) await ref.read(authControllerProvider.notifier).logout();
-                      },
-                    ),
-                    if (!auth.isAdmin) ...[
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: Icon(Icons.delete_forever_outlined, color: AppColors.danger),
-                        title: Text('Hesabımı sil', style: TextStyle(color: AppColors.danger)),
-                        onTap: () => showDeleteAccountDialog(context, ref),
-                      ),
-                    ],
-                  ],
-                ),
+                ],
               ),
-            ],
 
             const _Header('Görünüm'),
-            const _ThemeSelector(),
+            const ThemeSelector(),
 
-            const _Header('Destek'),
-            _Panel(
-              padding: EdgeInsets.zero,
-              child: Column(
+            if (!auth.isMerchant && meta.flag(Flags.dealAlerts))
+              SettingsGroup(
+                title: 'Bildirimler',
                 children: [
-                  if (meta.flag(Flags.faq))
-                    ListTile(
-                      leading: const Icon(Icons.help_outline_rounded),
-                      title: const Text('Sık sorulan sorular'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push(auth.isMerchant ? '/faq?audience=merchants' : '/faq'),
-                    ),
-                  if (meta.supportPhone != null)
-                    ListTile(
-                      leading: const Icon(Icons.call_outlined),
-                      title: const Text('Bizi ara'),
-                      subtitle: Text(formatPhone(meta.supportPhone!)),
-                      onTap: () => callPhone(context, meta.supportPhone!),
-                    ),
-                  if (meta.supportWhatsapp != null)
-                    ListTile(
-                      leading: const Icon(Icons.chat_outlined),
-                      title: const Text('WhatsApp destek'),
-                      onTap: () => openWhatsApp(context, meta.supportWhatsapp!),
-                    ),
-                  if (meta.supportEmail != null)
-                    ListTile(
-                      leading: const Icon(Icons.email_outlined),
-                      title: const Text('E-posta'),
-                      subtitle: Text(meta.supportEmail!),
-                      onTap: () => sendEmail(context, meta.supportEmail!),
-                    ),
-                  ListTile(
-                    leading: const Icon(Icons.info_outline_rounded),
-                    title: const Text('Hatay Mobil Esnafım'),
-                    subtitle: Text('Sürüm ${kAppVersion.split('+').first} · Hatay\'ın yerel esnafı için kampanya platformu'),
+                  SettingsTile(
+                    icon: LucideIcons.bellRing,
+                    color: AppColors.flash,
+                    title: 'Fırsat alarmları',
+                    subtitle: 'Hangi fırsatlarda haber vereceğimizi seç',
+                    onTap: () => context.push('/alerts'),
                   ),
                 ],
               ),
+
+            SettingsGroup(
+              title: 'Destek',
+              children: [
+                if (meta.flag(Flags.faq))
+                  SettingsTile(
+                    icon: LucideIcons.circleQuestionMark,
+                    color: AppColors.info,
+                    title: 'Sık sorulan sorular',
+                    onTap: () => context.push(auth.isMerchant ? '/faq?audience=merchants' : '/faq'),
+                  ),
+                if (meta.supportWhatsapp != null)
+                  SettingsTile(
+                    icon: LucideIcons.messageCircle,
+                    color: AppColors.success,
+                    title: 'WhatsApp ile yaz',
+                    external: true,
+                    onTap: () => openWhatsApp(context, meta.supportWhatsapp!),
+                  ),
+                if (meta.supportPhone != null)
+                  SettingsTile(
+                    icon: LucideIcons.phone,
+                    color: AppColors.success,
+                    title: 'Bizi ara',
+                    subtitle: formatPhone(meta.supportPhone!),
+                    external: true,
+                    onTap: () => callPhone(context, meta.supportPhone!),
+                  ),
+                if (meta.supportEmail != null)
+                  SettingsTile(
+                    icon: LucideIcons.mail,
+                    color: AppColors.info,
+                    title: 'E-posta gönder',
+                    subtitle: meta.supportEmail!,
+                    external: true,
+                    onTap: () => sendEmail(context, meta.supportEmail!),
+                  ),
+              ],
             ),
-            const _Header('Yasal'),
-            _Panel(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  // Yönetim panelinden yönetilen metinler (sunucuya ulaşılamazsa sabit web sayfaları)
-                  if (meta.legalDocs.isNotEmpty)
-                    for (final (i, doc) in meta.legalDocs.indexed) ...[
-                      if (i > 0) const Divider(height: 1),
-                      ListTile(
-                        leading: Icon(_legalIcon(doc.key)),
-                        title: Text(doc.title),
-                        trailing: Icon(doc.inApp ? Icons.chevron_right_rounded : Icons.open_in_new_rounded, size: doc.inApp ? 24 : 18),
-                        onTap: () => openLegal(context, meta, doc.key),
-                      ),
-                    ]
-                  else
-                    for (final (i, doc) in LegalDoc.values.indexed) ...[
-                      if (i > 0) const Divider(height: 1),
-                      ListTile(
-                        leading: Icon(doc.icon),
-                        title: Text(doc.title),
-                        trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                        onTap: () => openLegalDoc(context, doc),
-                      ),
-                    ],
-                  if (meta.flag(Flags.privacyRequests)) ...[
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.privacy_tip_outlined),
-                      title: const Text('KVKK başvurusu'),
-                      subtitle: const Text('Verilerine erişim, düzeltme veya silme talebi'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push('/privacy-request'),
-                    ),
-                  ],
-                ],
+
+            SettingsGroup(
+              title: 'Yasal',
+              children: [
+                // Yönetim panelinden yönetilen metinler (sunucuya ulaşılamazsa sabit web sayfaları)
+                if (meta.legalDocs.isNotEmpty)
+                  for (final doc in meta.legalDocs)
+                    SettingsTile(
+                      icon: _legalIcon(doc.key),
+                      color: AppColors.inkSoft,
+                      title: doc.title,
+                      external: !doc.inApp,
+                      onTap: () => openLegal(context, meta, doc.key),
+                    )
+                else
+                  for (final doc in LegalDoc.values)
+                    SettingsTile(icon: doc.icon, color: AppColors.inkSoft, title: doc.title, external: true, onTap: () => openLegalDoc(context, doc)),
+                if (meta.flag(Flags.privacyRequests))
+                  SettingsTile(
+                    icon: LucideIcons.shieldCheck,
+                    color: AppColors.inkSoft,
+                    title: 'KVKK başvurusu',
+                    subtitle: 'Verilerine erişim, düzeltme veya silme talebi',
+                    onTap: () => context.push('/privacy-request'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            Center(
+              child: Text(
+                'Hatay Mobil Esnafım · Sürüm ${kAppVersion.split('+').first}',
+                style: TextStyle(fontSize: 12, color: AppColors.inkSoft, fontWeight: FontWeight.w600),
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 16),
             const Center(child: DeveloperCredit()),
             const SizedBox(height: 24),
           ],
@@ -332,28 +347,30 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
-        child: Text(text.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: AppColors.inkSoft)),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
+    child: Text(
+      text.toUpperCase(),
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: AppColors.inkSoft),
+    ),
+  );
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({required this.child, this.padding = const EdgeInsets.all(18)});
+  const _Panel({required this.child});
 
   final Widget child;
-  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: child,
-      );
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      border: Border.all(color: AppColors.line),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
 }
 
 class _QuickTile extends StatelessWidget {
@@ -395,8 +412,8 @@ class _QuickTile extends StatelessWidget {
 }
 
 /// Sistem / Açık / Koyu tema seçimi
-class _ThemeSelector extends ConsumerWidget {
-  const _ThemeSelector();
+class ThemeSelector extends ConsumerWidget {
+  const ThemeSelector();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -406,9 +423,9 @@ class _ThemeSelector extends ConsumerWidget {
       child: SegmentedButton<ThemeMode>(
         showSelectedIcon: false,
         segments: const [
-          ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded), label: Text('Sistem')),
-          ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded), label: Text('Açık')),
-          ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded), label: Text('Koyu')),
+          ButtonSegment(value: ThemeMode.system, icon: Icon(LucideIcons.sunMoon), label: Text('Sistem')),
+          ButtonSegment(value: ThemeMode.light, icon: Icon(LucideIcons.sun), label: Text('Açık')),
+          ButtonSegment(value: ThemeMode.dark, icon: Icon(LucideIcons.moon), label: Text('Koyu')),
         ],
         selected: {mode},
         onSelectionChanged: (s) {
@@ -429,56 +446,60 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) async 
 
   final deleted = await showDialog<bool>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        icon: Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 40),
-        title: const Text('Hesabın kalıcı olarak silinsin mi?'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                isMerchant
-                    ? 'Hesabınla birlikte işletmen, tüm kampanyaların ve görsellerin silinir. Bu işlem geri alınamaz.'
-                    : 'Hesabın ve bilgilerin silinir. Bu işlem geri alınamaz.',
+    builder:
+        (ctx) => StatefulBuilder(
+          builder:
+              (ctx, setState) => AlertDialog(
+                icon: Icon(LucideIcons.triangleAlert, color: AppColors.danger, size: 40),
+                title: const Text('Hesabın kalıcı olarak silinsin mi?'),
+                content: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        isMerchant
+                            ? 'Hesabınla birlikte işletmen, tüm kampanyaların ve görsellerin silinir. Bu işlem geri alınamaz.'
+                            : 'Hesabın ve bilgilerin silinir. Bu işlem geri alınamaz.',
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: password,
+                        obscureText: true,
+                        autofocus: true,
+                        decoration: const InputDecoration(labelText: 'Onaylamak için şifreniz'),
+                        validator: (v) => (v == null || v.isEmpty) ? 'Şifreni gir' : null,
+                      ),
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(onPressed: busy ? null : () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                    onPressed:
+                        busy
+                            ? null
+                            : () async {
+                              if (!formKey.currentState!.validate()) return;
+                              setState(() => busy = true);
+                              try {
+                                await ref.read(authControllerProvider.notifier).deleteAccount(password.text);
+                                if (ctx.mounted) Navigator.pop(ctx, true);
+                              } catch (e) {
+                                setState(() => busy = false);
+                                if (ctx.mounted) showSnack(ctx, ApiException.from(e).message, error: true);
+                              }
+                            },
+                    child:
+                        busy
+                            ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger))
+                            : const Text('Hesabımı sil'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: password,
-                obscureText: true,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'Onaylamak için şifreniz'),
-                validator: (v) => (v == null || v.isEmpty) ? 'Şifreni gir' : null,
-              ),
-            ],
-          ),
         ),
-        actions: [
-          TextButton(onPressed: busy ? null : () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: busy
-                ? null
-                : () async {
-                    if (!formKey.currentState!.validate()) return;
-                    setState(() => busy = true);
-                    try {
-                      await ref.read(authControllerProvider.notifier).deleteAccount(password.text);
-                      if (ctx.mounted) Navigator.pop(ctx, true);
-                    } catch (e) {
-                      setState(() => busy = false);
-                      if (ctx.mounted) showSnack(ctx, ApiException.from(e).message, error: true);
-                    }
-                  },
-            child: busy
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Text('Hesabımı sil'),
-          ),
-        ],
-      ),
-    ),
   );
 
   // Not: controller burada dispose edilmez; diyalog yönlendirme sırasında kapanırken hâlâ kullanılıyor olabilir
@@ -489,12 +510,12 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) async 
 }
 
 IconData _legalIcon(String key) => switch (key) {
-      'kvkk' => Icons.shield_outlined,
-      'gizlilik' => Icons.privacy_tip_outlined,
-      'kosullar' => Icons.gavel_outlined,
-      'hesap-silme' => Icons.person_remove_outlined,
-      _ => Icons.description_outlined,
-    };
+  'kvkk' => LucideIcons.shield,
+  'gizlilik' => LucideIcons.shieldCheck,
+  'kosullar' => LucideIcons.gavel,
+  'hesap-silme' => LucideIcons.userX,
+  _ => LucideIcons.fileText,
+};
 
 class ShopStatusChip extends StatelessWidget {
   const ShopStatusChip({super.key, required this.status});

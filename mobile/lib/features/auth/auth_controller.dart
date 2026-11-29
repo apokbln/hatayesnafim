@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent, AuthException, GoTrueClient, OtpType, SignOutScope, UserAttributes;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthChangeEvent, AuthException, GoTrueClient, OtpType, SignOutScope, UserAttributes;
 
 import '../../core/config/env.dart';
 
@@ -92,8 +93,12 @@ class AuthRepository {
   /// (Geçici şifre bayrağı veritabanı tetikleyicisiyle otomatik kalkar.)
   Future<AppSession> changePassword(String currentPassword, String newPassword) async {
     if (currentPassword == newPassword) {
-      throw ApiException('Yeni şifre mevcut şifreden farklı olmalı',
-          code: 'VALIDATION_ERROR', statusCode: 400, fieldErrors: const {'newPassword': 'Yeni şifre mevcut şifreden farklı olmalı'});
+      throw ApiException(
+        'Yeni şifre mevcut şifreden farklı olmalı',
+        code: 'VALIDATION_ERROR',
+        statusCode: 400,
+        fieldErrors: const {'newPassword': 'Yeni şifre mevcut şifreden farklı olmalı'},
+      );
     }
     final email = _auth.currentUser?.email;
     if (email == null) throw ApiException('Oturum açmanız gerekiyor', code: 'AUTH_REQUIRED', statusCode: 401);
@@ -201,9 +206,7 @@ class AuthRepository {
   }
 }
 
-final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => AuthRepository(ref.watch(apiProvider), ref.watch(sessionCacheProvider)),
-);
+final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(ref.watch(apiProvider), ref.watch(sessionCacheProvider)));
 
 class AuthController extends Notifier<AuthState> {
   AuthRepository get _repo => ref.read(authRepositoryProvider);
@@ -351,28 +354,33 @@ class RecoveryState {
 class PasswordRecoveryController extends Notifier<RecoveryState> {
   @override
   RecoveryState build() {
-    final sub = ref.watch(supabaseClientProvider).auth.onAuthStateChange.listen(
-      (data) {
-        // Kodla sıfırlamada da aynı olay gelir; o akış kendi ekranında tamamlanır
-        if (data.event == AuthChangeEvent.passwordRecovery) {
-          if (ref.read(authRepositoryProvider).consumeCodeRecoveryEvent()) return;
-          state = const RecoveryState(active: true);
-        } else if (data.event == AuthChangeEvent.signedOut && state.active && !_completing) {
-          // Kurtarma oturumu kapandı (başka yerden çıkış vb.) → oturumsuz "Yeni şifre" ekranında kalınmasın
-          state = const RecoveryState();
-        }
-      },
-      // Bağlantı açılırken oluşan hata (süresi dolmuş / başka cihazda istenmiş bağlantı)
-      onError: (Object e) {
-        if (e is! AuthException) return;
-        final expired = e.statusCode == 'otp_expired' || e.code == 'access_denied' || e.message.contains('expired');
-        state = RecoveryState(
-          error: expired
-              ? 'Bağlantının süresi dolmuş. Yeni bir bağlantı iste.'
-              : 'Bağlantı doğrulanamadı. Bağlantıyı isteği yaptığın telefonda aç ya da e-postadaki kodu kullan.',
+    final sub = ref
+        .watch(supabaseClientProvider)
+        .auth
+        .onAuthStateChange
+        .listen(
+          (data) {
+            // Kodla sıfırlamada da aynı olay gelir; o akış kendi ekranında tamamlanır
+            if (data.event == AuthChangeEvent.passwordRecovery) {
+              if (ref.read(authRepositoryProvider).consumeCodeRecoveryEvent()) return;
+              state = const RecoveryState(active: true);
+            } else if (data.event == AuthChangeEvent.signedOut && state.active && !_completing) {
+              // Kurtarma oturumu kapandı (başka yerden çıkış vb.) → oturumsuz "Yeni şifre" ekranında kalınmasın
+              state = const RecoveryState();
+            }
+          },
+          // Bağlantı açılırken oluşan hata (süresi dolmuş / başka cihazda istenmiş bağlantı)
+          onError: (Object e) {
+            if (e is! AuthException) return;
+            final expired = e.statusCode == 'otp_expired' || e.code == 'access_denied' || e.message.contains('expired');
+            state = RecoveryState(
+              error:
+                  expired
+                      ? 'Bağlantının süresi dolmuş. Yeni bir bağlantı iste.'
+                      : 'Bağlantı doğrulanamadı. Bağlantıyı isteği yaptığın telefonda aç ya da e-postadaki kodu kullan.',
+            );
+          },
         );
-      },
-    );
     ref.onDispose(sub.cancel);
     return const RecoveryState();
   }

@@ -36,46 +36,45 @@ class PublicRepository {
     double? lng,
     List<String>? interests,
     bool flashOnly = false,
-  }) =>
-      _api.page(
-        'list_campaigns',
-        {
-          'p_district': _keys(f.district),
-          'p_category': _keys(f.category),
-          'p_q': f.q.isEmpty ? null : f.q,
-          'p_sort': f.sort.apiValue,
-          'p_page': page,
-          'p_limit': limit,
-          'p_seed': seed,
-          'p_lat': lat,
-          'p_lng': lng,
-          'p_interests': interests == null || interests.isEmpty ? null : interests,
-          'p_flash': flashOnly,
-        },
-        Campaign.fromJson,
-      );
+  }) => _api.page('list_campaigns', {
+    'p_district': _keys(f.district),
+    'p_category': _keys(f.category),
+    'p_q': f.q.isEmpty ? null : f.q,
+    'p_sort': f.sort.apiValue,
+    'p_page': page,
+    'p_limit': limit,
+    'p_seed': seed,
+    'p_lat': lat,
+    'p_lng': lng,
+    'p_interests': interests == null || interests.isEmpty ? null : interests,
+    'p_flash': flashOnly,
+  }, Campaign.fromJson);
 
   Future<CampaignDetail> campaign(String id) async {
     final m = asMap(await _api.rpc('get_campaign', {'p_id': id, 'p_client': _clientId}));
     return (campaign: Campaign.fromJson(m['campaign']), shop: PublicShop.fromJson(m['shop']));
   }
 
-  Future<List<PublicShop>> shops({String? district, String? category, String? q, String? seed, double? lat, double? lng, bool nearest = false}) async {
-    final page = await _api.page(
-      'list_shops',
-      {
-        'p_district': _keys(district),
-        'p_category': _keys(category),
-        'p_q': (q ?? '').isEmpty ? null : q,
-        'p_page': 1,
-        'p_limit': 50,
-        'p_seed': seed,
-        'p_lat': lat,
-        'p_lng': lng,
-        'p_sort': nearest ? 'nearest' : 'smart',
-      },
-      PublicShop.fromJson,
-    );
+  Future<List<PublicShop>> shops({
+    String? district,
+    String? category,
+    String? q,
+    String? seed,
+    double? lat,
+    double? lng,
+    bool nearest = false,
+  }) async {
+    final page = await _api.page('list_shops', {
+      'p_district': _keys(district),
+      'p_category': _keys(category),
+      'p_q': (q ?? '').isEmpty ? null : q,
+      'p_page': 1,
+      'p_limit': 50,
+      'p_seed': seed,
+      'p_lat': lat,
+      'p_lng': lng,
+      'p_sort': nearest ? 'nearest' : 'smart',
+    }, PublicShop.fromJson);
     return page.items;
   }
 
@@ -223,12 +222,12 @@ class FeedState {
   bool get canLoadMore => !isLoading && !isLoadingMore && hasMore && !loadMoreFailed;
 
   FeedState copyWith({List<Campaign>? items, int? page, bool? hasMore, bool? isLoadingMore, bool? loadMoreFailed}) => FeedState(
-        items: items ?? this.items,
-        page: page ?? this.page,
-        hasMore: hasMore ?? this.hasMore,
-        isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-        loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
-      );
+    items: items ?? this.items,
+    page: page ?? this.page,
+    hasMore: hasMore ?? this.hasMore,
+    isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+    loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
+  );
 }
 
 class CampaignFeedController extends Notifier<FeedState> {
@@ -318,7 +317,9 @@ typedef ShopListQuery = ({String? district, String? category, String q, bool nea
 
 final shopListProvider = FutureProvider.autoDispose.family<List<PublicShop>, ShopListQuery>((ref, query) {
   final loc = ref.read(userLocationProvider);
-  return ref.watch(publicRepositoryProvider).shops(
+  return ref
+      .watch(publicRepositoryProvider)
+      .shops(
         district: query.district,
         category: query.category,
         q: query.q,
@@ -335,11 +336,9 @@ final flashDealsProvider = FutureProvider.autoDispose<List<Campaign>>((ref) asyn
   final link = ref.keepAlive();
   final timer = Timer(const Duration(minutes: 1), link.close);
   ref.onDispose(timer.cancel);
-  final page = await ref.watch(publicRepositoryProvider).campaigns(
-        CampaignFilter(district: district, sort: CampaignSort.endingSoon),
-        limit: 12,
-        flashOnly: true,
-      );
+  final page = await ref
+      .watch(publicRepositoryProvider)
+      .campaigns(CampaignFilter(district: district, sort: CampaignSort.endingSoon), limit: 12, flashOnly: true);
   return page.items;
 });
 
@@ -351,10 +350,9 @@ final endingSoonProvider = FutureProvider.autoDispose<List<Campaign>>((ref) asyn
   final link = ref.keepAlive();
   final timer = Timer(const Duration(minutes: 2), link.close);
   ref.onDispose(timer.cancel);
-  final page = await ref.watch(publicRepositoryProvider).campaigns(
-        CampaignFilter(district: district, category: category, sort: CampaignSort.endingSoon),
-        limit: 8,
-      );
+  final page = await ref
+      .watch(publicRepositoryProvider)
+      .campaigns(CampaignFilter(district: district, category: category, sort: CampaignSort.endingSoon), limit: 8);
   // Sadece 3 gün içinde bitenler şeritte gösterilir (anlık fırsatların kendi şeridi var)
   final limit = DateTime.now().add(const Duration(days: 3));
   return page.items.where((c) => c.endsAt.isBefore(limit) && !c.isFlash).toList();

@@ -33,18 +33,10 @@ class SubscriptionInfo {
 
   factory SubscriptionInfo.fromJson(Object? json) {
     final m = asMap(json);
-    return SubscriptionInfo(
-      endsAt: parseDate(m['endsAt']),
-      isActive: m['isActive'] == true,
-      daysLeft: parseInt(m['daysLeft']),
-    );
+    return SubscriptionInfo(endsAt: parseDate(m['endsAt']), isActive: m['isActive'] == true, daysLeft: parseInt(m['daysLeft']));
   }
 
-  Map<String, dynamic> toJson() => {
-        'endsAt': endsAt?.toUtc().toIso8601String(),
-        'isActive': isActive,
-        'daysLeft': daysLeft,
-      };
+  Map<String, dynamic> toJson() => {'endsAt': endsAt?.toUtc().toIso8601String(), 'isActive': isActive, 'daysLeft': daysLeft};
 
   @override
   bool operator ==(Object other) =>
@@ -64,10 +56,10 @@ class UserRole {
   static const admin = 'admin';
 
   static String label(String role) => switch (role) {
-        merchant => 'Esnaf',
-        admin => 'Admin',
-        _ => 'Müşteri',
-      };
+    merchant => 'Esnaf',
+    admin => 'Admin',
+    _ => 'Müşteri',
+  };
 }
 
 class AppUser {
@@ -124,16 +116,16 @@ class AppUser {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'role': role,
-        'adminRole': adminRole,
-        'phone': phone,
-        'isActive': isActive,
-        'mustChangePassword': mustChangePassword,
-        'termsAccepted': termsAccepted,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    'role': role,
+    'adminRole': adminRole,
+    'phone': phone,
+    'isActive': isActive,
+    'mustChangePassword': mustChangePassword,
+    'termsAccepted': termsAccepted,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -163,12 +155,12 @@ class ShopStatus {
   static const suspended = 'suspended';
 
   static String label(String status) => switch (status) {
-        pending => 'Onay Bekliyor',
-        approved => 'Onaylı',
-        rejected => 'Reddedildi',
-        suspended => 'Askıda',
-        _ => status,
-      };
+    pending => 'Onay Bekliyor',
+    approved => 'Onaylı',
+    rejected => 'Reddedildi',
+    suspended => 'Askıda',
+    _ => status,
+  };
 }
 
 /// Oturumda tutulan işletme özeti (/auth/me)
@@ -217,17 +209,17 @@ class ShopSummary {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'slug': slug,
-        'isVerified': isVerified,
-        'category': category,
-        'district': district,
-        'logoUrl': logoUrl,
-        'status': status,
-        'statusReason': statusReason,
-        'subscription': subscription.toJson(),
-      };
+    'id': id,
+    'name': name,
+    'slug': slug,
+    'isVerified': isVerified,
+    'category': category,
+    'district': district,
+    'logoUrl': logoUrl,
+    'status': status,
+    'statusReason': statusReason,
+    'subscription': subscription.toJson(),
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -433,15 +425,15 @@ class CampaignStatus {
   static const review = 'review';
 
   static String label(String s) => switch (s) {
-        active => 'Yayında',
-        scheduled => 'Planlı',
-        unpublished => 'Taslak',
-        expired => 'Süresi doldu',
-        hidden => 'Admin gizledi',
-        pendingReview => 'Onay bekliyor',
-        rejected => 'Reddedildi',
-        _ => s,
-      };
+    active => 'Yayında',
+    scheduled => 'Planlı',
+    unpublished => 'Taslak',
+    expired => 'Süresi doldu',
+    hidden => 'Admin gizledi',
+    pendingReview => 'Onay bekliyor',
+    rejected => 'Reddedildi',
+    _ => s,
+  };
 }
 
 /// Kampanya moderasyon durumu (onay akışı)
@@ -451,10 +443,10 @@ class ModerationStatus {
   static const rejected = 'rejected';
 
   static String label(String s) => switch (s) {
-        pending => 'Onay bekliyor',
-        rejected => 'Reddedildi',
-        _ => 'Onaylı',
-      };
+    pending => 'Onay bekliyor',
+    rejected => 'Reddedildi',
+    _ => 'Onaylı',
+  };
 }
 
 /// Vitrin: öne çıkan / sponsorlu
@@ -618,31 +610,31 @@ class Campaign {
 
   /// Stok güncellemesi sonrası yerel kopya (iyimser arayüz)
   Campaign copyWithStock(int stockLeft) => Campaign(
-        id: id,
-        title: title,
-        startsAt: startsAt,
-        endsAt: endsAt,
-        shop: shop,
-        status: status,
-        description: description,
-        oldPrice: oldPrice,
-        newPrice: newPrice,
-        discountPercent: discountPercent,
-        unit: unit,
-        image: image,
-        isPublished: isPublished,
-        isHiddenByAdmin: isHiddenByAdmin,
-        viewCount: viewCount,
-        callCount: callCount,
-        whatsappCount: whatsappCount,
-        createdAt: createdAt,
-        moderationStatus: moderationStatus,
-        moderationNote: moderationNote,
-        featured: featured,
-        isFlash: isFlash,
-        stockTotal: stockTotal,
-        stockLeft: stockLeft,
-      );
+    id: id,
+    title: title,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    shop: shop,
+    status: status,
+    description: description,
+    oldPrice: oldPrice,
+    newPrice: newPrice,
+    discountPercent: discountPercent,
+    unit: unit,
+    image: image,
+    isPublished: isPublished,
+    isHiddenByAdmin: isHiddenByAdmin,
+    viewCount: viewCount,
+    callCount: callCount,
+    whatsappCount: whatsappCount,
+    createdAt: createdAt,
+    moderationStatus: moderationStatus,
+    moderationNote: moderationNote,
+    featured: featured,
+    isFlash: isFlash,
+    stockTotal: stockTotal,
+    stockLeft: stockLeft,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -713,11 +705,6 @@ class Paginated<T> {
   factory Paginated.fromJson(Object? data, Map<String, dynamic>? meta, T Function(Object? json) parse) {
     final list = data is List ? data.map(parse).toList() : <T>[];
     final m = meta ?? const <String, dynamic>{};
-    return Paginated(
-      items: list,
-      page: parseInt(m['page'], 1),
-      hasMore: m['hasMore'] == true,
-      total: parseInt(m['total'], list.length),
-    );
+    return Paginated(items: list, page: parseInt(m['page'], 1), hasMore: m['hasMore'] == true, total: parseInt(m['total'], list.length));
   }
 }

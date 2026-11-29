@@ -47,9 +47,10 @@ class Api {
   /// Dosya adı benzersiz olduğu için CDN'de uzun süre önbelleğe alınabilir.
   Future<ImageRef> uploadImage({required String shopId, required String kind, required XFile file}) async {
     final name = file.name.toLowerCase();
-    final (ext, mime) = name.endsWith('.png')
-        ? ('png', 'image/png')
-        : name.endsWith('.webp')
+    final (ext, mime) =
+        name.endsWith('.png')
+            ? ('png', 'image/png')
+            : name.endsWith('.webp')
             ? ('webp', 'image/webp')
             : ('jpg', 'image/jpeg');
     final path = 'shops/$shopId/$kind-${DateTime.now().millisecondsSinceEpoch}-${_rand()}.$ext';
@@ -71,9 +72,10 @@ class Api {
   /// Yönetim paneli içerik görseli (banner vb.): `content/<kind>/<zaman>-<rastgele>.<uzantı>`
   Future<ImageRef> uploadContentImage({required String kind, required XFile file}) async {
     final name = file.name.toLowerCase();
-    final (ext, mime) = name.endsWith('.png')
-        ? ('png', 'image/png')
-        : name.endsWith('.webp')
+    final (ext, mime) =
+        name.endsWith('.png')
+            ? ('png', 'image/png')
+            : name.endsWith('.webp')
             ? ('webp', 'image/webp')
             : ('jpg', 'image/jpeg');
     final path = 'content/$kind/${DateTime.now().millisecondsSinceEpoch}-${_rand()}.$ext';

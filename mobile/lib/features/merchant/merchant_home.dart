@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -59,87 +60,152 @@ class _MerchantShellState extends ConsumerState<MerchantShell> {
       shell: shell,
       child: Scaffold(
         body: shell,
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
-          child: NavigationBar(
-            selectedIndex: shell.currentIndex,
-            onDestinationSelected: (i) {
-              if (i != shell.currentIndex) Haptics.selection();
-              shell.goBranch(i, initialLocation: i == shell.currentIndex);
-            },
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.local_offer_outlined), selectedIcon: Icon(Icons.local_offer_rounded), label: 'Kampanyalar'),
-              NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights_rounded), label: 'Görünürlük'),
-              NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront_rounded), label: 'İşletmem'),
-              NavigationDestination(icon: Icon(Icons.workspace_premium_outlined), selectedIcon: Icon(Icons.workspace_premium_rounded), label: 'Abonelik'),
-            ],
-          ),
+        bottomNavigationBar: AppBottomNav(
+          index: shell.currentIndex,
+          onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          items: const [
+            AppNavItem(icon: LucideIcons.tags, label: 'Kampanyalar'),
+            AppNavItem(icon: LucideIcons.chartNoAxesColumnIncreasing, label: 'Performans'),
+            AppNavItem(icon: LucideIcons.store, label: 'İşletmem'),
+            AppNavItem(icon: LucideIcons.creditCard, label: 'Abonelik'),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Tüm esnaf sekmelerinde AppBar sağ üst menüsü
+/// Tüm esnaf sekmelerinde AppBar sağ üstü: Ayarlar (gruplu ayar sayfası)
 class MerchantMenuButton extends ConsumerWidget {
   const MerchantMenuButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return PopupMenuButton<String>(
-      onSelected: (v) async {
-        switch (v) {
-          case 'customer':
-            context.go('/');
-          case 'refresh':
-            await ref.read(authControllerProvider.notifier).refreshMe();
-            ref.invalidate(myCampaignsProvider);
-            ref.invalidate(merchantShopProvider);
-            ref.invalidate(merchantSubscriptionProvider);
-            ref.invalidate(merchantStatsProvider);
-            ref.invalidate(merchantVisibilityProvider);
-            ref.invalidate(homeContentProvider);
-            unawaited(ref.read(metaProvider.notifier).load());
-          case 'password':
-            context.push('/change-password');
-          case 'faq':
-            context.push('/faq?audience=merchants');
-          case 'privacy':
-            context.push('/privacy-request');
-          case 'delete':
-            await showDeleteAccountDialog(context, ref);
-          case 'logout':
-            final ok = await confirmDialog(context, title: 'Çıkış yap', message: 'Hesabından çıkış yapılsın mı?', confirmLabel: 'Çıkış yap');
-            if (ok && context.mounted) {
-              context.go('/');
-              await ref.read(authControllerProvider.notifier).logout();
-            }
-        }
-      },
-      itemBuilder: (_) => [
-        _menuItem('customer', Icons.visibility_outlined, 'Müşteri görünümü'),
-        _menuItem('refresh', Icons.refresh, 'Yenile'),
-        _menuItem('password', Icons.lock_outline, 'Şifre değiştir'),
-        if (ref.read(metaProvider).flag(Flags.faq, audience: 'merchants')) _menuItem('faq', Icons.help_outline_rounded, 'Sık sorulan sorular'),
-        if (ref.read(metaProvider).flag(Flags.privacyRequests, audience: 'merchants'))
-          _menuItem('privacy', Icons.privacy_tip_outlined, 'Kişisel verilerim (KVKK)'),
-        _menuItem('logout', Icons.logout, 'Çıkış yap'),
-        _menuItem('delete', Icons.delete_forever_outlined, 'Hesabımı sil', color: AppColors.danger),
+    return IconButton(
+      tooltip: 'Ayarlar',
+      icon: const Icon(LucideIcons.settings),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => const _MerchantSettingsSheet(),
+      ),
+    );
+  }
+}
+
+class _MerchantSettingsSheet extends ConsumerWidget {
+  const _MerchantSettingsSheet();
+
+  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    Navigator.pop(context);
+    await ref.read(authControllerProvider.notifier).refreshMe();
+    ref.invalidate(myCampaignsProvider);
+    ref.invalidate(merchantShopProvider);
+    ref.invalidate(merchantSubscriptionProvider);
+    ref.invalidate(merchantStatsProvider);
+    ref.invalidate(merchantVisibilityProvider);
+    ref.invalidate(homeContentProvider);
+    unawaited(ref.read(metaProvider.notifier).load());
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final meta = ref.watch(metaProvider);
+    final shop = ref.watch(authControllerProvider.select((a) => a.shop));
+    void go(String route, {bool push = true}) {
+      Navigator.pop(context);
+      push ? context.push(route) : context.go(route);
+    }
+
+    return ListView(
+      shrinkWrap: true,
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        if (shop != null)
+          Row(
+            children: [
+              ShopAvatar(logoUrl: shop.logoUrl, radius: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(shop.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text('Esnaf hesabı', style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        SettingsGroup(
+          title: 'Panel',
+          children: [
+            SettingsTile(icon: LucideIcons.eye, color: AppColors.info, title: 'Müşteri görünümü', subtitle: 'Uygulamayı müşterinin gözünden gör', onTap: () => go('/', push: false)),
+            SettingsTile(icon: LucideIcons.refreshCw, color: AppColors.success, title: 'Verileri yenile', onTap: () => _refresh(context, ref)),
+          ],
+        ),
+        const _SheetHeader('Görünüm'),
+        const ThemeSelector(),
+        SettingsGroup(
+          title: 'Hesap',
+          children: [
+            SettingsTile(icon: LucideIcons.keyRound, color: AppColors.info, title: 'Şifre değiştir', onTap: () => go('/change-password')),
+            SettingsTile(
+              icon: LucideIcons.logOut,
+              color: AppColors.inkSoft,
+              title: 'Çıkış yap',
+              onTap: () async {
+                final ok = await confirmDialog(context, title: 'Çıkış yap', message: 'Hesabından çıkış yapılsın mı?', confirmLabel: 'Çıkış yap');
+                if (ok && context.mounted) {
+                  Navigator.pop(context);
+                  context.go('/');
+                  await ref.read(authControllerProvider.notifier).logout();
+                }
+              },
+            ),
+            SettingsTile(
+              icon: LucideIcons.trash2,
+              title: 'Hesabımı sil',
+              destructive: true,
+              onTap: () => showDeleteAccountDialog(context, ref),
+            ),
+          ],
+        ),
+        SettingsGroup(
+          title: 'Yardım',
+          children: [
+            if (meta.flag(Flags.faq, audience: 'merchants'))
+              SettingsTile(icon: LucideIcons.circleQuestionMark, color: AppColors.info, title: 'Sık sorulan sorular', onTap: () => go('/faq?audience=merchants')),
+            if (meta.supportWhatsapp != null)
+              SettingsTile(
+                icon: LucideIcons.messageCircle,
+                color: AppColors.success,
+                title: 'WhatsApp ile destek',
+                external: true,
+                onTap: () => openWhatsApp(context, meta.supportWhatsapp!),
+              ),
+            if (meta.flag(Flags.privacyRequests, audience: 'merchants'))
+              SettingsTile(icon: LucideIcons.shieldCheck, color: AppColors.inkSoft, title: 'Kişisel verilerim (KVKK)', onTap: () => go('/privacy-request')),
+          ],
+        ),
       ],
     );
   }
 }
 
-PopupMenuItem<String> _menuItem(String value, IconData icon, String label, {Color? color}) => PopupMenuItem<String>(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: color ?? AppColors.inkSoft),
-          const SizedBox(width: 12),
-          Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-        ],
-      ),
-    );
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+        child: Text(text.toUpperCase(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.9, color: AppColors.inkSoft)),
+      );
+}
 
 // ===========================================================================
 // Onaylanmamış işletme durumu (Onay Bekliyor / Reddedildi / Askıda)
@@ -186,47 +252,54 @@ class _MerchantStatusViewState extends ConsumerState<MerchantStatusView> {
     final meta = ref.watch(metaProvider);
     final (icon, color, title, body) = switch (shop.status) {
       ShopStatus.pending => (
-          Icons.mark_email_read_outlined,
-          AppColors.warning,
-          'Başvurun alındı',
-          'İşletme bilgilerini kontrol ediyoruz. Genellikle 1 iş günü içinde sonuçlanır.',
-        ),
+        LucideIcons.mailCheck,
+        AppColors.warning,
+        'Başvurun alındı',
+        'İşletme bilgilerini kontrol ediyoruz. Genellikle 1 iş günü içinde sonuçlanır.',
+      ),
       ShopStatus.rejected => (
-          Icons.error_outline,
-          AppColors.danger,
-          'Başvurunda düzeltme gerekiyor',
-          'Not: ${shop.statusReason ?? '-'}\n\nBilgilerini düzelttiğinde başvurun otomatik olarak tekrar incelenir.',
-        ),
+        LucideIcons.circleAlert,
+        AppColors.danger,
+        'Başvurunda düzeltme gerekiyor',
+        'Not: ${shop.statusReason ?? '-'}\n\nBilgilerini düzelttiğinde başvurun otomatik olarak tekrar incelenir.',
+      ),
       _ => (
-          Icons.block,
-          AppColors.danger,
-          'İşletmen geçici olarak durduruldu',
-          'Not: ${shop.statusReason ?? '-'}\n\nKampanyaların şu an müşterilere gösterilmiyor. Ayrıntı için bize ulaşabilirsin.',
-        ),
+        LucideIcons.ban,
+        AppColors.danger,
+        'İşletmen geçici olarak durduruldu',
+        'Not: ${shop.statusReason ?? '-'}\n\nKampanyaların şu an müşterilere gösterilmiyor. Ayrıntı için bize ulaşabilirsin.',
+      ),
     };
 
     final theme = Theme.of(context);
     final pending = shop.status == ShopStatus.pending;
     Widget step(int i, String label, {required bool done, required bool active}) => Row(
-          children: [
-            Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: done ? AppColors.success : (active ? AppColors.brand : AppColors.surfaceAlt),
-                shape: BoxShape.circle,
-              ),
-              child: done
-                  ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: done ? AppColors.success : (active ? AppColors.brand : AppColors.surfaceAlt),
+            shape: BoxShape.circle,
+          ),
+          child:
+              done
+                  ? const Icon(LucideIcons.check, size: 16, color: Colors.white)
                   : Text('$i', style: TextStyle(fontWeight: FontWeight.w800, color: active ? Colors.white : AppColors.inkSoft)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+              color: done || active ? AppColors.ink : AppColors.inkSoft,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(label, style: TextStyle(fontWeight: active ? FontWeight.w800 : FontWeight.w600, color: done || active ? AppColors.ink : AppColors.inkSoft)),
-            ),
-          ],
-        );
+          ),
+        ),
+      ],
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
@@ -247,7 +320,11 @@ class _MerchantStatusViewState extends ConsumerState<MerchantStatusView> {
           const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg), border: Border.all(color: AppColors.line)),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.line),
+            ),
             child: Column(
               children: [
                 step(1, 'Başvuru gönderildi', done: true, active: false),
@@ -271,7 +348,7 @@ class _MerchantStatusViewState extends ConsumerState<MerchantStatusView> {
         const SizedBox(height: 24),
         OutlinedButton.icon(
           onPressed: () => context.go('/merchant/shop'),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const Icon(LucideIcons.pencil),
           label: Text(shop.status == ShopStatus.rejected ? 'Bilgileri düzelt ve tekrar gönder' : 'İşletme bilgilerini düzenle'),
         ),
         const SizedBox(height: 8),
@@ -280,13 +357,13 @@ class _MerchantStatusViewState extends ConsumerState<MerchantStatusView> {
             await ref.read(authControllerProvider.notifier).refreshMe();
             if (context.mounted) showSnack(context, 'Durum güncellendi');
           },
-          icon: const Icon(Icons.refresh_rounded),
+          icon: const Icon(LucideIcons.refreshCw),
           label: const Text('Şimdi kontrol et'),
         ),
         if (shop.status == ShopStatus.suspended && meta.supportPhone != null) ...[
           TextButton.icon(
             onPressed: () => callPhone(context, meta.supportPhone!),
-            icon: const Icon(Icons.call_rounded),
+            icon: const Icon(LucideIcons.phone),
             label: const Text('Destek hattını ara'),
           ),
         ],
@@ -333,7 +410,10 @@ class MyCampaignsScreen extends ConsumerWidget {
     }
 
     if (shop == null) {
-      return Scaffold(appBar: AppBar(title: const Text('Kampanyalarım'), actions: const [MerchantMenuButton()]), body: const ListSkeleton(count: 4, height: 104));
+      return Scaffold(
+        appBar: AppBar(title: const Text('Kampanyalarım'), actions: const [MerchantMenuButton()]),
+        body: const ListSkeleton(count: 4, height: 104),
+      );
     }
 
     if (!shop.isApproved) {
@@ -352,14 +432,14 @@ class MyCampaignsScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text(shop.name),
           actions: const [MerchantMenuButton()],
-          bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final t in _tabs) Tab(text: t.$2)]),
+          bottom: PillTabBar(scrollable: true, tabs: [for (final t in _tabs) t.$2]),
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () async {
             final saved = await context.push<bool>('/merchant/campaigns/new');
             if (saved == true) ref.invalidate(myCampaignsProvider);
           },
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(LucideIcons.plus),
           label: const Text('Yeni kampanya'),
         ),
         body: Column(
@@ -367,9 +447,7 @@ class MyCampaignsScreen extends ConsumerWidget {
             _MerchantAnnouncements(district: shop.district),
             _SubscriptionBanner(subscription: shop.subscription),
             const _LiveNoteCard(),
-            Expanded(
-              child: TabBarView(children: [for (final t in _tabs) _CampaignTab(status: t.$1)]),
-            ),
+            Expanded(child: TabBarView(children: [for (final t in _tabs) _CampaignTab(status: t.$1)])),
           ],
         ),
       ),
@@ -380,16 +458,17 @@ class MyCampaignsScreen extends ConsumerWidget {
 void _showRequestSentDialog(BuildContext context) {
   showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      icon: Icon(Icons.mark_email_read_outlined, size: 48, color: AppColors.success),
-      title: const Text('Başvurun alındı'),
-      content: const Text(
-        'İşletme bilgilerini kontrol ediyoruz. Onaylanınca '
-        'kampanya eklemeye başlayabilirsin.\n\nBu sırada işletme bilgilerini düzenleyebilirsin.',
-        textAlign: TextAlign.center,
-      ),
-      actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
-    ),
+    builder:
+        (ctx) => AlertDialog(
+          icon: Icon(LucideIcons.mailCheck, size: 48, color: AppColors.success),
+          title: const Text('Başvurun alındı'),
+          content: const Text(
+            'İşletme bilgilerini kontrol ediyoruz. Onaylanınca '
+            'kampanya eklemeye başlayabilirsin.\n\nBu sırada işletme bilgilerini düzenleyebilirsin.',
+            textAlign: TextAlign.center,
+          ),
+          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
+        ),
   );
 }
 
@@ -398,44 +477,46 @@ void _showApprovedDialog(BuildContext context, ShopSummary shop, {bool reactivat
   if (reactivated) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(Icons.verified, size: 48, color: AppColors.success),
-        title: const Text('İşletmen yeniden yayında'),
-        content: Text(
-          sub.isActive
-              ? '${shop.name} tekrar yayında. Kampanyaların yeniden gösteriliyor.'
-              : '${shop.name} tekrar aktif, ancak aboneliğin bittiği için kampanyaların henüz görünmüyor. '
-                  'Abonelik sekmesinden bize ulaşabilirsin.',
-          textAlign: TextAlign.center,
-        ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
-      ),
+      builder:
+          (ctx) => AlertDialog(
+            icon: Icon(LucideIcons.badgeCheck, size: 48, color: AppColors.success),
+            title: const Text('İşletmen yeniden yayında'),
+            content: Text(
+              sub.isActive
+                  ? '${shop.name} tekrar yayında. Kampanyaların yeniden gösteriliyor.'
+                  : '${shop.name} tekrar aktif, ancak aboneliğin bittiği için kampanyaların henüz görünmüyor. '
+                      'Abonelik sekmesinden bize ulaşabilirsin.',
+              textAlign: TextAlign.center,
+            ),
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
+          ),
     );
     return;
   }
   showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      icon: Icon(Icons.verified, size: 48, color: AppColors.success),
-      title: const Text('İşletmen onaylandı! 🎉'),
-      content: Text(
-        sub.isActive
-            ? '${shop.name} artık aktif. ${sub.daysLeft} günlük ücretsiz deneme süreniz başladı; '
-                'ilk kampanyanı hemen ekleyebilirsin.'
-            : '${shop.name} artık yayında. İlk kampanyanı hemen ekleyebilirsin.',
-        textAlign: TextAlign.center,
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Sonra')),
-        FilledButton(
-          onPressed: () {
-            Navigator.pop(ctx);
-            context.push<bool>('/merchant/campaigns/new');
-          },
-          child: const Text('İlk kampanyamı ekle'),
+    builder:
+        (ctx) => AlertDialog(
+          icon: Icon(LucideIcons.badgeCheck, size: 48, color: AppColors.success),
+          title: const Text('İşletmen onaylandı! 🎉'),
+          content: Text(
+            sub.isActive
+                ? '${shop.name} artık aktif. ${sub.daysLeft} günlük ücretsiz deneme süreniz başladı; '
+                    'ilk kampanyanı hemen ekleyebilirsin.'
+                : '${shop.name} artık yayında. İlk kampanyanı hemen ekleyebilirsin.',
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Sonra')),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.push<bool>('/merchant/campaigns/new');
+              },
+              child: const Text('İlk kampanyamı ekle'),
+            ),
+          ],
         ),
-      ],
-    ),
   );
 }
 
@@ -491,10 +572,10 @@ class _SubscriptionBanner extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                Icon(Icons.info_outline_rounded, color: color),
+                Icon(LucideIcons.info, color: color),
                 const SizedBox(width: 10),
                 Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13.5))),
-                Icon(Icons.chevron_right_rounded, color: color),
+                Icon(LucideIcons.chevronRight, color: color),
               ],
             ),
           ),
@@ -537,8 +618,12 @@ class _LiveNoteCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Bugünün notu', style: TextStyle(fontSize: 11.5, color: AppColors.inkSoft, fontWeight: FontWeight.w700)),
-                      Text(note ?? 'Müşterilerine bugün kısa bir not bırak',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: note == null ? AppColors.inkSoft : AppColors.ink)),
+                      Text(
+                        note ?? 'Müşterilerine bugün kısa bir not bırak',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w700, color: note == null ? AppColors.inkSoft : AppColors.ink),
+                      ),
                     ],
                   ),
                 ),
@@ -637,7 +722,7 @@ class _LiveNoteSheetState extends ConsumerState<_LiveNoteSheet> {
             decoration: const InputDecoration(labelText: 'Not', hintText: 'Ör. Taze künefe çıktı'),
           ),
           const SizedBox(height: 8),
-          BusyButton(busy: _busy, onPressed: () => _save(_text.text.trim()), label: 'Paylaş', icon: Icons.check_rounded),
+          BusyButton(busy: _busy, onPressed: () => _save(_text.text.trim()), label: 'Paylaş', icon: LucideIcons.check),
           if (widget.current != null)
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
@@ -659,14 +744,22 @@ class _CampaignTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(myCampaignsProvider(status));
     return async.when(
-      loading: () => ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          Shimmer(
-            child: Column(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) const SizedBox(height: 10), const Skeleton(height: 104, radius: AppRadius.lg)]]),
+      loading:
+          () => ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              Shimmer(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < 4; i++) ...[
+                      if (i > 0) const SizedBox(height: 10),
+                      const Skeleton(height: 104, radius: AppRadius.lg),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
       error: (e, _) => ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(myCampaignsProvider(status))),
       data: (items) {
         if (items.isEmpty) {
@@ -677,7 +770,7 @@ class _CampaignTab extends ConsumerWidget {
               children: [
                 const SizedBox(height: 60),
                 EmptyView(
-                  icon: Icons.local_offer_outlined,
+                  icon: LucideIcons.tag,
                   title: status == CampaignStatus.active ? 'Yayında kampanyanız yok' : 'Bu bölümde kampanya yok',
                   subtitle: status == CampaignStatus.active ? 'Sağ alttaki "Kampanya Ekle" ile haftanın fırsatlarını paylaşın.' : null,
                 ),
@@ -705,13 +798,13 @@ class _MerchantCampaignTile extends ConsumerWidget {
   final Campaign campaign;
 
   Color _statusColor(String s) => switch (s) {
-        CampaignStatus.active => AppColors.success,
-        CampaignStatus.scheduled => AppColors.info,
-        CampaignStatus.hidden => AppColors.danger,
-        CampaignStatus.pendingReview => AppColors.warning,
-        CampaignStatus.rejected => AppColors.danger,
-        _ => AppColors.muted,
-      };
+    CampaignStatus.active => AppColors.success,
+    CampaignStatus.scheduled => AppColors.info,
+    CampaignStatus.hidden => AppColors.danger,
+    CampaignStatus.pendingReview => AppColors.warning,
+    CampaignStatus.rejected => AppColors.danger,
+    _ => AppColors.muted,
+  };
 
   Future<void> _run(BuildContext context, WidgetRef ref, Future<void> Function() action, String success) async {
     try {
@@ -751,15 +844,18 @@ class _MerchantCampaignTile extends ConsumerWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      AppNetworkImage(url: c.image?.url, placeholderIcon: Icons.local_offer_outlined),
+                      AppNetworkImage(url: c.image?.url, placeholderIcon: LucideIcons.tag),
                       if (c.isFlash)
                         Positioned(
                           left: 4,
                           top: 4,
                           child: Container(
                             padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(gradient: AppColors.flashGradient, borderRadius: BorderRadius.circular(AppRadius.pill)),
-                            child: const Icon(Icons.bolt_rounded, size: 13, color: Colors.white),
+                            decoration: BoxDecoration(
+                              gradient: AppColors.flashGradient,
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                            ),
+                            child: const Icon(LucideIcons.zap, size: 13, color: Colors.white),
                           ),
                         ),
                     ],
@@ -771,13 +867,23 @@ class _MerchantCampaignTile extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(c.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      c.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 4),
                     if (c.hasPrice)
                       Text('${formatPrice(c.newPrice!)}  ·  eski ${formatPrice(c.oldPrice!)}', style: theme.textTheme.bodySmall),
                     Text(
-                      c.isFlash ? 'Anlık fırsat · ${formatDateTime(c.endsAt)} bitiş' : '${formatShortDate(c.startsAt)} – ${formatShortDate(c.endsAt)}',
-                      style: theme.textTheme.bodySmall?.copyWith(color: c.isFlash ? AppColors.flash : AppColors.muted, fontWeight: c.isFlash ? FontWeight.w700 : null),
+                      c.isFlash
+                          ? 'Anlık fırsat · ${formatDateTime(c.endsAt)} bitiş'
+                          : '${formatShortDate(c.startsAt)} – ${formatShortDate(c.endsAt)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: c.isFlash ? AppColors.flash : AppColors.muted,
+                        fontWeight: c.isFlash ? FontWeight.w700 : null,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Wrap(
@@ -787,8 +893,8 @@ class _MerchantCampaignTile extends ConsumerWidget {
                       children: [
                         StatusChip(label: CampaignStatus.label(c.status), color: _statusColor(c.status)),
                         for (final (icon, count, tip) in [
-                          (Icons.visibility_outlined, c.viewCount, 'görüntülenme'),
-                          (Icons.call_outlined, c.callCount + c.whatsappCount, 'arama / WhatsApp'),
+                          (LucideIcons.eye, c.viewCount, 'görüntülenme'),
+                          (LucideIcons.phone, c.callCount + c.whatsappCount, 'arama / WhatsApp'),
                         ])
                           Tooltip(
                             message: '$count $tip',
@@ -803,19 +909,20 @@ class _MerchantCampaignTile extends ConsumerWidget {
                           ),
                       ],
                     ),
-                    if (c.hasStock && c.status != CampaignStatus.expired) ...[
-                      const SizedBox(height: 8),
-                      _StockControl(campaign: c),
-                    ],
+                    if (c.hasStock && c.status != CampaignStatus.expired) ...[const SizedBox(height: 8), _StockControl(campaign: c)],
                     if (c.status == CampaignStatus.rejected && c.moderationNote != null) ...[
                       const SizedBox(height: 6),
-                      Text('Red sebebi: ${c.moderationNote}',
-                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger, fontWeight: FontWeight.w700)),
+                      Text(
+                        'Red sebebi: ${c.moderationNote}',
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger, fontWeight: FontWeight.w700),
+                      ),
                       Text('Düzenleyip kaydedince tekrar incelenir.', style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
                     ] else if (c.status == CampaignStatus.pendingReview) ...[
                       const SizedBox(height: 6),
-                      Text('Yönetici onayından sonra müşterilere gösterilecek.',
-                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600)),
+                      Text(
+                        'Yönetici onayından sonra müşterilere gösterilecek.',
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
+                      ),
                     ],
                   ],
                 ),
@@ -826,27 +933,41 @@ class _MerchantCampaignTile extends ConsumerWidget {
                     case 'edit':
                       await edit();
                     case 'publish':
-                      await _run(context, ref, () => repo.setPublished(c.id, !c.isPublished), c.isPublished ? 'Yayından kaldırıldı' : 'Yayına alındı');
+                      await _run(
+                        context,
+                        ref,
+                        () => repo.setPublished(c.id, !c.isPublished),
+                        c.isPublished ? 'Yayından kaldırıldı' : 'Yayına alındı',
+                      );
                     case 'duplicate':
                       await _run(
                         context,
                         ref,
                         () => repo.duplicate(c.id),
-                        ref.read(metaProvider).campaignApproval ? 'Kampanya kopyalandı, onaydan sonra yayına çıkacak' : 'Kampanya kopyalandı ve yayına alındı',
+                        ref.read(metaProvider).campaignApproval
+                            ? 'Kampanya kopyalandı, onaydan sonra yayına çıkacak'
+                            : 'Kampanya kopyalandı ve yayına alındı',
                       );
                     case 'delete':
-                      final ok = await confirmDialog(context, title: 'Kampanyayı sil', message: '"${c.title}" kalıcı olarak silinsin mi?', confirmLabel: 'Sil', destructive: true);
+                      final ok = await confirmDialog(
+                        context,
+                        title: 'Kampanyayı sil',
+                        message: '"${c.title}" kalıcı olarak silinsin mi?',
+                        confirmLabel: 'Sil',
+                        destructive: true,
+                      );
                       if (ok && context.mounted) await _run(context, ref, () => repo.deleteCampaign(c.id), 'Kampanya silindi');
                   }
                 },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-                  if (c.status != CampaignStatus.expired)
-                    PopupMenuItem(value: 'publish', child: Text(c.isPublished ? 'Yayından kaldır' : 'Yayına al')),
-                  if (ref.read(metaProvider).flag(Flags.campaignDuplicate, audience: 'merchants'))
-                    const PopupMenuItem(value: 'duplicate', child: Text('Kopyala (yeni dönem için)')),
-                  PopupMenuItem(value: 'delete', child: Text('Sil', style: TextStyle(color: AppColors.danger))),
-                ],
+                itemBuilder:
+                    (_) => [
+                      const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
+                      if (c.status != CampaignStatus.expired)
+                        PopupMenuItem(value: 'publish', child: Text(c.isPublished ? 'Yayından kaldır' : 'Yayına al')),
+                      if (ref.read(metaProvider).flag(Flags.campaignDuplicate, audience: 'merchants'))
+                        const PopupMenuItem(value: 'duplicate', child: Text('Kopyala (yeni dönem için)')),
+                      PopupMenuItem(value: 'delete', child: Text('Sil', style: TextStyle(color: AppColors.danger))),
+                    ],
               ),
             ],
           ),
@@ -917,23 +1038,33 @@ class _StockControlState extends ConsumerState<_StockControl> {
   Widget build(BuildContext context) {
     final soldOut = _left == 0;
     Widget btn(IconData icon, VoidCallback? onTap) => SizedBox(
-          width: 32,
-          height: 32,
-          child: IconButton.filledTonal(padding: EdgeInsets.zero, iconSize: 18, onPressed: onTap, icon: Icon(icon)),
-        );
+      width: 32,
+      height: 32,
+      child: IconButton.filledTonal(padding: EdgeInsets.zero, iconSize: 18, onPressed: onTap, icon: Icon(icon)),
+    );
     return Row(
       children: [
-        Icon(Icons.inventory_2_outlined, size: 16, color: soldOut ? AppColors.danger : AppColors.inkSoft),
+        Icon(LucideIcons.package, size: 16, color: soldOut ? AppColors.danger : AppColors.inkSoft),
         const SizedBox(width: 6),
-        Text(soldOut ? 'Tükendi' : '$_left / $_total',
-            style: TextStyle(fontWeight: FontWeight.w800, color: soldOut ? AppColors.danger : AppColors.ink, fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(
+          soldOut ? 'Tükendi' : '$_left / $_total',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: soldOut ? AppColors.danger : AppColors.ink,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
         const Spacer(),
-        btn(Icons.remove_rounded, soldOut ? null : () => _set(_left - 1)),
+        btn(LucideIcons.minus, soldOut ? null : () => _set(_left - 1)),
         const SizedBox(width: 6),
-        btn(Icons.add_rounded, _left >= _total ? null : () => _set(_left + 1)),
+        btn(LucideIcons.plus, _left >= _total ? null : () => _set(_left + 1)),
         const SizedBox(width: 6),
         TextButton(
-          style: TextButton.styleFrom(minimumSize: const Size(0, 32), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: AppColors.danger),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 32),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            foregroundColor: AppColors.danger,
+          ),
           onPressed: soldOut ? null : () => _set(0),
           child: const Text('Tükendi'),
         ),

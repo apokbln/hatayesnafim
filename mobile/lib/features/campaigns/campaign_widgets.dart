@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +19,14 @@ import 'campaign_providers.dart';
 String campaignHeroTag(String id) => 'campaign-image-$id';
 
 /// Yol tarifi: dokunuş esnafın görünürlük raporuna sayılır (kişi bilgisi tutulmaz)
-void openShopDirections(BuildContext context, WidgetRef ref, {required String shopId, required double lat, required double lng, String? label}) {
+void openShopDirections(
+  BuildContext context,
+  WidgetRef ref, {
+  required String shopId,
+  required double lat,
+  required double lng,
+  String? label,
+}) {
   Haptics.light();
   ref.read(engagementRepositoryProvider).track('directions', shopId: shopId);
   openDirections(context, lat, lng, label: label);
@@ -43,8 +51,12 @@ class LiveNoteBadge extends StatelessWidget {
           Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(note, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: compact ? 11.5 : 12.5)),
+            child: Text(
+              note,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: compact ? 11.5 : 12.5),
+            ),
           ),
         ],
       ),
@@ -74,8 +86,11 @@ class PriceRow extends StatelessWidget {
         Text.rich(
           TextSpan(
             text: formatPrice(campaign.newPrice!),
-            style: (large ? theme.textTheme.headlineMedium : theme.textTheme.titleLarge)
-                ?.copyWith(color: AppColors.brand, fontWeight: FontWeight.w800, letterSpacing: -0.6),
+            style: (large ? theme.textTheme.headlineMedium : theme.textTheme.titleLarge)?.copyWith(
+              color: AppColors.brand,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+            ),
             children: [
               if (unit.isNotEmpty)
                 TextSpan(text: unit, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft, fontWeight: FontWeight.w600)),
@@ -140,10 +155,12 @@ class FlashBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.bolt_rounded, size: compact ? 12 : 14, color: Colors.white),
+          Icon(LucideIcons.zap, size: compact ? 12 : 14, color: Colors.white),
           const SizedBox(width: 2),
-          Text(compact ? 'ANLIK' : 'ANLIK FIRSAT',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: compact ? 10 : 11, letterSpacing: 0.4)),
+          Text(
+            compact ? 'ANLIK' : 'ANLIK FIRSAT',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: compact ? 10 : 11, letterSpacing: 0.4),
+          ),
         ],
       ),
     );
@@ -197,7 +214,7 @@ class EndsInChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(live ? Icons.timer_outlined : Icons.schedule_rounded, size: 14, color: fg),
+          Icon(live ? LucideIcons.timer : LucideIcons.clock, size: 14, color: fg),
           const SizedBox(width: 4),
           live ? LiveCountdown(endsAt: endsAt, style: style) : Text(endsInLabel(endsAt), style: style),
         ],
@@ -225,7 +242,7 @@ class StockBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(left == 0 ? Icons.remove_shopping_cart_outlined : Icons.inventory_2_outlined, size: dense ? 13 : 15, color: color),
+            Icon(left == 0 ? LucideIcons.packageX : LucideIcons.package, size: dense ? 13 : 15, color: color),
             const SizedBox(width: 4),
             Text(
               left == 0 ? 'Tükendi' : (low ? 'Son $left adet!' : '$left / ${campaign.stockTotal} adet kaldı'),
@@ -279,7 +296,7 @@ class SaveButton extends ConsumerWidget {
       duration: const Duration(milliseconds: 220),
       transitionBuilder: (child, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: child),
       child: Icon(
-        saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+        saved ? Icons.favorite_rounded : LucideIcons.heart,
         key: ValueKey(saved),
         size: size,
         color: saved ? AppColors.urgent : (onImage ? AppColors.ink : AppColors.inkSoft),
@@ -288,13 +305,18 @@ class SaveButton extends ConsumerWidget {
     return Semantics(
       button: true,
       label: saved ? 'Kaydedilenlerden çıkar' : 'Kaydet',
-      child: onImage
-          ? Material(
-              color: AppColors.surface.withValues(alpha: 0.92),
-              shape: const CircleBorder(),
-              child: InkWell(customBorder: const CircleBorder(), onTap: toggle, child: Padding(padding: const EdgeInsets.all(8), child: icon)),
-            )
-          : IconButton(onPressed: toggle, icon: icon, tooltip: saved ? 'Kaydedilenlerden çıkar' : 'Kaydet'),
+      child:
+          onImage
+              ? Material(
+                color: AppColors.surface.withValues(alpha: 0.92),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: toggle,
+                  child: Padding(padding: const EdgeInsets.all(8), child: icon),
+                ),
+              )
+              : IconButton(onPressed: toggle, icon: icon, tooltip: saved ? 'Kaydedilenlerden çıkar' : 'Kaydet'),
     );
   }
 }
@@ -331,19 +353,20 @@ class FollowButton extends ConsumerWidget {
     }
 
     final label = following ? 'Takiptesin' : 'Takip et';
-    final icon = following ? Icons.notifications_active_rounded : Icons.add_rounded;
-    final style = following
-        ? OutlinedButton.styleFrom(
-            minimumSize: Size(0, compact ? 36 : 44),
-            padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
-            foregroundColor: AppColors.ink,
-          )
-        : FilledButton.styleFrom(
-            minimumSize: Size(0, compact ? 36 : 44),
-            padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
-            backgroundColor: AppColors.ink,
-            foregroundColor: AppColors.surface,
-          );
+    final icon = following ? LucideIcons.bellRing : LucideIcons.plus;
+    final style =
+        following
+            ? OutlinedButton.styleFrom(
+              minimumSize: Size(0, compact ? 36 : 44),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
+              foregroundColor: AppColors.ink,
+            )
+            : FilledButton.styleFrom(
+              minimumSize: Size(0, compact ? 36 : 44),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
+              backgroundColor: AppColors.ink,
+              foregroundColor: AppColors.surface,
+            );
     final child = AnimatedSwitcher(
       duration: const Duration(milliseconds: 200),
       child: Row(
@@ -379,7 +402,7 @@ class DistanceLabel extends ConsumerWidget {
     if (!withIcon) return text;
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [Icon(Icons.near_me_rounded, size: 12, color: AppColors.inkSoft), const SizedBox(width: 3), text],
+      children: [Icon(LucideIcons.navigation, size: 12, color: AppColors.inkSoft), const SizedBox(width: 3), text],
     );
   }
 }
@@ -418,7 +441,7 @@ class _ShopLine extends ConsumerWidget {
           ),
         ],
         const SizedBox(width: 8),
-        Icon(Icons.location_on_rounded, size: 13, color: AppColors.inkSoft),
+        Icon(LucideIcons.mapPin, size: 13, color: AppColors.inkSoft),
         const SizedBox(width: 2),
         Flexible(
           flex: 2,
@@ -431,7 +454,12 @@ class _ShopLine extends ConsumerWidget {
         ),
         if (shop.lat != null) ...[
           const SizedBox(width: 6),
-          DistanceLabel(lat: shop.lat, lng: shop.lng, withIcon: false, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft, fontWeight: FontWeight.w700)),
+          DistanceLabel(
+            lat: shop.lat,
+            lng: shop.lng,
+            withIcon: false,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft, fontWeight: FontWeight.w700),
+          ),
         ],
       ],
     );
@@ -586,8 +614,10 @@ class CampaignListTile extends ConsumerWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(AppRadius.pill)),
-                          child: Text('%${c.discountPercent}',
-                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                          child: Text(
+                            '%${c.discountPercent}',
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900),
+                          ),
                         ),
                       ),
                   ],
@@ -629,33 +659,33 @@ class CampaignListTile extends ConsumerWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: c.hasPrice
-                              ? Text.rich(
-                                  TextSpan(children: [
+                          child:
+                              c.hasPrice
+                                  ? Text.rich(
                                     TextSpan(
-                                      text: formatPrice(c.newPrice!),
-                                      style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w800, fontSize: 16),
+                                      children: [
+                                        TextSpan(
+                                          text: formatPrice(c.newPrice!),
+                                          style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w800, fontSize: 16),
+                                        ),
+                                        const TextSpan(text: '  '),
+                                        TextSpan(
+                                          text: formatPrice(c.oldPrice!),
+                                          style: TextStyle(color: AppColors.inkSoft, decoration: TextDecoration.lineThrough, fontSize: 12),
+                                        ),
+                                      ],
                                     ),
-                                    const TextSpan(text: '  '),
-                                    TextSpan(
-                                      text: formatPrice(c.oldPrice!),
-                                      style: TextStyle(color: AppColors.inkSoft, decoration: TextDecoration.lineThrough, fontSize: 12),
-                                    ),
-                                  ]),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                )
-                              : const SizedBox.shrink(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  )
+                                  : const SizedBox.shrink(),
                         ),
                         const SizedBox(width: 8),
                         _EndsInTag(endsAt: c.endsAt, live: c.isFlash),
                       ],
                     ),
                     if (c.hasStock) ...[const SizedBox(height: 8), StockBar(campaign: c, dense: true)],
-                    if (showShop) ...[
-                      const SizedBox(height: 10),
-                      _ShopLine(shop: c.shop, avatarRadius: 9),
-                    ],
+                    if (showShop) ...[const SizedBox(height: 10), _ShopLine(shop: c.shop, avatarRadius: 9)],
                   ],
                 ),
               ),
@@ -688,7 +718,7 @@ class _EndsInTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(live ? Icons.timer_outlined : Icons.schedule_rounded, size: 12, color: color),
+          Icon(live ? LucideIcons.timer : LucideIcons.clock, size: 12, color: color),
           const SizedBox(width: 3),
           live ? LiveCountdown(endsAt: endsAt, style: style) : Text(endsInLabel(endsAt), style: style),
         ],
@@ -747,8 +777,12 @@ class EndingSoonCard extends ConsumerWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(c.shop.name,
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5)),
+                          child: Text(
+                            c.shop.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5),
+                          ),
                         ),
                         if (c.shop.isVerified) ...[const SizedBox(width: 3), const VerifiedBadge(size: 13)],
                       ],
@@ -783,7 +817,11 @@ class FlashDealCard extends ConsumerWidget {
         onTap: () => _openCampaign(context, ref, c),
         child: Container(
           padding: const EdgeInsets.all(1.6),
-          decoration: BoxDecoration(gradient: AppColors.flashGradient, borderRadius: BorderRadius.circular(AppRadius.lg + 2), boxShadow: kSoftShadow),
+          decoration: BoxDecoration(
+            gradient: AppColors.flashGradient,
+            borderRadius: BorderRadius.circular(AppRadius.lg + 2),
+            boxShadow: kSoftShadow,
+          ),
           child: Container(
             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
             clipBehavior: Clip.antiAlias,
@@ -814,10 +852,15 @@ class FlashDealCard extends ConsumerWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(c.shop.name,
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5)),
+                            child: Text(
+                              c.shop.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.inkSoft, fontSize: 12.5),
+                            ),
                           ),
-                          if (c.hasPrice) Text(formatPrice(c.newPrice!), style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w900)),
+                          if (c.hasPrice)
+                            Text(formatPrice(c.newPrice!), style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w900)),
                         ],
                       ),
                       if (c.hasStock) ...[const SizedBox(height: 8), StockBar(campaign: c, dense: true)],
@@ -948,7 +991,7 @@ class DistrictSelectorButton extends ConsumerWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(AppRadius.sm)),
-              child: const Icon(Icons.location_on_rounded, color: Colors.white, size: 21),
+              child: const Icon(LucideIcons.mapPin, color: Colors.white, size: 21),
             ),
             const SizedBox(width: 10),
             Flexible(
@@ -961,10 +1004,13 @@ class DistrictSelectorButton extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: Text(label,
-                            overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                        child: Text(
+                          label,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink),
+                        ),
                       ),
-                      Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.ink),
+                      Icon(LucideIcons.chevronDown, color: AppColors.ink),
                     ],
                   ),
                 ],
@@ -1003,27 +1049,25 @@ Future<void> showDistrictPicker(BuildContext context, WidgetRef ref) {
     isScrollControlled: true,
     useSafeArea: true,
     constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
-    builder: (ctx) => SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(ctx).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Hangi ilçedesin?', style: Theme.of(ctx).textTheme.titleLarge),
-          const SizedBox(height: 4),
-          Text('Seçtiğin ilçedeki kampanyaları gösterelim', style: TextStyle(color: AppColors.inkSoft)),
-          const SizedBox(height: 18),
-          Wrap(
-            spacing: 8,
-            runSpacing: 10,
+    builder:
+        (ctx) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(ctx).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              chip(ctx, null, 'Tüm Hatay'),
-              for (final d in meta.districts) chip(ctx, d.key, d.label),
+              Text('Hangi ilçedesin?', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text('Seçtiğin ilçedeki kampanyaları gösterelim', style: TextStyle(color: AppColors.inkSoft)),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 8,
+                runSpacing: 10,
+                children: [chip(ctx, null, 'Tüm Hatay'), for (final d in meta.districts) chip(ctx, d.key, d.label)],
+              ),
             ],
           ),
-        ],
-      ),
-    ),
+        ),
   );
 }
 
@@ -1078,10 +1122,7 @@ class CategoryChipBar extends ConsumerWidget {
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        children: [
-          chip(null, 'Tümü', Icons.apps_rounded),
-          for (final c in categories) chip(c.key, c.label, categoryIcon(c.key)),
-        ],
+        children: [chip(null, 'Tümü', LucideIcons.layoutGrid), for (final c in categories) chip(c.key, c.label, categoryIcon(c.key))],
       ),
     );
   }
@@ -1108,21 +1149,21 @@ class ShopContactCard extends ConsumerWidget {
     final fullAddress = '${parts.join(', ')}, $districtLabel / Hatay';
 
     Widget infoRow(IconData icon, String text, {Widget? trailing}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppRadius.sm)),
-                child: Icon(icon, size: 18, color: AppColors.inkSoft),
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: Padding(padding: const EdgeInsets.only(top: 7), child: Text(text, style: theme.textTheme.bodyMedium))),
-              if (trailing != null) trailing,
-            ],
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppRadius.sm)),
+            child: Icon(icon, size: 18, color: AppColors.inkSoft),
           ),
-        );
+          const SizedBox(width: 12),
+          Expanded(child: Padding(padding: const EdgeInsets.only(top: 7), child: Text(text, style: theme.textTheme.bodyMedium))),
+          if (trailing != null) trailing,
+        ],
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -1177,7 +1218,7 @@ class ShopContactCard extends ConsumerWidget {
           const Divider(),
           const SizedBox(height: 6),
           infoRow(
-            Icons.place_rounded,
+            LucideIcons.mapPin,
             fullAddress,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1186,13 +1227,13 @@ class ShopContactCard extends ConsumerWidget {
                   IconButton(
                     tooltip: 'Yol tarifi',
                     visualDensity: VisualDensity.compact,
-                    icon: Icon(Icons.directions_rounded, size: 20, color: AppColors.info),
+                    icon: Icon(LucideIcons.route, size: 20, color: AppColors.info),
                     onPressed: () => openShopDirections(context, ref, shopId: shop.id, lat: shop.lat!, lng: shop.lng!, label: shop.name),
                   ),
                 IconButton(
                   tooltip: 'Adresi kopyala',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.copy_rounded, size: 18, color: AppColors.inkSoft),
+                  icon: Icon(LucideIcons.copy, size: 18, color: AppColors.inkSoft),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: fullAddress));
                     Haptics.selection();
@@ -1202,7 +1243,7 @@ class ShopContactCard extends ConsumerWidget {
               ],
             ),
           ),
-          infoRow(Icons.call_rounded, formatPhone(shop.phone)),
+          infoRow(LucideIcons.phone, formatPhone(shop.phone)),
           if (showActions) ...[
             const SizedBox(height: 12),
             ContactButtons(shopId: shop.id, phone: shop.phone, whatsapp: shop.whatsapp, whatsappText: whatsappText),
@@ -1239,7 +1280,7 @@ class ContactButtons extends ConsumerWidget {
               track('call');
               callPhone(context, phone);
             },
-            icon: const Icon(Icons.call_rounded),
+            icon: const Icon(LucideIcons.phone),
             label: const Text('Ara'),
           ),
         ),
@@ -1253,7 +1294,7 @@ class ContactButtons extends ConsumerWidget {
                 track('whatsapp');
                 openWhatsApp(context, whatsapp!, text: whatsappText);
               },
-              icon: const Icon(Icons.chat_rounded),
+              icon: const Icon(LucideIcons.messageCircle),
               label: const Text('WhatsApp'),
             ),
           ),

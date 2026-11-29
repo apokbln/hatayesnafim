@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -168,10 +169,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
             controller: _controller,
             itemCount: banners.length,
             onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (_, i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: _BannerCard(banner: banners[i]),
-            ),
+            itemBuilder: (_, i) => Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: _BannerCard(banner: banners[i])),
           ),
         ),
         if (banners.length > 1) ...[
@@ -185,10 +183,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   width: i == _page ? 18 : 6,
                   height: 6,
-                  decoration: BoxDecoration(
-                    color: i == _page ? AppColors.brand : AppColors.line,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
+                  decoration: BoxDecoration(color: i == _page ? AppColors.brand : AppColors.line, borderRadius: BorderRadius.circular(3)),
                 ),
             ],
           ),
@@ -320,10 +315,10 @@ class AnnouncementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, icon) = switch (item.kind) {
-      'success' => (AppColors.success, Icons.check_circle_outline_rounded),
-      'warning' => (AppColors.warning, Icons.warning_amber_rounded),
-      'promo' => (AppColors.brand, Icons.local_fire_department_rounded),
-      _ => (AppColors.info, Icons.campaign_outlined),
+      'success' => (AppColors.success, LucideIcons.circleCheck),
+      'warning' => (AppColors.warning, LucideIcons.triangleAlert),
+      'promo' => (AppColors.brand, LucideIcons.flame),
+      _ => (AppColors.info, LucideIcons.megaphone),
     };
     final hasLink = item.linkType != 'none' && (item.linkValue?.isNotEmpty ?? false);
     return Material(
@@ -360,7 +355,7 @@ class AnnouncementCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Kapat',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.close_rounded, size: 18, color: AppColors.inkSoft),
+                  icon: Icon(LucideIcons.x, size: 18, color: AppColors.inkSoft),
                   onPressed: onDismiss,
                 ),
             ],
@@ -390,16 +385,18 @@ class FeaturedStrip extends ConsumerWidget {
         SectionHeader(
           title: 'Haftanın vitrini',
           subtitle: hasSponsored ? 'Sponsorlu ve öne çıkan kampanyalar' : 'Öne çıkan kampanyalar',
-          icon: Icons.star_rounded,
+          icon: LucideIcons.star,
           iconColor: AppColors.warning,
           padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
-          trailing: hasSponsored
-              ? IconButton(
-                  tooltip: 'Sponsorlu nedir?',
-                  icon: Icon(Icons.info_outline_rounded, size: 20, color: AppColors.inkSoft),
-                  onPressed: () => showSnack(context, 'Sponsorlu kampanyalar ücretli vitrin alanındadır ve her oturumda adil sırayla döner.'),
-                )
-              : null,
+          trailing:
+              hasSponsored
+                  ? IconButton(
+                    tooltip: 'Sponsorlu nedir?',
+                    icon: Icon(LucideIcons.info, size: 20, color: AppColors.inkSoft),
+                    onPressed:
+                        () => showSnack(context, 'Sponsorlu kampanyalar ücretli vitrin alanındadır ve her oturumda adil sırayla döner.'),
+                  )
+                  : null,
         ),
         SizedBox(
           height: 214,
@@ -408,11 +405,12 @@ class FeaturedStrip extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => ImpressionMarker(
-              shopId: items[i].shop.id,
-              scope: scope,
-              child: EndingSoonCard(key: ValueKey(items[i].id), campaign: items[i], width: 230),
-            ),
+            itemBuilder:
+                (_, i) => ImpressionMarker(
+                  shopId: items[i].shop.id,
+                  scope: scope,
+                  child: EndingSoonCard(key: ValueKey(items[i].id), campaign: items[i], width: 230),
+                ),
           ),
         ),
       ],

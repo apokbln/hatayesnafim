@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,10 +17,10 @@ final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
   ThemeMode build() => switch (ref.watch(sharedPrefsProvider).getString(PrefKeys.themeMode)) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
 
   void set(ThemeMode mode) {
     if (mode == state) return;
@@ -79,9 +80,12 @@ class _HatayAppState extends ConsumerState<HatayApp> {
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         final content = child ?? const SizedBox.shrink();
-        return MediaQuery(
-          data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2)),
-          child: widget.gate != null ? widget.gate!(content) : content,
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: systemBarsFor(AppColors.palette),
+          child: MediaQuery(
+            data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2)),
+            child: widget.gate != null ? widget.gate!(content) : content,
+          ),
         );
       },
       locale: const Locale('tr', 'TR'),

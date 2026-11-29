@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
@@ -54,9 +55,10 @@ class _AppGateState extends ConsumerState<AppGate> {
       _poll = null;
     }
 
-    final Widget? overlay = meta.maintenance
-        ? MaintenanceScreen(meta: meta, onRetry: _reload)
-        : meta.isUpdateRequired(kAppVersion)
+    final Widget? overlay =
+        meta.maintenance
+            ? MaintenanceScreen(meta: meta, onRetry: _reload)
+            : meta.isUpdateRequired(kAppVersion)
             ? UpdateRequiredScreen(meta: meta)
             : null;
     if (overlay == null) return widget.child;
@@ -87,16 +89,17 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   @override
   Widget build(BuildContext context) {
     final meta = widget.meta;
-    final message = (meta.maintenanceMessage?.trim().isNotEmpty ?? false)
-        ? meta.maintenanceMessage!
-        : 'Uygulamayı iyileştirmek için kısa bir çalışma yapıyoruz. Birazdan tekrar dene.';
+    final message =
+        (meta.maintenanceMessage?.trim().isNotEmpty ?? false)
+            ? meta.maintenanceMessage!
+            : 'Uygulamayı iyileştirmek için kısa bir çalışma yapıyoruz. Birazdan tekrar dene.';
     return _GateScaffold(
-      icon: Icons.construction_rounded,
+      icon: LucideIcons.construction,
       color: AppColors.warning,
       title: 'Kısa bir bakımdayız',
       message: message,
       actions: [
-        BusyButton(busy: _busy, onPressed: _retry, label: 'Tekrar dene', icon: Icons.refresh_rounded),
+        BusyButton(busy: _busy, onPressed: _retry, label: 'Tekrar dene', icon: LucideIcons.refreshCw),
         if (meta.supportWhatsapp != null || meta.supportPhone != null) ...[
           const SizedBox(height: 10),
           Row(
@@ -105,7 +108,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => callPhone(context, meta.supportPhone!),
-                    icon: const Icon(Icons.call_outlined),
+                    icon: const Icon(LucideIcons.phone),
                     label: Text(formatPhone(meta.supportPhone!), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
@@ -114,7 +117,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => openWhatsApp(context, meta.supportWhatsapp!),
-                    icon: const Icon(Icons.chat_outlined),
+                    icon: const Icon(LucideIcons.messageCircle),
                     label: const Text('WhatsApp'),
                   ),
                 ),
@@ -135,26 +138,28 @@ class UpdateRequiredScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = defaultTargetPlatform == TargetPlatform.iOS ? meta.storeUrlIos : meta.storeUrlAndroid;
     return _GateScaffold(
-      icon: Icons.system_update_rounded,
+      icon: LucideIcons.download,
       color: AppColors.brand,
       title: 'Yeni sürüm gerekli',
-      message: 'Uygulamayı kullanmaya devam etmek için en son sürüme güncelleyin. '
+      message:
+          'Uygulamayı kullanmaya devam etmek için en son sürüme güncelleyin. '
           '(Yüklü sürüm: ${kAppVersion.split('+').first} · Gereken: ${meta.minAppVersion})',
       actions: [
         SizedBox(
           width: double.infinity,
           height: 50,
           child: FilledButton.icon(
-            onPressed: url == null
-                ? null
-                : () async {
-                    var ok = false;
-                    try {
-                      ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                    } catch (_) {}
-                    if (!ok && context.mounted) showSnack(context, 'Mağaza açılamadı', error: true);
-                  },
-            icon: const Icon(Icons.download_rounded),
+            onPressed:
+                url == null
+                    ? null
+                    : () async {
+                      var ok = false;
+                      try {
+                        ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                      } catch (_) {}
+                      if (!ok && context.mounted) showSnack(context, 'Mağaza açılamadı', error: true);
+                    },
+            icon: const Icon(LucideIcons.download),
             label: Text(url == null ? 'Uygulama mağazasından güncelleyin' : 'Şimdi güncelle'),
           ),
         ),
@@ -197,7 +202,11 @@ class _GateScaffold extends StatelessWidget {
                   const SizedBox(height: 22),
                   Text(title, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
                   const SizedBox(height: 10),
-                  Text(message, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.inkSoft, height: 1.5)),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.inkSoft, height: 1.5),
+                  ),
                   const SizedBox(height: 28),
                   ...actions,
                 ],

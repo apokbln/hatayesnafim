@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,9 +14,9 @@ import 'permissions.dart';
 /// Esnaf için konum seçici: pin ekranın ortasında sabittir, harita altında kaydırılır.
 /// Onaylanınca haritanın merkezi döner. Kaydırma sırasında ekran yeniden çizilmez.
 Future<LatLng?> pickLocation(BuildContext context, {double? lat, double? lng}) {
-  return Navigator.of(context).push<LatLng>(
-    MaterialPageRoute(fullscreenDialog: true, builder: (_) => _LocationPickerScreen(lat: lat, lng: lng)),
-  );
+  return Navigator.of(
+    context,
+  ).push<LatLng>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => _LocationPickerScreen(lat: lat, lng: lng)));
 }
 
 class _LocationPickerScreen extends ConsumerStatefulWidget {
@@ -85,21 +86,21 @@ class _LocationPickerScreenState extends ConsumerState<_LocationPickerScreen> {
           ),
           const MapAttribution(alignment: Alignment.topRight),
           // Sabit pin (ucu tam merkezde)
-          IgnorePointer(
-            child: Center(
-              child: Transform.translate(offset: const Offset(0, -24), child: const ShopPin(size: 44)),
-            ),
-          ),
+          IgnorePointer(child: Center(child: Transform.translate(offset: const Offset(0, -24), child: const ShopPin(size: 44)))),
           Positioned(
             left: 16,
             right: 16,
             top: 16,
             child: Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md), boxShadow: kLiftShadow),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                boxShadow: kLiftShadow,
+              ),
               child: Row(
                 children: [
-                  Icon(Icons.touch_app_rounded, color: AppColors.brand),
+                  Icon(LucideIcons.pointer, color: AppColors.brand),
                   const SizedBox(width: 10),
                   const Expanded(child: Text('Haritayı kaydırarak pini dükkanının girişine getir.')),
                 ],
@@ -115,22 +116,25 @@ class _LocationPickerScreenState extends ConsumerState<_LocationPickerScreen> {
               children: [
                 Align(
                   alignment: Alignment.centerRight,
-                  child: Consumer(builder: (context, ref, _) {
-                    final loading = ref.watch(userLocationProvider.select((l) => l.loading));
-                    return FloatingActionButton.extended(
-                      heroTag: 'pick-locate',
-                      backgroundColor: AppColors.surface,
-                      foregroundColor: AppColors.ink,
-                      onPressed: loading ? null : _useMyLocation,
-                      icon: loading
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Icon(Icons.my_location_rounded, color: AppColors.brand),
-                      label: const Text('Konumumu kullan'),
-                    );
-                  }),
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      final loading = ref.watch(userLocationProvider.select((l) => l.loading));
+                      return FloatingActionButton.extended(
+                        heroTag: 'pick-locate',
+                        backgroundColor: AppColors.surface,
+                        foregroundColor: AppColors.ink,
+                        onPressed: loading ? null : _useMyLocation,
+                        icon:
+                            loading
+                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                : Icon(LucideIcons.locateFixed, color: AppColors.brand),
+                        label: const Text('Konumumu kullan'),
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: 12),
-                FilledButton.icon(onPressed: _confirm, icon: const Icon(Icons.check_rounded), label: const Text('Bu konumu kaydet')),
+                FilledButton.icon(onPressed: _confirm, icon: const Icon(LucideIcons.check), label: const Text('Bu konumu kaydet')),
               ],
             ),
           ),

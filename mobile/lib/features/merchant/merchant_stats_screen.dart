@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +30,7 @@ class MerchantStatsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(showVisibility ? 'Görünürlük Merkezi' : 'İstatistikler'), actions: const [MerchantMenuButton()]),
+      appBar: AppBar(title: Text(showVisibility ? 'Performans' : 'İstatistikler'), actions: const [MerchantMenuButton()]),
       body: RefreshIndicator(
         onRefresh: () => _refresh(ref),
         child: ListView(
@@ -37,100 +38,111 @@ class MerchantStatsScreen extends ConsumerWidget {
           children: [
             if (showVisibility) const _VisibilitySection(),
             ...stats.when<List<Widget>>(
-              loading: () => [
-                const SizedBox(height: 12),
-                Shimmer(
-                  child: Column(children: [
-                    for (var i = 0; i < 3; i++) ...[if (i > 0) const SizedBox(height: 10), const Skeleton(height: 80, radius: AppRadius.lg)],
-                  ]),
-                ),
-              ],
-              error: (e, _) => [ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(merchantStatsProvider))],
-              data: (s) => [
-                if (s.isEmpty && !showVisibility)
-                  Card(
-                    color: AppColors.brandSoft,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
+              loading:
+                  () => [
+                    const SizedBox(height: 12),
+                    Shimmer(
+                      child: Column(
                         children: [
-                          Icon(Icons.insights_outlined, color: AppColors.inkSoft),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Text(
-                              'Henüz veri yok. Kampanyaların görüntülendikçe ve sana ulaşıldıkça '
-                              'sayılar burada görünecek.',
-                            ),
-                          ),
+                          for (var i = 0; i < 3; i++) ...[
+                            if (i > 0) const SizedBox(height: 10),
+                            const Skeleton(height: 80, radius: AppRadius.lg),
+                          ],
                         ],
                       ),
                     ),
-                  ),
-                const SizedBox(height: 8),
-                Text('Son 30 gün', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _Metric(icon: Icons.visibility_outlined, value: s.campaignViews30, label: 'Kampanya\ngörüntülenme'),
-                    const SizedBox(width: 10),
-                    _Metric(icon: Icons.storefront_outlined, value: s.shopViews30, label: 'İşletme profili\nziyareti'),
                   ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _Metric(icon: Icons.call_outlined, value: s.calls30, label: 'Arama\nbutonuna dokunma'),
-                    const SizedBox(width: 10),
-                    _Metric(icon: Icons.chat_outlined, value: s.whatsapps30, label: 'WhatsApp\nbutonuna dokunma'),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                    child: _DailyViewsChart(days: s.daily),
-                  ),
-                ),
-                const SectionTitle('En çok ilgi gören kampanyalar'),
-                if (s.topCampaigns.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text('Henüz kampanyanız yok.', style: TextStyle(color: AppColors.muted)),
-                  )
-                else
-                  Card(
-                    child: Column(
-                      children: [
-                        for (final (i, c) in s.topCampaigns.indexed) ...[
-                          if (i > 0) const Divider(height: 1),
-                          ListTile(
-                            leading: ClipRRect(
-                              borderRadius: BorderRadius.circular(AppRadius.xs),
-                              child: SizedBox(width: 48, height: 48, child: AppNetworkImage(url: c.imageUrl, placeholderIcon: Icons.local_offer_outlined)),
-                            ),
-                            title: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            subtitle: Text(
-                              '${c.views} görüntülenme · ${c.calls} arama · ${c.whatsapps} WhatsApp dokunuşu${c.isExpired ? ' · sona erdi' : ''}',
-                              style: const TextStyle(fontSize: 12.5),
-                            ),
+              error: (e, _) => [ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(merchantStatsProvider))],
+              data:
+                  (s) => [
+                    if (s.isEmpty && !showVisibility)
+                      Card(
+                        color: AppColors.brandSoft,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              Icon(LucideIcons.chartLine, color: AppColors.inkSoft),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Text(
+                                  'Henüz veri yok. Kampanyaların görüntülendikçe ve sana ulaşıldıkça '
+                                  'sayılar burada görünecek.',
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Text('Son 30 gün', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        _Metric(icon: LucideIcons.eye, value: s.campaignViews30, label: 'Kampanya\ngörüntülenme'),
+                        const SizedBox(width: 10),
+                        _Metric(icon: LucideIcons.store, value: s.shopViews30, label: 'İşletme profili\nziyareti'),
                       ],
                     ),
-                  ),
-                const SizedBox(height: 16),
-                Text(
-                  'Başından beri: ${s.totalViews} kampanya görüntülenmesi · ${s.totalCalls} arama · ${s.totalWhatsapps} WhatsApp dokunuşu · '
-                  '${s.totalCampaigns} kampanya (${s.activeCampaigns} yayında)',
-                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Aynı kişinin kısa süre içinde tekrar bakması veya araması bir kez sayılır. Kimin baktığı ya da aradığı kaydedilmez. '
-                  'Arama ve WhatsApp sayıları butona dokunma sayısıdır; gerçekleşen görüşme veya satış anlamına gelmez.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
-                ),
-              ],
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        _Metric(icon: LucideIcons.phone, value: s.calls30, label: 'Arama\nbutonuna dokunma'),
+                        const SizedBox(width: 10),
+                        _Metric(icon: LucideIcons.messageCircle, value: s.whatsapps30, label: 'WhatsApp\nbutonuna dokunma'),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Card(child: Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 12), child: _DailyViewsChart(days: s.daily))),
+                    const SectionTitle('En çok ilgi gören kampanyalar'),
+                    if (s.topCampaigns.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text('Henüz kampanyanız yok.', style: TextStyle(color: AppColors.muted)),
+                      )
+                    else
+                      Card(
+                        child: Column(
+                          children: [
+                            for (final (i, c) in s.topCampaigns.indexed) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                leading: ClipRRect(
+                                  borderRadius: BorderRadius.circular(AppRadius.xs),
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: AppNetworkImage(url: c.imageUrl, placeholderIcon: LucideIcons.tag),
+                                  ),
+                                ),
+                                title: Text(
+                                  c.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                subtitle: Text(
+                                  '${c.views} görüntülenme · ${c.calls} arama · ${c.whatsapps} WhatsApp dokunuşu${c.isExpired ? ' · sona erdi' : ''}',
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Başından beri: ${s.totalViews} kampanya görüntülenmesi · ${s.totalCalls} arama · ${s.totalWhatsapps} WhatsApp dokunuşu · '
+                      '${s.totalCampaigns} kampanya (${s.activeCampaigns} yayında)',
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Aynı kişinin kısa süre içinde tekrar bakması veya araması bir kez sayılır. Kimin baktığı ya da aradığı kaydedilmez. '
+                      'Arama ve WhatsApp sayıları butona dokunma sayısıdır; gerçekleşen görüşme veya satış anlamına gelmez.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+                    ),
+                  ],
             ),
           ],
         ),
@@ -147,18 +159,22 @@ class _VisibilitySection extends ConsumerWidget {
     final async = ref.watch(merchantVisibilityProvider);
     final theme = Theme.of(context);
     return async.when(
-      loading: () => Shimmer(
-        child: Column(children: const [
-          Skeleton(height: 120, radius: AppRadius.xl),
-          SizedBox(height: 12),
-          Skeleton(height: 180, radius: AppRadius.lg),
-          SizedBox(height: 12),
-        ]),
-      ),
-      error: (e, _) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(merchantVisibilityProvider)),
-      ),
+      loading:
+          () => Shimmer(
+            child: Column(
+              children: const [
+                Skeleton(height: 120, radius: AppRadius.xl),
+                SizedBox(height: 12),
+                Skeleton(height: 180, radius: AppRadius.lg),
+                SizedBox(height: 12),
+              ],
+            ),
+          ),
+      error:
+          (e, _) => Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(merchantVisibilityProvider)),
+          ),
       data: (v) {
         final cur = v.current;
         final prev = v.previous;
@@ -170,7 +186,11 @@ class _VisibilitySection extends ConsumerWidget {
             // ---- Adil gösterim durumu ----
             Container(
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(AppRadius.xl), boxShadow: kSoftShadow),
+              decoration: BoxDecoration(
+                gradient: AppColors.brandGradient,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                boxShadow: kSoftShadow,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -178,12 +198,18 @@ class _VisibilitySection extends ConsumerWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(AppRadius.sm)),
-                        child: const Icon(Icons.balance_rounded, color: Colors.white),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        child: const Icon(LucideIcons.scale, color: Colors.white),
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
-                        child: Text('Adil gösterim sistemi aktif', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16.5)),
+                        child: Text(
+                          'Adil gösterim sistemi aktif',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16.5),
+                        ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -202,9 +228,14 @@ class _VisibilitySection extends ConsumerWidget {
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(AppRadius.pill)),
-                      child: Text('🚀 Yeni işletme desteği: ${formatDayMonth(v.newShopBoostUntil!)} tarihine kadar',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        '🚀 Yeni işletme desteği: ${formatDayMonth(v.newShopBoostUntil!)} tarihine kadar',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5),
+                      ),
                     ),
                   ],
                 ],
@@ -221,23 +252,23 @@ class _VisibilitySection extends ConsumerWidget {
               crossAxisSpacing: 10,
               childAspectRatio: 1.55,
               children: [
-                _TrendTile(icon: Icons.dashboard_rounded, label: 'Listede gösterim', value: cur.impressions, previous: prev.impressions),
-                _TrendTile(icon: Icons.visibility_rounded, label: 'Görüntülenme', value: cur.views, previous: prev.views),
-                _TrendTile(icon: Icons.directions_rounded, label: 'Yol tarifi', value: cur.directions, previous: prev.directions),
-                _TrendTile(icon: Icons.call_rounded, label: 'Arama', value: cur.calls, previous: prev.calls),
-                _TrendTile(icon: Icons.chat_rounded, label: 'WhatsApp', value: cur.whatsapps, previous: prev.whatsapps),
+                _TrendTile(
+                  icon: LucideIcons.layoutDashboard,
+                  label: 'Listede gösterim',
+                  value: cur.impressions,
+                  previous: prev.impressions,
+                ),
+                _TrendTile(icon: LucideIcons.eye, label: 'Görüntülenme', value: cur.views, previous: prev.views),
+                _TrendTile(icon: LucideIcons.route, label: 'Yol tarifi', value: cur.directions, previous: prev.directions),
+                _TrendTile(icon: LucideIcons.phone, label: 'Arama', value: cur.calls, previous: prev.calls),
+                _TrendTile(icon: LucideIcons.messageCircle, label: 'WhatsApp', value: cur.whatsapps, previous: prev.whatsapps),
                 _TrendTile(icon: Icons.favorite_rounded, label: 'Takipçi', value: v.followerCount),
               ],
             ),
             const SizedBox(height: 14),
 
             // ---- Haftalık grafik ----
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                child: _WeekChart(days: v.daily),
-              ),
-            ),
+            Card(child: Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 12), child: _WeekChart(days: v.daily))),
             const SizedBox(height: 14),
 
             // ---- İlçe kıyası ----
@@ -250,9 +281,17 @@ class _VisibilitySection extends ConsumerWidget {
                     children: [
                       Text('$districtLabel ortalamasıyla kıyas', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
-                      Text('${v.districtShopCount} işletme · son 7 gün ana sayfa gösterimi', style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft)),
+                      Text(
+                        '${v.districtShopCount} işletme · son 7 gün ana sayfa gösterimi',
+                        style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
+                      ),
                       const SizedBox(height: 14),
-                      _CompareBar(label: 'Siz', value: cur.impressions, max: [cur.impressions, v.districtAvgImpressions, 1].reduce((a, b) => a > b ? a : b), color: AppColors.brand),
+                      _CompareBar(
+                        label: 'Siz',
+                        value: cur.impressions,
+                        max: [cur.impressions, v.districtAvgImpressions, 1].reduce((a, b) => a > b ? a : b),
+                        color: AppColors.brand,
+                      ),
                       const SizedBox(height: 8),
                       _CompareBar(
                         label: 'İlçe ortalaması',
@@ -266,10 +305,7 @@ class _VisibilitySection extends ConsumerWidget {
               ),
 
             // ---- Benzer esnaflarla kıyas (kategori ortalaması; rakip adı yok) ----
-            if (v.category != null && v.category!.shopCount >= 2) ...[
-              const SizedBox(height: 14),
-              _CategoryBenchmarkCard(report: v),
-            ],
+            if (v.category != null && v.category!.shopCount >= 2) ...[const SizedBox(height: 14), _CategoryBenchmarkCard(report: v)],
 
             // ---- Aylık rapor ----
             const SizedBox(height: 14),
@@ -282,7 +318,7 @@ class _VisibilitySection extends ConsumerWidget {
                 children: [
                   if (!v.hasLocation)
                     _Tip(
-                      icon: Icons.add_location_alt_rounded,
+                      icon: LucideIcons.mapPinPlus,
                       color: AppColors.info,
                       title: 'Konumunu haritada işaretle',
                       body: 'Yakınındaki müşterilere ve haritada gösterilirsin.',
@@ -290,7 +326,7 @@ class _VisibilitySection extends ConsumerWidget {
                     ),
                   if (v.liveNote == null)
                     _Tip(
-                      icon: Icons.campaign_rounded,
+                      icon: LucideIcons.megaphone,
                       color: AppColors.success,
                       title: 'Bugünün notunu paylaş',
                       body: '"Bugün açığız", "Taze ürün geldi" gibi bir not, profilinde ve kartlarında görünür.',
@@ -298,7 +334,7 @@ class _VisibilitySection extends ConsumerWidget {
                     ),
                   if (v.activeCampaigns == 0)
                     _Tip(
-                      icon: Icons.local_offer_rounded,
+                      icon: LucideIcons.tag,
                       color: AppColors.brand,
                       title: 'Yayında kampanyan yok',
                       body: 'Ana sayfada görünmek için en az bir aktif kampanya gerekir.',
@@ -306,14 +342,14 @@ class _VisibilitySection extends ConsumerWidget {
                     ),
                   if (v.flashDailyLimit > 0 && v.flashUsedToday < v.flashDailyLimit)
                     _Tip(
-                      icon: Icons.bolt_rounded,
+                      icon: LucideIcons.zap,
                       color: AppColors.flash,
                       title: 'Anlık fırsat oluştur (${v.flashDailyLimit - v.flashUsedToday} hakkın var)',
                       body: 'Kalan ürünlerini birkaç saatlik fırsatla duyur; alarm kuran müşterilere bildirim gider.',
                       onTap: () => context.push('/merchant/campaigns/new'),
                     ),
                   _Tip(
-                    icon: Icons.photo_camera_rounded,
+                    icon: LucideIcons.camera,
                     color: AppColors.success,
                     title: 'Görsel ve gerçek fiyat ekle',
                     body: 'Fotoğraflı ve eski/yeni fiyatı girilmiş kampanyalar daha çok ilgi görür.',
@@ -399,17 +435,22 @@ class _WeekChart extends StatelessWidget {
     if (days.isEmpty) return const SizedBox.shrink();
     final maxV = days.fold<int>(1, (m, e) => [m, e.impressions, e.views].reduce((a, b) => a > b ? a : b));
     double h(int v) => v == 0 ? 2 : (v / maxV * (_h - 6)).clamp(2, _h - 6).toDouble();
-    Widget legend(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
-          const SizedBox(width: 4),
-          Text(t, style: TextStyle(fontSize: 11.5, color: AppColors.inkSoft)),
-        ]);
+    Widget legend(Color c, String t) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+        const SizedBox(width: 4),
+        Text(t, style: TextStyle(fontSize: 11.5, color: AppColors.inkSoft)),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Expanded(child: Text('Haftalık görünürlük', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
+            Expanded(
+              child: Text('Haftalık görünürlük', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            ),
             legend(AppColors.brand, 'Gösterim'),
             const SizedBox(width: 10),
             legend(AppColors.info.withValues(alpha: 0.55), 'Görüntülenme'),
@@ -432,7 +473,10 @@ class _WeekChart extends StatelessWidget {
                         Container(
                           width: 11,
                           height: h(d.impressions),
-                          decoration: BoxDecoration(color: AppColors.brand, borderRadius: const BorderRadius.vertical(top: Radius.circular(4))),
+                          decoration: BoxDecoration(
+                            color: AppColors.brand,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                          ),
                         ),
                         const SizedBox(width: 3),
                         Container(
@@ -456,7 +500,11 @@ class _WeekChart extends StatelessWidget {
           children: [
             for (final d in days)
               Expanded(
-                child: Text(_weekdays[d.day.weekday - 1], textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppColors.inkSoft)),
+                child: Text(
+                  _weekdays[d.day.weekday - 1],
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: AppColors.inkSoft),
+                ),
               ),
           ],
         ),
@@ -481,7 +529,12 @@ class _CompareBar extends StatelessWidget {
         Expanded(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: LinearProgressIndicator(value: max == 0 ? 0 : value / max, minHeight: 10, color: color, backgroundColor: AppColors.surfaceAlt),
+            child: LinearProgressIndicator(
+              value: max == 0 ? 0 : value / max,
+              minHeight: 10,
+              color: color,
+              backgroundColor: AppColors.surfaceAlt,
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -511,7 +564,7 @@ class _Tip extends StatelessWidget {
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
       subtitle: Text(body, style: const TextStyle(fontSize: 12.5)),
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right_rounded),
+      trailing: onTap == null ? null : const Icon(LucideIcons.chevronRight),
     );
   }
 }
@@ -537,9 +590,13 @@ class _Metric extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(formatInt(value),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
-                    Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.inkSoft, height: 1.25)),
+                    Text(formatInt(value), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: AppColors.inkSoft, height: 1.25),
+                    ),
                   ],
                 ),
               ),
@@ -686,8 +743,10 @@ class _CategoryBenchmarkCard extends ConsumerWidget {
             ),
             if (!good && cur.views >= 10) ...[
               const SizedBox(height: 8),
-              Text('İpucu: net fiyat, gerçek indirim ve kaliteli fotoğraf dönüşümü artırır.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.ink, fontWeight: FontWeight.w600)),
+              Text(
+                'İpucu: net fiyat, gerçek indirim ve kaliteli fotoğraf dönüşümü artırır.',
+                style: TextStyle(fontSize: 12.5, color: AppColors.ink, fontWeight: FontWeight.w600),
+              ),
             ],
           ],
         ),
@@ -712,13 +771,22 @@ class _RateBar extends StatelessWidget {
         Expanded(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: LinearProgressIndicator(value: max == 0 ? 0 : value / max, minHeight: 10, color: color, backgroundColor: AppColors.surfaceAlt),
+            child: LinearProgressIndicator(
+              value: max == 0 ? 0 : value / max,
+              minHeight: 10,
+              color: color,
+              backgroundColor: AppColors.surfaceAlt,
+            ),
           ),
         ),
         const SizedBox(width: 10),
         SizedBox(
           width: 52,
-          child: Text('%${value.toStringAsFixed(1).replaceAll('.', ',')}', textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w800)),
+          child: Text(
+            '%${value.toStringAsFixed(1).replaceAll('.', ',')}',
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
         ),
       ],
     );
@@ -760,29 +828,33 @@ class _MonthlyReportCardState extends ConsumerState<_MonthlyReportCard> {
           children: [
             Row(
               children: [
-                IconButton(onPressed: _month.isAfter(oldest) ? () => _shift(-1) : null, icon: const Icon(Icons.chevron_left_rounded)),
+                IconButton(onPressed: _month.isAfter(oldest) ? () => _shift(-1) : null, icon: const Icon(LucideIcons.chevronLeft)),
                 Expanded(
                   child: Column(
                     children: [
                       Text('Aylık rapor', style: TextStyle(fontSize: 12, color: AppColors.inkSoft, fontWeight: FontWeight.w700)),
-                      Text('${_months[_month.month - 1]} ${_month.year}${_isThisMonth ? ' (devam ediyor)' : ''}',
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(
+                        '${_months[_month.month - 1]} ${_month.year}${_isThisMonth ? ' (devam ediyor)' : ''}',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                      ),
                     ],
                   ),
                 ),
-                IconButton(onPressed: _isThisMonth ? null : () => _shift(1), icon: const Icon(Icons.chevron_right_rounded)),
+                IconButton(onPressed: _isThisMonth ? null : () => _shift(1), icon: const Icon(LucideIcons.chevronRight)),
               ],
             ),
             const SizedBox(height: 8),
             async.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Shimmer(child: Skeleton(height: 120, radius: AppRadius.md)),
-              ),
-              error: (e, _) => Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(ApiException.from(e).message, style: TextStyle(color: AppColors.danger)),
-              ),
+              loading:
+                  () => const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: Shimmer(child: Skeleton(height: 120, radius: AppRadius.md)),
+                  ),
+              error:
+                  (e, _) => Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(ApiException.from(e).message, style: TextStyle(color: AppColors.danger)),
+                  ),
               data: (r) {
                 final c = r.current;
                 final p = r.previous;
@@ -801,7 +873,11 @@ class _MonthlyReportCardState extends ConsumerState<_MonthlyReportCard> {
                           child: Text(
                             ch == null ? '' : '${ch >= 0 ? '↑' : '↓'} %${ch.abs()}',
                             textAlign: TextAlign.end,
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: (ch ?? 0) >= 0 ? AppColors.success : AppColors.danger),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: (ch ?? 0) >= 0 ? AppColors.success : AppColors.danger,
+                            ),
                           ),
                         ),
                       ],
@@ -811,10 +887,10 @@ class _MonthlyReportCardState extends ConsumerState<_MonthlyReportCard> {
 
                 return Column(
                   children: [
-                    row(Icons.visibility_rounded, 'Görüntülenme', c.views, p.views),
-                    row(Icons.dashboard_rounded, 'Listede gösterim', c.impressions, p.impressions),
-                    row(Icons.directions_rounded, 'Yol tarifi', c.directions, p.directions),
-                    row(Icons.call_rounded, 'Arama + WhatsApp', c.calls + c.whatsapps, p.calls + p.whatsapps),
+                    row(LucideIcons.eye, 'Görüntülenme', c.views, p.views),
+                    row(LucideIcons.layoutDashboard, 'Listede gösterim', c.impressions, p.impressions),
+                    row(LucideIcons.route, 'Yol tarifi', c.directions, p.directions),
+                    row(LucideIcons.phone, 'Arama + WhatsApp', c.calls + c.whatsapps, p.calls + p.whatsapps),
                     row(Icons.favorite_rounded, 'Yeni takipçi', c.newFollowers, p.newFollowers),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),

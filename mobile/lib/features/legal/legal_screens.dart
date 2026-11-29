@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -63,7 +64,7 @@ class LegalDocScreen extends ConsumerWidget {
         error: (e, _) => ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(legalDocProvider(docKey))),
         data: (d) {
           if (d.body == null || d.body!.trim().isEmpty) {
-            return const EmptyView(icon: Icons.description_outlined, title: 'Metin henüz yayınlanmadı');
+            return const EmptyView(icon: LucideIcons.fileText, title: 'Metin henüz yayınlanmadı');
           }
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -106,61 +107,62 @@ class FaqScreen extends ConsumerWidget {
         child: async.when(
           loading: () => const ListSkeleton(count: 6, height: 60),
           error: (e, _) => ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(faqProvider(audience))),
-          data: (items) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 32),
-                  child: EmptyView(icon: Icons.help_outline_rounded, title: 'Henüz soru eklenmedi'),
-                ),
-              for (final f in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Theme(
-                      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                      child: ExpansionTile(
-                        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                        leading: Icon(Icons.help_outline_rounded, color: AppColors.brand),
-                        title: Text(f.question, style: const TextStyle(fontWeight: FontWeight.w800)),
-                        children: [Text(f.answer, style: const TextStyle(height: 1.5))],
+          data:
+              (items) => ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (items.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 32),
+                      child: EmptyView(icon: LucideIcons.circleQuestionMark, title: 'Henüz soru eklenmedi'),
+                    ),
+                  for (final f in items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: Theme(
+                          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                          child: ExpansionTile(
+                            tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                            leading: Icon(LucideIcons.circleQuestionMark, color: AppColors.brand),
+                            title: Text(f.question, style: const TextStyle(fontWeight: FontWeight.w800)),
+                            children: [Text(f.answer, style: const TextStyle(height: 1.5))],
+                          ),
+                        ),
                       ),
                     ),
+                  const SectionTitle('Cevabını bulamadın mı?'),
+                  Card(
+                    child: Column(
+                      children: [
+                        if (meta.supportWhatsapp != null)
+                          ListTile(
+                            leading: const Icon(LucideIcons.messageCircle),
+                            title: const Text('WhatsApp destek'),
+                            onTap: () => openWhatsApp(context, meta.supportWhatsapp!),
+                          ),
+                        if (meta.supportPhone != null)
+                          ListTile(
+                            leading: const Icon(LucideIcons.phone),
+                            title: const Text('Bizi ara'),
+                            subtitle: Text(formatPhone(meta.supportPhone!)),
+                            onTap: () => callPhone(context, meta.supportPhone!),
+                          ),
+                        if (meta.supportEmail != null)
+                          ListTile(
+                            leading: const Icon(LucideIcons.mail),
+                            title: const Text('E-posta'),
+                            subtitle: Text(meta.supportEmail!),
+                            onTap: () => sendEmail(context, meta.supportEmail!),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              const SectionTitle('Cevabını bulamadın mı?'),
-              Card(
-                child: Column(
-                  children: [
-                    if (meta.supportWhatsapp != null)
-                      ListTile(
-                        leading: const Icon(Icons.chat_outlined),
-                        title: const Text('WhatsApp destek'),
-                        onTap: () => openWhatsApp(context, meta.supportWhatsapp!),
-                      ),
-                    if (meta.supportPhone != null)
-                      ListTile(
-                        leading: const Icon(Icons.call_outlined),
-                        title: const Text('Bizi ara'),
-                        subtitle: Text(formatPhone(meta.supportPhone!)),
-                        onTap: () => callPhone(context, meta.supportPhone!),
-                      ),
-                    if (meta.supportEmail != null)
-                      ListTile(
-                        leading: const Icon(Icons.email_outlined),
-                        title: const Text('E-posta'),
-                        subtitle: Text(meta.supportEmail!),
-                        onTap: () => sendEmail(context, meta.supportEmail!),
-                      ),
-                  ],
-                ),
+                ],
               ),
-            ],
-          ),
         ),
       ),
     );
@@ -181,19 +183,19 @@ const _kinds = [
 ];
 
 String _statusLabel(String s) => switch (s) {
-      'open' => 'Alındı',
-      'in_progress' => 'İşlemde',
-      'completed' => 'Tamamlandı',
-      'rejected' => 'Reddedildi',
-      _ => s,
-    };
+  'open' => 'Alındı',
+  'in_progress' => 'İşlemde',
+  'completed' => 'Tamamlandı',
+  'rejected' => 'Reddedildi',
+  _ => s,
+};
 
 Color _statusColor(String s) => switch (s) {
-      'completed' => AppColors.success,
-      'rejected' => AppColors.danger,
-      'in_progress' => AppColors.info,
-      _ => AppColors.warning,
-    };
+  'completed' => AppColors.success,
+  'rejected' => AppColors.danger,
+  'in_progress' => AppColors.info,
+  _ => AppColors.warning,
+};
 
 final myPrivacyRequestsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   return asList(await ref.watch(apiProvider).rpc('my_privacy_requests'));
@@ -259,15 +261,13 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
       setState(() => _kind = null);
       await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          icon: Icon(Icons.mark_email_read_outlined, size: 44, color: AppColors.success),
-          title: const Text('Başvurun alındı'),
-          content: const Text(
-            'En geç 30 gün içinde sonuçlanır, sana e-postayla bilgi veririz.',
-            textAlign: TextAlign.center,
-          ),
-          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
-        ),
+        builder:
+            (ctx) => AlertDialog(
+              icon: Icon(LucideIcons.mailCheck, size: 44, color: AppColors.success),
+              title: const Text('Başvurun alındı'),
+              content: const Text('En geç 30 gün içinde sonuçlanır, sana e-postayla bilgi veririz.', textAlign: TextAlign.center),
+              actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tamam'))],
+            ),
       );
     } catch (e) {
       final err = ApiException.from(e);
@@ -299,7 +299,7 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   onPressed: () => openLegal(context, meta, 'kvkk'),
-                  icon: const Icon(Icons.shield_outlined, size: 18),
+                  icon: const Icon(LucideIcons.shield, size: 18),
                   label: const Text('KVKK Aydınlatma Metni'),
                 ),
               ),
@@ -313,13 +313,14 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
                       dense: true,
                       title: Text(label),
                       trailing: Icon(
-                        _kind == key ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                        _kind == key ? LucideIcons.circleDot : LucideIcons.circle,
                         color: _kind == key ? AppColors.brand : AppColors.inkSoft,
                       ),
-                      onTap: () => setState(() {
-                        _kind = key;
-                        _error = null;
-                      }),
+                      onTap:
+                          () => setState(() {
+                            _kind = key;
+                            _error = null;
+                          }),
                     ),
                 ],
               ),
@@ -361,11 +362,8 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(_error!, style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
               ),
-            BusyButton(busy: _busy, onPressed: _submit, label: 'Başvuruyu gönder', icon: Icons.send_rounded),
-            if (loggedIn) ...[
-              const SectionTitle('Başvurularım'),
-              const _MyRequests(),
-            ],
+            BusyButton(busy: _busy, onPressed: _submit, label: 'Başvuruyu gönder', icon: LucideIcons.send),
+            if (loggedIn) ...[const SectionTitle('Başvurularım'), const _MyRequests()],
             const SizedBox(height: 24),
           ],
         ),

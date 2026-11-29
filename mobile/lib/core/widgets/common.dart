@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -10,12 +11,9 @@ void showSnack(BuildContext context, String message, {bool error = false, SnackB
   final scheme = Theme.of(context).colorScheme;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: error ? scheme.error : null,
-      behavior: SnackBarBehavior.floating,
-      action: action,
-    ));
+    ..showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: error ? scheme.error : null, behavior: SnackBarBehavior.floating, action: action),
+    );
 }
 
 /// Dokunsal geri bildirim (hafif, sistem ayarına saygılı)
@@ -34,25 +32,26 @@ Future<bool> confirmDialog(
 }) async {
   final result = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.inkSoft),
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Vazgeç'),
+    builder:
+        (ctx) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.inkSoft),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                backgroundColor: destructive ? Theme.of(ctx).colorScheme.error : null,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(confirmLabel),
+            ),
+          ],
         ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            backgroundColor: destructive ? Theme.of(ctx).colorScheme.error : null,
-          ),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel),
-        ),
-      ],
-    ),
   );
   return result ?? false;
 }
@@ -72,35 +71,36 @@ Future<String?> promptText(
   final formKey = GlobalKey<FormState>();
   return showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: Form(
-        key: formKey,
-        child: TextFormField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: keyboardType,
-          maxLines: maxLines,
-          decoration: InputDecoration(labelText: label),
-          validator: (v) => (v?.trim().length ?? 0) < minLength ? 'En az $minLength karakter gir' : null,
+    builder:
+        (ctx) => AlertDialog(
+          title: Text(title),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: keyboardType,
+              maxLines: maxLines,
+              decoration: InputDecoration(labelText: label),
+              validator: (v) => (v?.trim().length ?? 0) < minLength ? 'En az $minLength karakter gir' : null,
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () {
+                if (formKey.currentState!.validate()) Navigator.pop(ctx, controller.text.trim());
+              },
+              child: Text(confirmLabel),
+            ),
+          ],
         ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-          onPressed: () {
-            if (formKey.currentState!.validate()) Navigator.pop(ctx, controller.text.trim());
-          },
-          child: Text(confirmLabel),
-        ),
-      ],
-    ),
   ).whenComplete(controller.dispose);
 }
 
 class AppNetworkImage extends StatelessWidget {
-  const AppNetworkImage({super.key, required this.url, this.fit = BoxFit.cover, this.placeholderIcon = Icons.image_outlined});
+  const AppNetworkImage({super.key, required this.url, this.fit = BoxFit.cover, this.placeholderIcon = LucideIcons.image});
 
   final String? url;
   final BoxFit fit;
@@ -166,11 +166,7 @@ class ShopAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final avatar = ClipOval(
-      child: SizedBox(
-        width: radius * 2,
-        height: radius * 2,
-        child: AppNetworkImage(url: logoUrl, placeholderIcon: Icons.storefront_rounded),
-      ),
+      child: SizedBox(width: radius * 2, height: radius * 2, child: AppNetworkImage(url: logoUrl, placeholderIcon: LucideIcons.store)),
     );
     if (!ring) return avatar;
     return Container(
@@ -202,7 +198,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _IconBubble(icon: Icons.wifi_off_rounded, color: AppColors.danger),
+            _IconBubble(icon: LucideIcons.wifiOff, color: AppColors.danger),
             const SizedBox(height: 18),
             Text('Bir sorun oluştu', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
@@ -212,7 +208,7 @@ class ErrorView extends StatelessWidget {
               FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(LucideIcons.refreshCw),
                 label: const Text('Tekrar dene'),
               ),
             ],
@@ -369,17 +365,18 @@ class BusyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final child = busy
-        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)], Text(label)],
-          );
-    return SizedBox(
-      height: 52,
-      width: double.infinity,
-      child: FilledButton(onPressed: busy ? null : onPressed, child: child),
-    );
+    final child =
+        busy
+            // Yüklenirken buton devre dışı (açık gri zemin): çember marka renginde, iki temada da görünür
+        ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.brand))
+            : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+                Text(label),
+              ],
+            );
+    return SizedBox(height: 52, width: double.infinity, child: FilledButton(onPressed: busy ? null : onPressed, child: child));
   }
 }
 
@@ -414,13 +411,7 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      'assets/images/app_icon.png',
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-    );
+    return Image.asset('assets/images/app_icon.png', width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
   }
 }
 
@@ -461,12 +452,13 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
           final t = _c.value * 2 - 0.5;
           return ShaderMask(
             blendMode: BlendMode.srcATop,
-            shaderCallback: (bounds) => LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [base, hi, base],
-              stops: [(t - 0.3).clamp(0.0, 1.0), t.clamp(0.0, 1.0), (t + 0.3).clamp(0.0, 1.0)],
-            ).createShader(bounds),
+            shaderCallback:
+                (bounds) => LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [base, hi, base],
+                  stops: [(t - 0.3).clamp(0.0, 1.0), t.clamp(0.0, 1.0), (t + 0.3).clamp(0.0, 1.0)],
+                ).createShader(bounds),
             child: child,
           );
         },
@@ -541,12 +533,13 @@ class _PressableState extends State<Pressable> {
       child: ValueListenableBuilder<bool>(
         valueListenable: _pressed,
         child: widget.child,
-        builder: (_, pressed, child) => AnimatedScale(
-          scale: pressed ? widget.scale : 1,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
-          child: child,
-        ),
+        builder:
+            (_, pressed, child) => AnimatedScale(
+              scale: pressed ? widget.scale : 1,
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOut,
+              child: child,
+            ),
       ),
     );
   }
@@ -568,11 +561,7 @@ class CircleIconButton extends StatelessWidget {
       color: AppColors.surface.withValues(alpha: 0.92),
       shape: const CircleBorder(),
       elevation: 0,
-      child: IconButton(
-        tooltip: tooltip,
-        icon: Icon(icon, color: color ?? AppColors.ink, size: size),
-        onPressed: onPressed,
-      ),
+      child: IconButton(tooltip: tooltip, icon: Icon(icon, color: color ?? AppColors.ink, size: size), onPressed: onPressed),
     );
   }
 }
@@ -601,7 +590,10 @@ class AppPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: small ? 12 : 14, color: color == null && !filled ? AppColors.inkSoft : fg), const SizedBox(width: 4)],
+          if (icon != null) ...[
+            Icon(icon, size: small ? 12 : 14, color: color == null && !filled ? AppColors.inkSoft : fg),
+            const SizedBox(width: 4),
+          ],
           Flexible(
             child: Text(
               label,
@@ -664,7 +656,7 @@ class VerifiedBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: 'Doğrulanmış işletme',
-      child: Icon(Icons.verified_rounded, size: size, color: AppColors.info, semanticLabel: 'Doğrulanmış işletme'),
+      child: Icon(LucideIcons.badgeCheck, size: size, color: AppColors.info, semanticLabel: 'Doğrulanmış işletme'),
     );
   }
 }
@@ -685,7 +677,7 @@ class FeaturedPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(sponsored ? Icons.campaign_rounded : Icons.star_rounded, size: 12, color: Colors.white),
+          Icon(sponsored ? LucideIcons.megaphone : LucideIcons.star, size: 12, color: Colors.white),
           const SizedBox(width: 3),
           Text(label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
         ],
@@ -712,11 +704,247 @@ class ListSkeleton extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           if (header) ...[const Skeleton(height: 150, radius: AppRadius.lg), const SizedBox(height: 16)],
-          for (var i = 0; i < count; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            Skeleton(height: height, radius: AppRadius.md),
-          ],
+          for (var i = 0; i < count; i++) ...[if (i > 0) const SizedBox(height: 10), Skeleton(height: height, radius: AppRadius.md)],
         ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Alt menü (müşteri + esnaf): sade, markaya uygun, seçili sekmede yumuşak kapsül
+// ---------------------------------------------------------------------------
+
+class AppNavItem {
+  const AppNavItem({required this.icon, required this.label, this.activeIcon});
+
+  final IconData icon;
+
+  /// Seçiliyken farklı (ör. dolu) ikon
+  final IconData? activeIcon;
+  final String label;
+}
+
+class AppBottomNav extends StatelessWidget {
+  const AppBottomNav({super.key, required this.items, required this.index, required this.onTap});
+
+  final List<AppNavItem> items;
+  final int index;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: _NavButton(
+                    item: items[i],
+                    selected: i == index,
+                    onTap: () {
+                      if (i != index) Haptics.selection();
+                      onTap(i);
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  const _NavButton({required this.item, required this.selected, required this.onTap});
+
+  final AppNavItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.brand : AppColors.inkSoft;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: item.label,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 36,
+        highlightShape: BoxShape.rectangle,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              width: selected ? 52 : 40,
+              height: 30,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.brandSoft : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Icon(selected ? (item.activeIcon ?? item.icon) : item.icon, size: 21, color: color),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, height: 1.1, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: selected ? AppColors.ink : AppColors.inkSoft),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Ayar listeleri: gruplu satırlar, renkli ikon kutuları (Hesabım, esnaf menüsü)
+// ---------------------------------------------------------------------------
+
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, this.title, required this.children});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) rows.add(Padding(padding: const EdgeInsets.only(left: 60), child: Divider(height: 1, color: AppColors.line)));
+      rows.add(children[i]);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+            child: Text(
+              title!.toUpperCase(),
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.9, color: AppColors.inkSoft),
+            ),
+          ),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: rows),
+        ),
+      ],
+    );
+  }
+}
+
+class SettingsTile extends StatelessWidget {
+  const SettingsTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.color,
+    this.trailing,
+    this.onTap,
+    this.destructive = false,
+    this.external = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+
+  /// İkon kutusu rengi (varsayılan: marka)
+  final Color? color;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool destructive;
+
+  /// Uygulama dışında açılır (ok yerine dış bağlantı ikonu)
+  final bool external;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = destructive ? AppColors.danger : (color ?? AppColors.brand);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, size: 18, color: c),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: destructive ? AppColors.danger : AppColors.ink)),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle!, style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft, height: 1.3)),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null)
+              trailing!
+            else if (onTap != null && !destructive)
+              Icon(external ? LucideIcons.externalLink : LucideIcons.chevronRight, size: external ? 16 : 18, color: AppColors.inkSoft),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kapsül sekme çubuğu (segmented control görünümü): AppBar.bottom olarak kullanılır
+class PillTabBar extends StatelessWidget implements PreferredSizeWidget {
+  const PillTabBar({super.key, required this.tabs, this.scrollable = false});
+
+  final List<String> tabs;
+  final bool scrollable;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(58);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: TabBar(
+          isScrollable: scrollable,
+          tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
+          labelPadding: scrollable ? const EdgeInsets.symmetric(horizontal: 16) : EdgeInsets.zero,
+          tabs: [for (final t in tabs) Tab(height: 36, text: t)],
+        ),
       ),
     );
   }

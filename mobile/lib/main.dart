@@ -8,10 +8,10 @@ import 'core/push/push_service.dart';
 import 'features/system/app_gate.dart';
 
 void main() => bootstrap(
-      HatayApp(
-        title: 'Hatay Mobil Esnafım',
-        routerProvider: appRouterProvider,
-        gate: (child) => AppGate(child: child), // bakım modu / zorunlu güncelleme
-      ),
-      onStarted: PushService.start, // FCM push bildirimleri
-    );
+  HatayApp(
+    title: 'Hatay Mobil Esnafım',
+    routerProvider: appRouterProvider,
+    gate: (child) => AppGate(child: child), // bakım modu / zorunlu güncelleme
+  ),
+  onStarted: PushService.start, // FCM push bildirimleri
+);

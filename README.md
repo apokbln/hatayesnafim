@@ -237,16 +237,27 @@ Keşif ve bildirim** bölümünden sınırlar, **Ayarlar → Özellik anahtarlar
 | **Gösterim ölçümü** | Kart ekrana gelince işletme kimliği toplu gönderilir (`track_impressions`); aynı cihaz aynı gün bir kez sayılır. Kişisel veri tutulmaz. |
 | **Görünürlük Merkezi** | Esnaf panelinde son 7 gün vs önceki 7 gün: gösterim, görüntülenme, arama/WhatsApp *dokunuşu* (satış değil), ilçe ortalamasıyla kıyas, öneriler. |
 | **Anlık fırsat** | Esnaf 1–6 saatlik (ayarlanabilir), isteğe bağlı stoklu kampanya açar; günde en fazla 2 (ayarlanabilir). Gerçek geri sayım, kalan stok listeden hızlıca güncellenir; tükenen fırsat akıştan kalkar. |
-| **Harita** | `flutter_map` + OpenStreetMap (ücretsiz, API anahtarı yok). Esnaf konumunu İşletmem'den işaretler; müşteri haritada kategori / indirim / bitiş / anlık filtreler, yol tarifi alır. |
-| **Takip + fırsat alarmları** | Üyelik gerekmez (cihaz bazında). Yeni kampanya yalnızca ilgilenen cihazlara bildirilir: takip > anlık fırsat > kategori alarmı. Cihaz başına günde en fazla 4, işletme başına günde en fazla 2 bildirim (ayarlanabilir). pg_cron her dakika `push` fonksiyonunu `run_alerts` ile tetikler. |
+| **Harita** | `flutter_map` + `vector_map_tiles` + OpenFreeMap vektör stilleri: açık temada *Positron*, koyu temada *Dark* (Uber tarzı sade; ücretsiz, API anahtarı yok, ticari kullanım serbest). Esnaf konumunu İşletmem'den işaretler; müşteri haritada kategori / indirim / bitiş / anlık filtreler, yol tarifi alır. |
+| **Takip + fırsat alarmları** | Üyelik gerekmez (cihaz bazında). Yeni kampanya yalnızca ilgilenen cihazlara bildirilir: takip > anlık fırsat > kategori alarmı. Cihaz başına günde en fazla 2, işletme başına günde en fazla 2 bildirim (ayarlanabilir). pg_cron her dakika `push` fonksiyonunu `run_alerts` ile tetikler. |
 | **Vitrin Paketi** | Aynı anda en fazla 5 sponsorlu kampanya (ayarlanabilir); her oturumda kendi aralarında adil sırayla döner, her zaman "Sponsorlu" etiketlidir. |
 | **Kaydedilenler, koyu tema** | Kalp ile kaydetme (cihazda), Hesabım → Görünüm'den Sistem / Açık / Koyu tema. |
 
-**Harita döşemeleri:** Varsayılan `tile.openstreetmap.org` düşük trafikte ücretsizdir; OSM kullanım politikası yoğun ticari
-kullanımı sınırlar. Kullanıcı sayısı artınca ücretsiz katmanlı bir sağlayıcı veya kendi döşeme sunucunuzu derleme sırasında verin:
+### Etkileşim içgörüleri (`20261201000000_engagement_insights.sql`)
+
+| Özellik | Nasıl çalışır |
+|---|---|
+| **Yol tarifi metriği** | Müşterinin "Yol tarifi" dokunuşu sayılır (aynı kişi 10 dk içinde tek). Görünürlük Merkezi ve aylık raporda görünür. |
+| **Bugünün notu** | Esnaf Kampanyalar ekranından "Bugün açığız", "Taze ürün geldi" gibi kısa bir not paylaşır; profilde ve kartlarda yeşil işaretle görünür, gece yarısı kendiliğinden kalkar. |
+| **Aylık rapor** | Görünürlük Merkezi'nde ay ay (önceki aya göre değişimle). Her ayın 1'i 10:00'da esnafa özet bildirimi gider (`run_monthly_reports`, pg_cron). |
+| **Kategori ortalaması** | "Benzer esnaflardan %20 daha iyi dönüşüm" gibi kıyas; rakip adı veya verisi gösterilmez. |
+| **İzinler** | Bildirim izni açılışta değil; takip / alarm / esnaf paneli sırasında kısa bir açıklamadan sonra istenir. Konum izni de ilk kullanımda açıklamayla istenir. |
+| **Bildirim sınırı** | Cihaz başına günde varsayılan en fazla 2 kampanya bildirimi (Ayarlar'dan değiştirilebilir). |
+
+**Harita stilleri:** OpenFreeMap (tiles.openfreemap.org) ücretsiz, sınırsız ve ticari kullanıma açıktır; bağışla ayakta kalan bir
+projedir. Stil indirilemezse uygulama gri tonlu OSM raster yedeğe düşer. Başka bir stil derleme sırasında verilebilir:
 
 ```bash
-flutter build apk --dart-define=MAP_TILE_URL="https://.../{z}/{x}/{y}.png" --dart-define=MAP_ATTRIBUTION="© ..."
+flutter build apk --dart-define=MAP_STYLE_LIGHT="https://.../style.json" --dart-define=MAP_STYLE_DARK="https://.../style.json"
 ```
 
 ---
