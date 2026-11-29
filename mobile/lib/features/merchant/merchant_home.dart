@@ -1040,30 +1040,55 @@ class _StockControlState extends ConsumerState<_StockControl> {
     Widget btn(IconData icon, VoidCallback? onTap) => SizedBox(
       width: 32,
       height: 32,
-      child: IconButton.filledTonal(padding: EdgeInsets.zero, iconSize: 18, onPressed: onTap, icon: Icon(icon)),
-    );
-    return Row(
-      children: [
-        Icon(LucideIcons.package, size: 16, color: soldOut ? AppColors.danger : AppColors.inkSoft),
-        const SizedBox(width: 6),
-        Text(
-          soldOut ? 'Tükendi' : '$_left / $_total',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: soldOut ? AppColors.danger : AppColors.ink,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+      child: IconButton.filledTonal(
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        // Varsayılan 48px dokunma alanı 32px kutuya sığmayıp satırı taşırıyordu
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
+          minimumSize: const Size(32, 32),
+          fixedSize: const Size(32, 32),
         ),
-        const Spacer(),
-        btn(LucideIcons.minus, soldOut ? null : () => _set(_left - 1)),
-        const SizedBox(width: 6),
-        btn(LucideIcons.plus, _left >= _total ? null : () => _set(_left + 1)),
-        const SizedBox(width: 6),
-        TextButton(
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, 32),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+        onPressed: onTap,
+        icon: Icon(icon),
+      ),
+    );
+    // Wrap: dar ekranlarda "Tükendi" butonu taşmak yerine alt satıra iner
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.package, size: 16, color: soldOut ? AppColors.danger : AppColors.inkSoft),
+            const SizedBox(width: 6),
+            Text(
+              soldOut ? 'Tükendi' : '$_left / $_total',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: soldOut ? AppColors.danger : AppColors.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(width: 8),
+            btn(LucideIcons.minus, soldOut ? null : () => _set(_left - 1)),
+            const SizedBox(width: 6),
+            btn(LucideIcons.plus, _left >= _total ? null : () => _set(_left + 1)),
+          ],
+        ),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 34),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             foregroundColor: AppColors.danger,
+            side: BorderSide(color: soldOut ? AppColors.danger.withValues(alpha: 0.3) : AppColors.danger),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           onPressed: soldOut ? null : () => _set(0),
           child: const Text('Tükendi'),
