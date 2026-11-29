@@ -97,7 +97,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
   DateTime get _maxEnd => _startsAt.add(Duration(days: _maxDurationDays));
 
   Future<void> _pickImage() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, maxHeight: 1600, imageQuality: 82);
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     if (file == null) return;
     setState(() => _uploading = true);
     try {

@@ -140,6 +140,25 @@ class AppNetworkImage extends StatelessWidget {
         final dpr = MediaQuery.devicePixelRatioOf(context);
         final w = constraints.maxWidth.isFinite ? (constraints.maxWidth * dpr).round() : null;
         final h = w == null && constraints.maxHeight.isFinite ? (constraints.maxHeight * dpr).round() : null;
+        // Küçük ve kareye yakın alanlarda (liste satırı, harita kartı) 320 px küçük resim indirilir (~10 KB)
+        final square =
+            constraints.hasBoundedWidth &&
+            constraints.hasBoundedHeight &&
+            constraints.maxHeight > 0 &&
+            (constraints.maxWidth / constraints.maxHeight - 1).abs() < 0.3;
+        final thumb = square && fit == BoxFit.cover && (w ?? 9999) <= 360 ? thumbnailUrlFor(resolved) : null;
+        if (thumb != null) {
+          return CachedNetworkImage(
+            imageUrl: thumb,
+            fit: fit,
+            memCacheWidth: w,
+            fadeInDuration: const Duration(milliseconds: 220),
+            placeholder: (_, _) => placeholder,
+            // Küçük resim yoksa (ör. yarıda kalmış yükleme) asıl görsele düş
+            errorWidget: (_, _, _) =>
+                CachedNetworkImage(imageUrl: resolved, fit: fit, memCacheWidth: w, errorWidget: (_, _, _) => placeholder),
+          );
+        }
         return CachedNetworkImage(
           imageUrl: resolved,
           fit: fit,

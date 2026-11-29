@@ -1,6 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { IMAGE_BUCKET, supabase } from './supabase';
-import type { ImageRef, Paginated } from './types';
+import type { Paginated } from './types';
 
 /**
  * Tüm hatalar ApiError'a çevrilir. Veritabanı fonksiyonları hataları şu biçimde fırlatır
@@ -68,8 +68,8 @@ export async function page<T>(fn: string, params: Record<string, unknown>): Prom
 }
 
 /** Edge Function (admin, push) */
-export async function fn<T = unknown>(name: string, body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(name, { body });
+export async function fn<T = unknown>(name: string, body: Record<string, unknown> | Blob, headers?: Record<string, string>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body, headers });
   if (!error) return data as T;
   if (error instanceof FunctionsHttpError) {
     const resp = error.context as Response;
@@ -92,25 +92,10 @@ export async function fn<T = unknown>(name: string, body: Record<string, unknown
   throw new ApiError(NETWORK);
 }
 
-const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
-
-/** Yönetim paneli içerik görseli: content/<kind>/<zaman>-<rastgele>.<uzantı> */
-export async function uploadContentImage(file: File, kind = 'banners'): Promise<ImageRef> {
-  if (file.size > 5 * 1024 * 1024) throw new ApiError('Dosya boyutu en fazla 5 MB olabilir');
-  const type = ['image/png', 'image/webp', 'image/jpeg'].includes(file.type) ? file.type : null;
-  if (!type) throw new ApiError('Sadece JPG, PNG veya WEBP görsel yükleyebilirsiniz');
-  const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
-  const path = `content/${kind}/${Date.now()}-${rand()}.${ext}`;
-  const bucket = supabase.storage.from(IMAGE_BUCKET);
-  const { error } = await bucket.upload(path, file, { contentType: type, cacheControl: '31536000', upsert: false });
-  if (error) {
-    if (/row-level security|403/i.test(error.message)) throw new ApiError('Görsel yükleme yetkiniz yok');
-    throw new ApiError('Görsel yüklenemedi, lütfen tekrar deneyin');
-  }
-  return { url: bucket.getPublicUrl(path).data.publicUrl, publicId: path };
-}
-
-/** Artık kullanılmayan görselleri siler (en iyi çaba) */
+/**
+ * Eski Supabase Storage görsellerini siler (geçiş dönemi; en iyi çaba).
+ * Yeni görseller Cloudflare R2'dedir ve günlük temizlik tarafından silinir (bkz. lib/images.ts).
+ */
 export async function removeImages(paths: (string | null | undefined)[]): Promise<void> {
   const list = paths.filter((p): p is string => !!p && (p.startsWith('shops/') || p.startsWith('content/')));
   if (!list.length) return;

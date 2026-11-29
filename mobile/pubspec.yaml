@@ -24,6 +24,7 @@ dependencies:
   intl: ^0.20.0                   # ₺ ve tarih formatı
   google_fonts: ^6.2.0            # Nunito yazı tipi
   image_picker: ^1.1.0            # logo/kapak/kampanya görseli
+  flutter_image_compress: ^2.5.1  # yüklemeden önce telefonda küçültme + WebP
   url_launcher: ^6.3.0            # telefonla arama, WhatsApp
   firebase_core: ^5.2.0           # Firebase başlatma
   firebase_messaging: ^17.1.0     # push bildirim (FCM)

@@ -1,5 +1,6 @@
 // Yönetim paneli veri erişimi: her fonksiyon bir veritabanı RPC'si veya Edge Function çağrısıdır.
-import { fn, page, removeImages, rpc, uploadContentImage } from './api';
+import { fn, page, removeImages, rpc } from './api';
+import { type ImageKind, uploadImage } from './images';
 import { isoDate } from './format';
 import type {
   AdminRole,
@@ -29,6 +30,7 @@ import type {
   RevenueReport,
   ShopDetail,
   Template,
+  StorageOverview,
 } from './types';
 
 const s = (v?: string | null) => (v == null || v === '' ? null : v);
@@ -127,7 +129,11 @@ export const repo = {
     const r = await rpc<{ orphanedImage: string | null }>('admin_delete_banner', { p_id: id });
     await removeImages([r?.orphanedImage]);
   },
-  uploadImage: (file: File, kind = 'banners') => uploadContentImage(file, kind),
+  uploadImage: (file: File, kind: ImageKind = 'banner') => uploadImage(file, kind),
+
+  // Görsel depolama
+  storageOverview: () => rpc<StorageOverview>('admin_storage_overview'),
+  runStorageCleanup: () => fn<{ deleted: number; failed: number; archivedCampaigns: number }>('images', { action: 'cleanup' }),
   /** kind: banners | announcements | faqs | legal */
   reorder: (kind: string, ids: string[]) => rpc('admin_reorder', { p_kind: kind, p_ids: ids }),
   announcements: () => rpc<Announcement[]>('admin_list_announcements'),

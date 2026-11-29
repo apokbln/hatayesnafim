@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,12 +5,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/env.dart';
 import '../models/models.dart';
 import 'api_exception.dart';
+import 'image_upload.dart';
 
 /// Supabase üzerinde ince sarmalayıcı.
 ///  - [rpc]: veritabanı fonksiyonları (eski REST uç noktalarının karşılığı, aynı JSON şekilleri)
 ///  - [page]: { data, meta } döndüren sayfalı RPC'ler
 ///  - [fn]: Edge Function'lar (kayıt, hesap silme, admin kullanıcı işlemleri, push)
-///  - [uploadImage] / [removeImages]: Storage "images" kovası
+///  - [uploadImage]: merkezi görsel hattı (Cloudflare R2), [removeImages]: eski Storage dosyaları
 /// Tüm hatalar [ApiException]'a çevrilir.
 class Api {
   Api(this.client);
@@ -43,58 +42,24 @@ class Api {
     }
   }
 
-  /// Görseli `shops/<shopId>/<kind>-<zaman>-<rastgele>.<uzantı>` yoluna yükler.
-  /// Dosya adı benzersiz olduğu için CDN'de uzun süre önbelleğe alınabilir.
-  Future<ImageRef> uploadImage({required String shopId, required String kind, required XFile file}) async {
-    final name = file.name.toLowerCase();
-    final (ext, mime) =
-        name.endsWith('.png')
-            ? ('png', 'image/png')
-            : name.endsWith('.webp')
-            ? ('webp', 'image/webp')
-            : ('jpg', 'image/jpeg');
-    final path = 'shops/$shopId/$kind-${DateTime.now().millisecondsSinceEpoch}-${_rand()}.$ext';
-    final bucket = client.storage.from(Env.imageBucket);
+  /// Merkezi görsel hattı: telefonda küçültülür → "images" Edge Function'ı optimize eder → Cloudflare R2.
+  /// Dönen [ImageRef.publicId] R2 anahtarıdır (ör. campaigns/<sha256>.webp); kayda bağlanınca kalıcı olur,
+  /// bağlanmazsa günlük temizlik siler.
+  Future<ImageRef> uploadImage({required ImageKind kind, required XFile file}) async {
     try {
-      final bytes = await file.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) {
-        throw ApiException('Dosya boyutu en fazla 5 MB olabilir', code: 'UPLOAD_ERROR', statusCode: 413);
-      }
-      await bucket
-          .uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, cacheControl: '31536000', upsert: false))
+      final bytes = await prepareImageForUpload(file, kind);
+      final res = await client.functions
+          .invoke('images', body: bytes, headers: {'x-image-kind': kind.key, 'Content-Type': 'application/octet-stream'})
           .timeout(const Duration(seconds: 60));
-      return ImageRef(url: bucket.getPublicUrl(path), publicId: path);
+      final img = ImageRef.fromJson(asMap(res.data)['image']);
+      if (img == null) throw ApiException('Görsel yüklenemedi, lütfen tekrar deneyin', code: 'UPLOAD_ERROR');
+      return img;
     } catch (e) {
       throw ApiException.from(e);
     }
   }
 
-  /// Yönetim paneli içerik görseli (banner vb.): `content/<kind>/<zaman>-<rastgele>.<uzantı>`
-  Future<ImageRef> uploadContentImage({required String kind, required XFile file}) async {
-    final name = file.name.toLowerCase();
-    final (ext, mime) =
-        name.endsWith('.png')
-            ? ('png', 'image/png')
-            : name.endsWith('.webp')
-            ? ('webp', 'image/webp')
-            : ('jpg', 'image/jpeg');
-    final path = 'content/$kind/${DateTime.now().millisecondsSinceEpoch}-${_rand()}.$ext';
-    final bucket = client.storage.from(Env.imageBucket);
-    try {
-      final bytes = await file.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) {
-        throw ApiException('Dosya boyutu en fazla 5 MB olabilir', code: 'UPLOAD_ERROR', statusCode: 413);
-      }
-      await bucket
-          .uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, cacheControl: '31536000', upsert: false))
-          .timeout(const Duration(seconds: 60));
-      return ImageRef(url: bucket.getPublicUrl(path), publicId: path);
-    } catch (e) {
-      throw ApiException.from(e);
-    }
-  }
-
-  /// Artık kullanılmayan görselleri siler (en iyi çaba; hata kullanıcıya yansımaz)
+  /// Eski Supabase Storage görsellerini siler (geçiş dönemi; en iyi çaba). R2 görsellerini sunucu temizler.
   Future<void> removeImages(Iterable<String?> paths) async {
     final list = paths.whereType<String>().where((p) => p.startsWith('shops/') || p.startsWith('content/')).toList();
     if (list.isEmpty) return;
@@ -102,9 +67,6 @@ class Api {
       await client.storage.from(Env.imageBucket).remove(list);
     } catch (_) {}
   }
-
-  static final _random = Random.secure();
-  static String _rand() => List.generate(6, (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 }
 
 final supabaseClientProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);

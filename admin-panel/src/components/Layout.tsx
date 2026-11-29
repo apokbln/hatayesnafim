@@ -21,6 +21,7 @@ import {
   Users,
   X,
   type LucideIcon,
+  HardDrive,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -64,6 +65,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { path: '/users', label: 'Kullanıcılar ve Yöneticiler', icon: Users, perm: 'super' },
       { path: '/settings', label: 'Uygulama Ayarları', icon: SlidersHorizontal, perm: 'super' },
+      { path: '/storage', label: 'Görsel Depolama', icon: HardDrive, perm: 'super' },
       { path: '/privacy', label: 'KVKK Başvuruları', icon: ShieldCheck, perm: 'super', badge: (d) => d.openPrivacyRequests },
       { path: '/audit', label: 'İşlem Kaydı', icon: History, perm: 'super' },
       { path: '/errors', label: 'Uygulama Hataları', icon: Bug, perm: 'super', badge: (d) => d.openErrors },

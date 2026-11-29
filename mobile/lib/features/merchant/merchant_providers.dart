@@ -5,7 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_client.dart';
-import '../auth/auth_controller.dart';
+import '../../core/network/image_upload.dart';
 
 class SubscriptionDetail {
   const SubscriptionDetail({required this.info, required this.priceTry, required this.periodDays, this.supportPhone, this.supportWhatsapp});
@@ -317,12 +317,9 @@ class VisibilityReport {
 }
 
 class MerchantRepository {
-  MerchantRepository(this._api, this._shopId);
+  MerchantRepository(this._api);
 
   final Api _api;
-
-  /// Oturumdaki esnafın işletme kimliği (görsel klasörü için)
-  final String? Function() _shopId;
 
   // İşletme
   Future<ManagedShop> shop() async => ManagedShop.fromJson(await _api.rpc('merchant_get_shop'));
@@ -330,20 +327,16 @@ class MerchantRepository {
   Future<ManagedShop> updateShop(Map<String, dynamic> body) async =>
       ManagedShop.fromJson(await _api.rpc('merchant_update_shop', {'p_body': body}));
 
-  Future<ManagedShop> uploadLogo(XFile file) => _setShopImage('logo', file);
+  Future<ManagedShop> uploadLogo(XFile file) => _setShopImage(ImageKind.logo, file);
 
-  Future<ManagedShop> uploadCover(XFile file) => _setShopImage('cover', file);
+  Future<ManagedShop> uploadCover(XFile file) => _setShopImage(ImageKind.cover, file);
 
-  Future<ManagedShop> _setShopImage(String kind, XFile file) async {
-    final img = await _api.uploadImage(shopId: await _requireShopId(), kind: kind, file: file);
-    try {
-      final m = asMap(await _api.rpc('merchant_set_shop_image', {'p_kind': kind, 'p_url': img.url, 'p_path': img.publicId}));
-      unawaited(_api.removeImages([str(m['orphanedImage'])]));
-      return ManagedShop.fromJson(m['shop']);
-    } catch (e) {
-      unawaited(_api.removeImages([img.publicId])); // kayıt başarısızsa yüklenen dosya boşta kalmasın
-      rethrow;
-    }
+  Future<ManagedShop> _setShopImage(ImageKind kind, XFile file) async {
+    final img = await _api.uploadImage(kind: kind, file: file);
+    // Kayıt başarısız olursa yüklenen görsel bağlanmamış kalır; sunucu 24 saat sonra siler
+    final m = asMap(await _api.rpc('merchant_set_shop_image', {'p_kind': kind.key, 'p_url': img.url, 'p_path': img.publicId}));
+    unawaited(_api.removeImages([str(m['orphanedImage'])]));
+    return ManagedShop.fromJson(m['shop']);
   }
 
   // Abonelik
@@ -391,17 +384,11 @@ class MerchantRepository {
     unawaited(_api.removeImages([str(m['orphanedImage'])]));
   }
 
-  Future<ImageRef> uploadCampaignImage(XFile file) async => _api.uploadImage(shopId: await _requireShopId(), kind: 'campaign', file: file);
-
-  Future<String> _requireShopId() async {
-    final cached = _shopId();
-    if (cached != null && cached.isNotEmpty) return cached;
-    return (await shop()).id;
-  }
+  Future<ImageRef> uploadCampaignImage(XFile file) => _api.uploadImage(kind: ImageKind.campaign, file: file);
 }
 
 final merchantRepositoryProvider = Provider<MerchantRepository>(
-  (ref) => MerchantRepository(ref.watch(apiProvider), () => ref.read(authControllerProvider).shop?.id),
+  (ref) => MerchantRepository(ref.watch(apiProvider)),
 );
 
 final merchantShopProvider = FutureProvider.autoDispose<ManagedShop>((ref) => ref.watch(merchantRepositoryProvider).shop());

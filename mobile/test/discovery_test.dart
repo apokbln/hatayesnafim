@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hatay_esnafim/app/theme/app_theme.dart';
+import 'package:hatay_esnafim/core/config/env.dart';
 import 'package:hatay_esnafim/core/models/models.dart';
 import 'package:hatay_esnafim/core/storage/prefs.dart';
 import 'package:hatay_esnafim/core/widgets/common.dart';
@@ -46,6 +47,13 @@ void main() {
       expect(VisibilityReport.change(50, 100), -50);
       expect(VisibilityReport.change(10, 0), isNull);
     });
+  });
+
+  test('küçük resim adresi (R2 kampanya görseli)', () {
+    final h = 'a' * 64;
+    expect(thumbnailUrlFor('https://cdn.hatayesnafim.com/campaigns/$h.webp'), 'https://cdn.hatayesnafim.com/thumbnails/$h.webp');
+    expect(thumbnailUrlFor('https://cdn.hatayesnafim.com/logos/$h.webp'), isNull);
+    expect(thumbnailUrlFor('https://x.supabase.co/storage/v1/object/public/images/shops/1/campaign-1.jpg'), isNull);
   });
 
   group('modeller', () {

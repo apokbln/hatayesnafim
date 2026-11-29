@@ -345,3 +345,16 @@ export type Meta = {
   maintenance: { enabled: boolean; message: string | null };
   campaignApproval: boolean;
 };
+
+// Görsel depolama (Cloudflare R2)
+export type StorageLevel = 'normal' | 'info' | 'cleanup' | 'warn' | 'blocked';
+export type StorageOverview = {
+  usageBytes: number;
+  level: StorageLevel;
+  limits: { infoGb: number; cleanupGb: number; warnGb: number; blockGb: number; archiveDays: number };
+  totalCount: number;
+  byKind: { kind: string; count: number; bytes: number; avgBytes: number }[];
+  byStatus: Partial<Record<'pending' | 'attached' | 'orphaned' | 'deleting', { count: number; bytes: number }>>;
+  uploads7d: number;
+  lastCleanup: { at: string; deleted: number; failed: number; archivedCampaigns?: number; usageBytes: number } | null;
+};
