@@ -2,123 +2,822 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hatay Mobil Esnafım · Hatay esnafının kampanyaları tek uygulamada</title>
-  <meta name="description" content="Hatay'daki yerel esnafın haftalık kampanyalarını ilçe ve kategoriye göre keşfedin. Esnafsanız kampanyalarınızı binlerce Hataylıya ulaştırın.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hatay Mobil Esnafım · Mahallendeki esnafın fırsatları cebinde</title>
+  <meta name="description" content="Hatay'ın 15 ilçesindeki yerel esnafın güncel kampanyaları tek uygulamada. Haritada fırsatları gör, anlık fırsatları kaçırma, sevdiğin esnafı takip et. Ücretsiz indir.">
+  <meta name="theme-color" content="#D4501A">
   <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://www.hatayesnafim.com/">
   <link rel="icon" type="image/png" href="/favicon.png">
-  <meta property="og:title" content="Hatay Mobil Esnafım">
-  <meta property="og:description" content="Hatay esnafının kampanyaları tek uygulamada.">
-  <meta property="og:image" content="/app_icon.png">
+  <link rel="apple-touch-icon" href="/app_icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:site_name" content="Hatay Mobil Esnafım">
+  <meta property="og:title" content="Hatay Mobil Esnafım · Mahallendeki esnafın fırsatları cebinde">
+  <meta property="og:description" content="Hatay'ın yerel esnafının güncel kampanyaları tek uygulamada. Ücretsiz indir.">
+  <meta property="og:url" content="https://www.hatayesnafim.com/">
+  <meta property="og:image" content="https://www.hatayesnafim.com/app_icon.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "MobileApplication",
+    "name": "Hatay Mobil Esnafım",
+    "operatingSystem": "iOS, Android",
+    "applicationCategory": "ShoppingApplication",
+    "inLanguage": "tr",
+    "description": "Hatay'daki yerel esnafın güncel kampanyalarını ilçe ve kategoriye göre keşfetme uygulaması.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TRY" }
+  }
+  </script>
   <style>
-    :root { --ink:#1C2024; --soft:#6B7280; --line:#E6E8EB; --bg:#F6F7F9; --card:#fff; --brand:#C9481C; --brand-soft:#FDF3EE; }
-    @media (prefers-color-scheme: dark) {
-      :root { --ink:#EEF0F2; --soft:#9AA3AF; --line:#2A2F36; --bg:#121519; --card:#1A1E23; --brand:#E8703F; --brand-soft:#2A1C15; }
+    :root {
+      --brand:#D4501A; --brand-dark:#A83C11; --brand-soft:#FFF1EA; --brand-glow:rgba(212,80,26,.18);
+      --ink:#13161A; --soft:#5F6775; --mute:#8A919C; --line:#E6E8EC; --bg:#FFFFFF; --alt:#F6F7F9;
+      --green:#138A43; --green-soft:#E5F6EC; --flash:#7C3AED; --flash-soft:#F1EAFE; --red:#E02424;
+      --radius:20px; --shadow:0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
+      --font:"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color-scheme: light;
     }
-    * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    a { color:var(--brand); }
-    .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
-    header { border-bottom:1px solid var(--line); background:var(--card); }
-    header .wrap { display:flex; align-items:center; gap:10px; height:64px; }
-    header img { width:34px; height:34px; border-radius:9px; }
-    header .brand { font-weight:800; font-size:17px; }
-    header nav { margin-left:auto; display:flex; gap:18px; font-size:14px; }
-    header nav a { color:var(--soft); text-decoration:none; }
-    header nav a:hover { color:var(--brand); }
-    .hero { padding:72px 0 56px; display:grid; grid-template-columns:1.3fr 1fr; gap:48px; align-items:center; }
-    .hero h1 { font-size:44px; line-height:1.12; margin:0 0 16px; letter-spacing:-0.02em; }
-    .hero h1 span { color:var(--brand); }
-    .hero p { font-size:18px; color:var(--soft); margin:0 0 28px; max-width:34em; }
-    .cta { display:flex; flex-wrap:wrap; gap:12px; }
-    .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:12px; font-weight:700; font-size:15px; text-decoration:none; }
-    .btn.primary { background:var(--brand); color:#fff; }
-    .btn.ghost { border:1px solid var(--line); color:var(--ink); background:var(--card); }
-    .hero .art { display:flex; justify-content:center; }
-    .hero .art img { width:min(260px, 70vw); border-radius:56px; box-shadow:0 24px 60px rgba(201,72,28,.25); }
-    .features { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; padding-bottom:56px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; }
-    .card .ic { width:40px; height:40px; border-radius:10px; background:var(--brand-soft); color:var(--brand); display:grid; place-items:center; font-size:20px; margin-bottom:12px; }
-    .card h3 { margin:0 0 6px; font-size:17px; }
-    .card p { margin:0; color:var(--soft); font-size:15px; }
-    .merchant { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:32px; margin-bottom:56px; display:flex; flex-wrap:wrap; gap:20px; align-items:center; justify-content:space-between; }
-    .merchant h2 { margin:0 0 6px; font-size:24px; }
-    .merchant p { margin:0; color:var(--soft); }
-    footer { border-top:1px solid var(--line); padding:28px 0 40px; color:var(--soft); font-size:14px; }
-    footer .wrap { display:flex; flex-wrap:wrap; gap:12px 24px; justify-content:space-between; }
-    footer nav { display:flex; flex-wrap:wrap; gap:8px 18px; }
-    footer a { color:var(--soft); text-decoration:none; }
-    footer a:hover { color:var(--brand); }
-    @media (max-width:820px) {
-      .hero { grid-template-columns:1fr; padding:40px 0 36px; gap:28px; text-align:center; }
-      .hero h1 { font-size:32px; }
-      .hero p { margin-left:auto; margin-right:auto; }
-      .cta { justify-content:center; }
-      .hero .art { order:-1; }
-      .hero .art img { width:140px; border-radius:32px; }
-      .features { grid-template-columns:1fr; }
-      header nav { display:none; }
-      .merchant { padding:24px; }
+    *, *::before, *::after { box-sizing:border-box; }
+    html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 var(--font); -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+    img { max-width:100%; display:block; }
+    a { color:inherit; }
+    h1, h2, h3 { letter-spacing:-0.025em; line-height:1.12; margin:0; }
+    .wrap { width:100%; max-width:1160px; margin:0 auto; padding:0 20px; }
+    .eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--brand); background:var(--brand-soft); padding:6px 12px; border-radius:999px; }
+    .section { padding:96px 0; }
+    .section.alt { background:var(--alt); }
+    .section-head { max-width:640px; margin:0 auto 52px; text-align:center; }
+    .section-head h2 { font-size:clamp(28px, 4vw, 42px); margin:14px 0 14px; }
+    .section-head p { color:var(--soft); font-size:18px; margin:0; }
+
+    /* ---------- Header ---------- */
+    .top { position:sticky; top:0; z-index:50; background:rgba(255,255,255,.86); backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px); border-bottom:1px solid transparent; transition:border-color .2s; }
+    .top.scrolled { border-bottom-color:var(--line); }
+    .top .wrap { display:flex; align-items:center; gap:12px; height:68px; }
+    .logo { display:flex; align-items:center; gap:10px; text-decoration:none; font-weight:800; font-size:17px; }
+    .logo img { width:36px; height:36px; border-radius:10px; }
+    .top nav { margin-left:auto; display:flex; gap:28px; font-size:15px; font-weight:600; }
+    .top nav a { text-decoration:none; color:var(--soft); }
+    .top nav a:hover { color:var(--ink); }
+    .top .btn { margin-left:12px; }
+
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; border-radius:14px; font:700 15px/1 var(--font); text-decoration:none; border:0; cursor:pointer; transition:transform .15s, box-shadow .15s, background .15s; white-space:nowrap; }
+    .btn:active { transform:scale(.97); }
+    .btn.primary { background:var(--brand); color:#fff; box-shadow:0 6px 16px var(--brand-glow); }
+    .btn.primary:hover { background:var(--brand-dark); }
+    .btn.light { background:#fff; color:var(--ink); border:1px solid var(--line); }
+    .btn.wa { background:#25D366; color:#073B1C; }
+
+    /* ---------- Store badges ---------- */
+    .stores { display:flex; flex-wrap:wrap; gap:12px; }
+    .store { position:relative; display:inline-flex; align-items:center; gap:12px; min-width:186px; padding:11px 18px 11px 14px; border-radius:14px; background:var(--ink); color:#fff; text-decoration:none; transition:transform .15s, opacity .15s; }
+    .store:hover { transform:translateY(-2px); }
+    .store svg { width:28px; height:28px; flex:none; }
+    .store small { display:block; font-size:11px; font-weight:500; opacity:.75; line-height:1.2; }
+    .store b { display:block; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-0.01em; }
+    .store.soon { cursor:default; opacity:.92; }
+    .store.soon:hover { transform:none; }
+    .store .tag { position:absolute; top:-9px; right:-6px; background:var(--brand); color:#fff; font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; letter-spacing:.02em; display:none; }
+    .store.soon .tag { display:block; }
+    .store.inverse { background:#fff; color:var(--ink); }
+
+    /* ---------- Hero ---------- */
+    .hero { position:relative; padding:56px 0 40px; overflow:hidden; }
+    .hero::before { content:""; position:absolute; inset:-30% -10% auto 40%; height:900px; background:radial-gradient(closest-side, rgba(212,80,26,.16), transparent 70%); pointer-events:none; }
+    .hero .wrap { position:relative; display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; }
+    .hero h1 { font-size:clamp(38px, 5.6vw, 64px); margin:18px 0 20px; }
+    .hero h1 em { font-style:normal; color:var(--brand); }
+    .hero .lead { font-size:19px; color:var(--soft); max-width:31em; margin:0 0 30px; }
+    .hero .proof { display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:28px; color:var(--soft); font-size:14.5px; font-weight:600; }
+    .hero .proof span { display:inline-flex; align-items:center; gap:7px; }
+    .hero .proof svg { width:18px; height:18px; color:var(--green); }
+    .hero-visual { position:relative; display:flex; justify-content:center; min-height:640px; }
+    .float { position:absolute; z-index:3; background:#fff; border-radius:16px; box-shadow:0 14px 34px rgba(16,24,40,.14); padding:12px 14px; display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:700; animation:bob 5s ease-in-out infinite; }
+    .float .ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-size:18px; }
+    .float small { display:block; font-weight:500; color:var(--mute); font-size:12px; }
+    .float.f1 { top:330px; left:-24px; }
+    .float.f2 { bottom:120px; right:-10px; animation-delay:-2.5s; }
+    @keyframes bob { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-10px) } }
+
+    /* ---------- Phone mockup ---------- */
+    .phone { position:relative; width:300px; height:620px; border-radius:48px; background:#0E1013; padding:11px; box-shadow:0 40px 80px rgba(16,24,40,.25), inset 0 0 0 2px #2A2E35; flex:none; }
+    .phone::before { content:""; position:absolute; top:22px; left:50%; transform:translateX(-50%); width:92px; height:26px; background:#0E1013; border-radius:20px; z-index:5; }
+    .screen { position:relative; width:100%; height:100%; border-radius:38px; background:#F5F6F8; overflow:hidden; font-size:12px; line-height:1.35; }
+    .sb { height:46px; display:flex; align-items:flex-end; justify-content:space-between; padding:0 24px 6px 28px; font-weight:700; font-size:12.5px; background:#fff; }
+    .sb i { font-style:normal; letter-spacing:1px; font-size:10px; }
+    .app-h { background:#fff; padding:8px 14px 12px; border-bottom:1px solid var(--line); }
+    .app-h .loc { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--mute); font-weight:600; }
+    .app-h .loc b { color:var(--ink); font-size:15px; font-weight:800; }
+    .app-h .search { margin-top:10px; display:flex; align-items:center; gap:8px; background:var(--alt); border-radius:12px; padding:9px 11px; color:var(--mute); font-size:12px; }
+    .chips { display:flex; gap:6px; padding:10px 14px 4px; overflow:hidden; }
+    .chip { flex:none; padding:6px 10px; border-radius:999px; background:#fff; border:1px solid var(--line); font-weight:700; font-size:11px; color:var(--soft); }
+    .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .s-title { display:flex; justify-content:space-between; align-items:center; padding:10px 14px 6px; font-weight:800; font-size:13.5px; }
+    .s-title a { font-size:11px; color:var(--brand); font-weight:700; text-decoration:none; }
+    .flash { margin:0 14px; border-radius:16px; padding:12px; color:#fff; background:linear-gradient(135deg, #7C3AED, #A855F7); position:relative; overflow:hidden; }
+    .flash .row { display:flex; align-items:center; gap:10px; }
+    .flash .th { width:46px; height:46px; border-radius:12px; background:rgba(255,255,255,.18); display:grid; place-items:center; font-size:24px; flex:none; }
+    .flash b { display:block; font-size:13px; }
+    .flash small { opacity:.85; font-size:11px; }
+    .flash .meta { display:flex; justify-content:space-between; margin-top:10px; font-size:11px; font-weight:700; }
+    .flash .bar { height:5px; border-radius:9px; background:rgba(255,255,255,.25); margin-top:6px; overflow:hidden; }
+    .flash .bar i { display:block; height:100%; width:68%; background:#fff; border-radius:9px; }
+    .cards { display:grid; grid-template-columns:1fr 1fr; gap:9px; padding:4px 14px 14px; }
+    .ccard { background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 1px 2px rgba(16,24,40,.06); }
+    .ccard .img { height:78px; display:grid; place-items:center; font-size:34px; position:relative; }
+    .ccard .off { position:absolute; top:6px; left:6px; background:var(--red); color:#fff; font-weight:800; font-size:10.5px; padding:2px 6px; border-radius:7px; }
+    .ccard .bd { padding:7px 8px 9px; }
+    .ccard b { display:block; font-size:11.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ccard .shop { font-size:10px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ccard .pr { margin-top:4px; font-weight:800; font-size:12.5px; color:var(--brand); }
+    .ccard .pr s { color:var(--mute); font-weight:500; font-size:10px; margin-left:3px; }
+    .tabbar { position:absolute; left:0; right:0; bottom:0; height:64px; background:#fff; border-top:1px solid var(--line); display:flex; justify-content:space-around; align-items:flex-start; padding-top:10px; font-size:9.5px; font-weight:700; color:var(--mute); }
+    .tabbar span { display:flex; flex-direction:column; align-items:center; gap:3px; }
+    .tabbar span i { font-style:normal; font-size:17px; filter:grayscale(1); opacity:.6; }
+    .tabbar span.on { color:var(--brand); }
+    .tabbar span.on i { filter:none; opacity:1; }
+    .bg-a { background:linear-gradient(135deg,#FFE6D6,#FFD0B5); }
+    .bg-b { background:linear-gradient(135deg,#E5F6EC,#C8EDD6); }
+    .bg-c { background:linear-gradient(135deg,#E6EEFF,#CFDDFF); }
+    .bg-d { background:linear-gradient(135deg,#FFF4D6,#FFE7A8); }
+
+    /* ---------- Stats strip ---------- */
+    .stats { border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#fff; }
+    .stats .wrap { display:grid; grid-template-columns:repeat(4, 1fr); }
+    .stat { padding:28px 16px; text-align:center; }
+    .stat + .stat { border-left:1px solid var(--line); }
+    .stat b { display:block; font-size:34px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); }
+    .stat span { color:var(--soft); font-size:14.5px; font-weight:600; }
+
+    /* ---------- Steps ---------- */
+    .steps { display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; counter-reset:step; }
+    .step { position:relative; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:30px 26px 28px; }
+    .step::before { counter-increment:step; content:counter(step); position:absolute; top:-16px; left:26px; width:34px; height:34px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:800; font-size:15px; box-shadow:0 0 0 6px var(--alt); }
+    .step .emo { font-size:34px; margin:8px 0 14px; }
+    .step h3 { font-size:20px; margin-bottom:8px; }
+    .step p { margin:0; color:var(--soft); }
+
+    /* ---------- Feature rows ---------- */
+    .feature { display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:center; }
+    .feature + .feature { margin-top:110px; }
+    .feature.rev .f-text { order:2; }
+    .f-text h3 { font-size:clamp(26px, 3.4vw, 36px); margin:14px 0 16px; }
+    .f-text > p { color:var(--soft); font-size:17.5px; margin:0 0 22px; }
+    .ticks { list-style:none; padding:0; margin:0; display:grid; gap:12px; }
+    .ticks li { display:flex; gap:12px; align-items:flex-start; font-weight:600; }
+    .ticks li::before { content:""; flex:none; width:22px; height:22px; margin-top:1px; border-radius:50%; background:var(--green-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23138A43' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/13px no-repeat; }
+    .f-visual { position:relative; border-radius:28px; padding:40px 24px; display:flex; justify-content:center; align-items:center; min-height:440px; overflow:hidden; }
+    .f-visual.v1 { background:linear-gradient(160deg, #F1EAFE, #FBF8FF); }
+    .f-visual.v2 { background:linear-gradient(160deg, #E8F3EC, #F7FBF8); }
+    .f-visual.v3 { background:linear-gradient(160deg, #FFF1EA, #FFFAF7); }
+
+    /* mini cards inside feature visuals */
+    .mini { width:100%; max-width:360px; display:grid; gap:12px; }
+    .m-card { background:#fff; border-radius:18px; padding:14px; box-shadow:var(--shadow); display:flex; gap:12px; align-items:center; }
+    .m-card .th { width:56px; height:56px; border-radius:14px; display:grid; place-items:center; font-size:28px; flex:none; }
+    .m-card b { display:block; font-size:15px; }
+    .m-card small { color:var(--mute); font-size:13px; }
+    .m-card .right { margin-left:auto; text-align:right; }
+    .pill { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:800; padding:4px 9px; border-radius:999px; }
+    .pill.flash { background:var(--flash-soft); color:var(--flash); }
+    .pill.red { background:#FDE8E8; color:var(--red); }
+    .pill.green { background:var(--green-soft); color:var(--green); }
+    .countdown { font-variant-numeric:tabular-nums; font-weight:800; font-size:15px; color:var(--flash); }
+    .stock { height:7px; border-radius:9px; background:#EEE7FB; margin-top:8px; overflow:hidden; }
+    .stock i { display:block; height:100%; border-radius:9px; background:var(--flash); }
+
+    .map { position:relative; width:100%; max-width:400px; aspect-ratio:1/1.02; border-radius:22px; overflow:hidden; box-shadow:var(--shadow);
+      background:
+        linear-gradient(115deg, transparent 47%, #fff 47%, #fff 50.5%, transparent 50.5%),
+        linear-gradient(25deg, transparent 58%, #fff 58%, #fff 61%, transparent 61%),
+        linear-gradient(-8deg, transparent 30%, #fff 30%, #fff 32.5%, transparent 32.5%),
+        radial-gradient(circle at 80% 85%, #CDE6F7 0 22%, transparent 22.5%),
+        radial-gradient(circle at 18% 22%, #D7EDD9 0 13%, transparent 13.5%),
+        #EEF0EA; }
+    .pin { position:absolute; transform:translate(-50%, -100%); display:flex; flex-direction:column; align-items:center; }
+    .pin span { background:#fff; border-radius:12px; padding:6px 9px; font-weight:800; font-size:12.5px; box-shadow:0 6px 16px rgba(16,24,40,.16); display:flex; align-items:center; gap:5px; white-space:nowrap; }
+    .pin span em { font-style:normal; color:var(--red); }
+    .pin::after { content:""; width:12px; height:12px; margin-top:-6px; transform:rotate(45deg); background:#fff; box-shadow:4px 4px 8px rgba(16,24,40,.08); }
+    .pin.hot span { background:var(--brand); color:#fff; }
+    .pin.hot span em { color:#fff; }
+    .pin.hot::after { background:var(--brand); }
+    .me { position:absolute; left:46%; top:58%; width:18px; height:18px; border-radius:50%; background:#2563EB; border:3px solid #fff; box-shadow:0 0 0 10px rgba(37,99,235,.18); }
+    .map-legend { position:absolute; left:12px; right:12px; bottom:12px; background:#fff; border-radius:14px; padding:10px 12px; display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700; box-shadow:0 6px 16px rgba(16,24,40,.1); }
+    .map-legend small { display:block; color:var(--mute); font-weight:500; font-size:12px; }
+
+    .notif { background:rgba(255,255,255,.96); border-radius:18px; padding:12px 14px; box-shadow:var(--shadow); display:flex; gap:12px; align-items:flex-start; }
+    .notif img { width:38px; height:38px; border-radius:10px; flex:none; }
+    .notif .t { display:flex; justify-content:space-between; font-size:12px; color:var(--mute); font-weight:600; }
+    .notif b { display:block; font-size:14.5px; margin:1px 0 2px; }
+    .notif p { margin:0; font-size:13.5px; color:var(--soft); }
+
+    /* ---------- Small feature grid ---------- */
+    .grid3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+    .tile { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:26px; transition:transform .2s, box-shadow .2s; }
+    .tile:hover { transform:translateY(-3px); box-shadow:var(--shadow); }
+    .tile .ic { width:46px; height:46px; border-radius:13px; display:grid; place-items:center; font-size:22px; background:var(--brand-soft); margin-bottom:16px; }
+    .tile h3 { font-size:18px; margin-bottom:6px; }
+    .tile p { margin:0; color:var(--soft); font-size:15px; }
+
+    /* ---------- Coverage ---------- */
+    .coverage { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+    .cov { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:28px; }
+    .cov h3 { font-size:19px; margin-bottom:4px; }
+    .cov > p { color:var(--soft); margin:0 0 18px; font-size:15px; }
+    .tags { display:flex; flex-wrap:wrap; gap:8px; }
+    .tags span { padding:8px 13px; border-radius:999px; background:var(--alt); border:1px solid var(--line); font-size:14px; font-weight:600; }
+
+    /* ---------- Merchant ---------- */
+    .merchant { background:var(--ink); color:#fff; border-radius:32px; padding:64px; display:grid; grid-template-columns:1.1fr .9fr; gap:56px; align-items:center; position:relative; overflow:hidden; }
+    .merchant::before { content:""; position:absolute; right:-160px; top:-160px; width:520px; height:520px; background:radial-gradient(closest-side, rgba(212,80,26,.45), transparent); }
+    .merchant > * { position:relative; }
+    .merchant .eyebrow { background:rgba(255,255,255,.1); color:#FFB48F; }
+    .merchant h2 { font-size:clamp(30px, 4vw, 44px); margin:16px 0 16px; }
+    .merchant .lead { color:#B9C0CA; font-size:18px; margin:0 0 26px; }
+    .merchant .ticks li { color:#E6E9ED; }
+    .merchant .ticks li::before { background-color:rgba(34,197,94,.16); }
+    .merchant .cta-row { display:flex; flex-wrap:wrap; gap:12px; margin-top:32px; }
+    .price-card { background:#fff; color:var(--ink); border-radius:24px; padding:30px; box-shadow:0 30px 60px rgba(0,0,0,.3); }
+    .price-card .trial { display:inline-block; background:var(--green-soft); color:var(--green); font-weight:800; font-size:13px; padding:6px 12px; border-radius:999px; }
+    .price-card .big { font-size:52px; font-weight:800; letter-spacing:-0.04em; margin:16px 0 0; line-height:1; }
+    .price-card .big small { font-size:17px; color:var(--mute); font-weight:600; letter-spacing:0; }
+    .price-card .note { color:var(--soft); font-size:14.5px; margin:10px 0 20px; }
+    .price-card hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
+    .price-card .ticks { gap:10px; font-size:15px; }
+
+    /* ---------- FAQ ---------- */
+    .faq { max-width:780px; margin:0 auto; display:grid; gap:12px; }
+    .faq details { background:#fff; border:1px solid var(--line); border-radius:16px; padding:0 22px; transition:box-shadow .2s; }
+    .faq details[open] { box-shadow:var(--shadow); }
+    .faq summary { list-style:none; cursor:pointer; padding:20px 0; font-weight:700; font-size:17px; display:flex; justify-content:space-between; gap:16px; align-items:center; }
+    .faq summary::-webkit-details-marker { display:none; }
+    .faq summary::after { content:"+"; flex:none; width:30px; height:30px; border-radius:50%; background:var(--alt); display:grid; place-items:center; font-size:20px; font-weight:600; color:var(--soft); transition:transform .2s; }
+    .faq details[open] summary::after { transform:rotate(45deg); }
+    .faq details p { margin:0 0 20px; color:var(--soft); }
+
+    /* ---------- Final CTA ---------- */
+    .final { text-align:center; background:linear-gradient(160deg, var(--brand), #E8703F); color:#fff; border-radius:32px; padding:72px 28px; position:relative; overflow:hidden; }
+    .final img { width:84px; height:84px; border-radius:22px; margin:0 auto 22px; box-shadow:0 14px 30px rgba(0,0,0,.2); }
+    .final h2 { font-size:clamp(30px, 4.4vw, 48px); margin:0 0 14px; }
+    .final p { font-size:18px; opacity:.9; margin:0 auto 30px; max-width:30em; }
+    .final .stores { justify-content:center; }
+
+    /* ---------- Footer ---------- */
+    footer { padding:64px 0 40px; color:var(--soft); font-size:14.5px; }
+    .foot { display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:32px; }
+    .foot h4 { margin:0 0 14px; color:var(--ink); font-size:14px; }
+    .foot ul { list-style:none; margin:0; padding:0; display:grid; gap:9px; }
+    .foot a { text-decoration:none; }
+    .foot a:hover { color:var(--brand); }
+    .foot .about p { margin:14px 0 0; max-width:24em; }
+    .copy { margin-top:44px; padding-top:24px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; font-size:13.5px; color:var(--mute); }
+
+    /* ---------- Mobile sticky download bar ---------- */
+    .dock { display:none; }
+
+    /* ---------- Reveal ---------- */
+    .reveal { opacity:0; transform:translateY(22px); transition:opacity .6s ease, transform .6s ease; }
+    .reveal.in { opacity:1; transform:none; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior:auto; }
+      .reveal { opacity:1; transform:none; transition:none; }
+      .float { animation:none; }
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 980px) {
+      .hero .wrap { grid-template-columns:1fr; text-align:center; }
+      .hero .lead { margin-left:auto; margin-right:auto; }
+      .hero .stores, .hero .proof { justify-content:center; }
+      .hero-visual { min-height:0; margin-top:16px; }
+      .feature, .feature.rev { grid-template-columns:1fr; gap:36px; }
+      .feature.rev .f-text { order:0; }
+      .merchant { grid-template-columns:1fr; padding:48px 32px; gap:36px; }
+      .grid3 { grid-template-columns:1fr 1fr; }
+      .foot { grid-template-columns:1fr 1fr; }
+    }
+    @media (max-width: 720px) {
+      body { font-size:15.5px; }
+      .section { padding:68px 0; }
+      .section-head { margin-bottom:36px; }
+      .section-head p { font-size:16.5px; }
+      .top nav { display:none; }
+      .top .wrap { height:60px; }
+      .top .btn { margin-left:auto; padding:10px 16px; font-size:14px; }
+      .hero { padding:32px 0 24px; }
+      .hero .lead { font-size:17px; }
+      .hero .stores { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .store { min-width:0; padding:10px 12px; gap:9px; }
+      .store svg { width:24px; height:24px; }
+      .store b { font-size:15.5px; }
+      .store small { font-size:10px; }
+      .hero .proof { gap:8px 16px; font-size:13.5px; }
+      .phone { width:262px; height:540px; border-radius:42px; padding:10px; }
+      .screen { border-radius:33px; }
+      .float { font-size:12px; padding:9px 11px; }
+      .float .ic { width:28px; height:28px; font-size:15px; }
+      .float.f1 { top:300px; left:0; }
+      .float.f2 { bottom:90px; right:0; }
+      .stats .wrap { grid-template-columns:1fr 1fr; padding:0; }
+      .stat { padding:22px 10px; }
+      .stat:nth-child(3) { border-left:0; }
+      .stat:nth-child(n+3) { border-top:1px solid var(--line); }
+      .stat b { font-size:28px; }
+      .stat span { font-size:13.5px; }
+      .steps { grid-template-columns:1fr; gap:28px; }
+      .feature + .feature { margin-top:72px; }
+      .f-text > p { font-size:16.5px; }
+      .f-visual { min-height:0; padding:28px 16px; border-radius:22px; }
+      .grid3 { grid-template-columns:1fr; gap:12px; }
+      .tile { padding:20px; display:grid; grid-template-columns:auto 1fr; gap:4px 16px; }
+      .tile .ic { grid-row:span 2; margin:0; }
+      .coverage { grid-template-columns:1fr; }
+      .cov { padding:22px; }
+      .tags span { font-size:13.5px; padding:7px 11px; }
+      .merchant { padding:40px 22px; border-radius:24px; margin:0 -4px; }
+      .merchant .cta-row .btn { flex:1; }
+      .price-card { padding:24px; }
+      .price-card .big { font-size:44px; }
+      .faq summary { font-size:16px; padding:18px 0; }
+      .faq details { padding:0 18px; }
+      .final { padding:52px 20px; border-radius:24px; }
+      .final .stores { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .foot { grid-template-columns:1fr 1fr; gap:28px 20px; }
+      .foot .about { grid-column:1 / -1; }
+      footer { padding-bottom:110px; }
+      .dock { display:flex; position:fixed; z-index:60; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); align-items:center; gap:12px; padding:10px 10px 10px 12px; background:rgba(19,22,26,.94); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); color:#fff; border-radius:18px; box-shadow:0 14px 34px rgba(0,0,0,.25); transform:translateY(140%); transition:transform .35s ease; }
+      .dock.show { transform:none; }
+      .dock img { width:40px; height:40px; border-radius:11px; }
+      .dock b { display:block; font-size:14px; line-height:1.2; }
+      .dock small { color:#B9C0CA; font-size:12px; }
+      .dock .btn { margin-left:auto; padding:11px 16px; }
+    }
+    @media (max-width: 360px) {
+      .hero .stores, .final .stores { grid-template-columns:1fr; }
+      .phone { width:240px; height:500px; }
+      .float { display:none; }
     }
   </style>
 </head>
 <body>
-  <header>
+
+  <!-- ================= Header ================= -->
+  <header class="top" id="top">
     <div class="wrap">
-      <img src="/app_icon.png" alt="">
-      <span class="brand">Hatay Mobil Esnafım</span>
-      <nav>
+      <a class="logo" href="#"><img src="/app_icon.png" alt="" width="36" height="36">Hatay Mobil Esnafım</a>
+      <nav aria-label="Ana menü">
         <a href="#nasil">Nasıl çalışır?</a>
+        <a href="#ozellikler">Özellikler</a>
         <a href="#esnaf">Esnaflar için</a>
-        <a href="#iletisim">İletişim</a>
+        <a href="#sss">SSS</a>
       </nav>
+      <a class="btn primary" href="#indir">Ücretsiz indir</a>
     </div>
   </header>
 
-  <main class="wrap">
+  <main>
+    <!-- ================= Hero ================= -->
     <section class="hero">
-      <div>
-        <h1>Hatay esnafının kampanyaları <span>tek uygulamada</span></h1>
-        <p>Mahallenizdeki fırından kasaba, marketten giyim mağazasına; Hatay'daki yerel esnafın haftalık kampanyalarını ilçe ve kategoriye göre keşfedin.</p>
-        <div class="cta">
-          <a class="btn primary" href="#nasil">Nasıl çalışır?</a>
-          <a class="btn ghost" href="#esnaf">Esnafım, kampanya paylaşmak istiyorum</a>
+      <div class="wrap">
+        <div>
+          <span class="eyebrow">📍 Hatay'ın 15 ilçesinde</span>
+          <h1>Mahallendeki esnafın <em>fırsatları</em> cebinde.</h1>
+          <p class="lead">Fırından kasaba, marketten giyimciye; Hatay'daki yerel esnafın güncel kampanyalarını tek uygulamada keşfet. Haritada gör, anlık fırsatları kaçırma, esnafa tek dokunuşla ulaş.</p>
+          <div class="stores" data-stores></div>
+          <div class="proof">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Tamamen ücretsiz</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Üye olmadan gez</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Konumun saklanmaz</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="float f1"><div class="ic" style="background:var(--flash-soft)">⚡</div><div>Anlık fırsat<small>Bitimine <span class="cd" data-cd="7380">2:03:00</span></small></div></div>
+          <div class="float f2"><div class="ic" style="background:var(--green-soft)">🔔</div><div>Yeni kampanya!<small>Takip ettiğin fırından</small></div></div>
+          <div class="phone">
+            <div class="screen">
+              <div class="sb"><span>9:41</span><i>●●●● ▮</i></div>
+              <div class="app-h">
+                <div class="loc">📍 Konumun <span style="margin-left:auto">🔔</span></div>
+                <div class="loc"><b>Antakya ▾</b></div>
+                <div class="search">🔍 Künefe, kıyma, mont ara...</div>
+              </div>
+              <div class="chips"><span class="chip on">Tümü</span><span class="chip">Fırın / Tatlıcı</span><span class="chip">Kasap</span><span class="chip">Giyim</span></div>
+              <div class="s-title">⚡ Anlık fırsatlar <a href="#">Tümü</a></div>
+              <div class="flash">
+                <div class="row"><div class="th">🍮</div><div><b>Sıcak künefe %30 indirim</b><small>Saatle sınırlı · stoklar gerçek</small></div></div>
+                <div class="meta"><span>Bitimine <span class="cd" data-cd="7380">2:03:00</span></span><span>14 / 20 kaldı</span></div>
+                <div class="bar"><i></i></div>
+              </div>
+              <div class="s-title">Mahallendeki fırsatlar <a href="#">Harita</a></div>
+              <div class="cards">
+                <div class="ccard"><div class="img bg-a">🥩<span class="off">%20</span></div><div class="bd"><b>Dana kıyma (kg)</b><span class="shop">Kasap · Defne</span><div class="pr">₺480<s>₺600</s></div></div></div>
+                <div class="ccard"><div class="img bg-b">🥬<span class="off">%25</span></div><div class="bd"><b>Mevsim sebzeleri</b><span class="shop">Manav · Antakya</span><div class="pr">₺45<s>₺60</s></div></div></div>
+                <div class="ccard"><div class="img bg-c">🧥<span class="off">%40</span></div><div class="bd"><b>Kışlık mont</b><span class="shop">Giyim · İskenderun</span><div class="pr">₺1.199<s>₺1.999</s></div></div></div>
+                <div class="ccard"><div class="img bg-d">🥖<span class="off">2+1</span></div><div class="bd"><b>Ekşi mayalı ekmek</b><span class="shop">Fırın · Antakya</span><div class="pr">2 al 1 öde</div></div></div>
+              </div>
+              <div class="tabbar"><span class="on"><i>🏠</i>Keşfet</span><span><i>🗺️</i>Harita</span><span><i>❤️</i>Favoriler</span><span><i>👤</i>Hesabım</span></div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="art"><img src="/app_icon.png" alt="Hatay Mobil Esnafım uygulama simgesi"></div>
     </section>
 
-    <section id="nasil" class="features">
-      <div class="card"><div class="ic">📍</div><h3>İlçene göre keşfet</h3><p>Antakya'dan İskenderun'a, bulunduğun ilçedeki esnafı ve kampanyalarını listede veya haritada gör.</p></div>
-      <div class="card"><div class="ic">🏷️</div><h3>Haftanın fırsatları</h3><p>Esnafın paylaştığı güncel indirim ve kampanyaları kategoriye göre filtrele, kaçırma.</p></div>
-      <div class="card"><div class="ic">🔔</div><h3>Takip et, haberdar ol</h3><p>Sevdiğin işletmeleri kaydet, fırsat alarmı kur; yeni kampanya çıkınca bildirim al.</p></div>
-    </section>
-
-    <section id="esnaf" class="merchant">
-      <div>
-        <h2>Esnaf mısınız?</h2>
-        <p>İşletmenizi ekleyin, kampanyalarınızı dakikalar içinde yayınlayın ve çevrenizdeki müşterilere ulaşın.</p>
+    <!-- ================= Stats ================= -->
+    <section class="stats" aria-label="Kısaca">
+      <div class="wrap">
+        <div class="stat"><b data-count-districts>15</b><span>ilçe</span></div>
+        <div class="stat"><b data-count-categories>10</b><span>kategori</span></div>
+        <div class="stat"><b>₺0</b><span>kullanıcılar için</span></div>
+        <div class="stat"><b>1 dokunuş</b><span>ile esnafa ulaş</span></div>
       </div>
-      <a class="btn primary" href="mailto:destek@hatayesnafim.com?subject=Esnaf%20ba%C5%9Fvurusu">Bize ulaşın</a>
+    </section>
+
+    <!-- ================= How it works ================= -->
+    <section class="section alt" id="nasil">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">Nasıl çalışır?</span>
+          <h2>Üç adımda fırsatı yakala</h2>
+          <p>Kayıt zorunlu değil. Uygulamayı aç, ilçeni seç, mahallendeki indirimleri hemen gör.</p>
+        </div>
+        <div class="steps">
+          <div class="step reveal"><div class="emo">📍</div><h3>İlçeni seç</h3><p>Konumunu kullan ya da Antakya'dan Reyhanlı'ya 15 ilçeden birini seç. Konumun sunucuda saklanmaz.</p></div>
+          <div class="step reveal"><div class="emo">🔎</div><h3>Fırsatları keşfet</h3><p>Kategoriye göre filtrele, en yüksek indirime göre sırala, listede ya da haritada gez.</p></div>
+          <div class="step reveal"><div class="emo">📞</div><h3>Esnafa ulaş</h3><p>Tek dokunuşla ara, WhatsApp'tan yaz ya da yol tarifi al. Aracı yok, komisyon yok.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Features ================= -->
+    <section class="section" id="ozellikler">
+      <div class="wrap">
+        <div class="feature">
+          <div class="f-text reveal">
+            <span class="eyebrow" style="background:var(--flash-soft);color:var(--flash)">⚡ Anlık fırsatlar</span>
+            <h3>Birkaç saatlik, stoklu fırsatları ilk sen yakala</h3>
+            <p>Esnaf o gün elinde kalanı, fırından yeni çıkanı ya da sınırlı stoğu saatle sınırlı fırsat olarak paylaşır. Geri sayımı ve kalan adedi canlı görürsün.</p>
+            <ul class="ticks">
+              <li>Saatle sınırlı, gerçek stoklu kampanyalar</li>
+              <li>Bitimine kalan süre ve kalan adet tek bakışta</li>
+              <li>"Bugün bitiyor" ve "Kaçırma, bitmek üzere" uyarıları</li>
+            </ul>
+          </div>
+          <div class="f-visual v1 reveal" aria-hidden="true">
+            <div class="mini">
+              <div class="m-card">
+                <div class="th" style="background:var(--flash-soft)">🍮</div>
+                <div style="flex:1;min-width:0"><b>Sıcak künefe %30</b><small>Tatlıcı · Antakya</small><div class="stock"><i style="width:70%"></i></div></div>
+                <div class="right"><span class="pill flash">⚡ Anlık</span><div class="countdown cd" data-cd="7380" style="margin-top:6px">2:03:00</div></div>
+              </div>
+              <div class="m-card">
+                <div class="th" style="background:#FFF4D6">🥐</div>
+                <div style="flex:1;min-width:0"><b>Akşam poğaçası 2+1</b><small>Fırın · Defne</small><div class="stock"><i style="width:35%"></i></div></div>
+                <div class="right"><span class="pill red">Az kaldı</span><div class="countdown cd" data-cd="2650" style="margin-top:6px">0:44:10</div></div>
+              </div>
+              <div class="m-card">
+                <div class="th" style="background:#E6EEFF">📱</div>
+                <div style="flex:1;min-width:0"><b>Telefon kılıfı %50</b><small>Elektronik · İskenderun</small><div class="stock"><i style="width:85%"></i></div></div>
+                <div class="right"><span class="pill flash">⚡ Anlık</span><div class="countdown cd" data-cd="15420" style="margin-top:6px">4:17:00</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="feature rev">
+          <div class="f-text reveal">
+            <span class="eyebrow" style="background:var(--green-soft);color:var(--green)">🗺️ Haritada fırsatlar</span>
+            <h3>Sana en yakın indirim hangi sokakta?</h3>
+            <p>Haritayı aç, çevrendeki esnafı ve kampanyalarını pin pin gör. Konumuna en yakın esnaf en üstte; yol tarifi bir dokunuş uzağında.</p>
+            <ul class="ticks">
+              <li>Konumuna en yakın esnaf ve kampanyalar</li>
+              <li>Kategoriye göre harita filtreleri</li>
+              <li>Adresi kopyala, haritada yol tarifi al</li>
+            </ul>
+          </div>
+          <div class="f-visual v2 reveal" aria-hidden="true">
+            <div class="map">
+              <div class="pin hot" style="left:30%;top:30%"><span>🥩 <em>%20</em></span></div>
+              <div class="pin" style="left:70%;top:24%"><span>🧥 <em>%40</em></span></div>
+              <div class="pin" style="left:62%;top:50%"><span>🥖 <em>2+1</em></span></div>
+              <div class="pin" style="left:24%;top:62%"><span>☕ <em>%15</em></span></div>
+              <div class="me"></div>
+              <div class="map-legend"><span style="font-size:22px">📍</span><div>Yakınında 12 fırsat<small>Konumuna en yakın esnaf</small></div><span class="pill green" style="margin-left:auto">450 m</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="feature">
+          <div class="f-text reveal">
+            <span class="eyebrow">🔔 Fırsat alarmı</span>
+            <h3>Aradığın indirim çıkınca telefonun sana haber versin</h3>
+            <p>Sevdiğin esnafı takip et, "künefe" ya da "mont" gibi bir fırsat alarmı kur. Yeni kampanya yayınlandığında ilk sen haberdar ol; günde en fazla 2 bildirim, sadece seçtiğin konularda.</p>
+            <ul class="ticks">
+              <li>Esnafı takip et, yeni kampanyalarında bildirim al</li>
+              <li>İlçe ve kategoriye göre fırsat alarmı</li>
+              <li>Beğendiğin kampanyaları kaydet, sonra bak</li>
+            </ul>
+          </div>
+          <div class="f-visual v3 reveal" aria-hidden="true">
+            <div class="mini">
+              <div class="notif"><img src="/app_icon.png" alt=""><div style="flex:1"><div class="t"><span>Hatay Mobil Esnafım</span><span>şimdi</span></div><b>🔔 Fırsat alarmın çaldı!</b><p>Antakya'da künefe kampanyası: %30 indirim, stoklar sınırlı.</p></div></div>
+              <div class="notif"><img src="/app_icon.png" alt=""><div style="flex:1"><div class="t"><span>Hatay Mobil Esnafım</span><span>12 dk</span></div><b>Takip ettiğin fırından yeni kampanya</b><p>Ekşi mayalı ekmekte 2 al 1 öde, bu hafta boyunca.</p></div></div>
+              <div class="notif" style="opacity:.75"><img src="/app_icon.png" alt=""><div style="flex:1"><div class="t"><span>Hatay Mobil Esnafım</span><span>1 sa</span></div><b>Kaydettiğin kampanya bugün bitiyor</b><p>Kışlık montta %40 indirim için son gün.</p></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Trust tiles ================= -->
+    <section class="section alt">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">Neden Hatay Mobil Esnafım?</span>
+          <h2>Hatay için, Hatay esnafıyla</h2>
+          <p>Büyük zincirlerin değil, mahallendeki esnafın sesi. Adil, şeffaf ve yerel.</p>
+        </div>
+        <div class="grid3">
+          <div class="tile reveal"><div class="ic">⚖️</div><h3>Adil gösterim</h3><p>Kimseye torpil yok: az gösterilen esnaf öne çıkar, sıra kurallı ve otomatik. Küçük dükkân da görünür.</p></div>
+          <div class="tile reveal"><div class="ic">✅</div><h3>Doğrulanmış işletmeler</h3><p>İşletmeler ekibimizce incelenir; doğrulanan esnaf rozetle gösterilir. Kampanyalar yayın öncesi denetlenebilir.</p></div>
+          <div class="tile reveal"><div class="ic">💬</div><h3>Doğrudan iletişim</h3><p>Arama ve WhatsApp ile esnafa doğrudan ulaş. Arada aracı, komisyon ya da gizli ücret yok.</p></div>
+          <div class="tile reveal"><div class="ic">🔒</div><h3>Gizliliğe saygı</h3><p>Üye olmadan gezebilirsin. Konumun sunucuda saklanmaz, verilerin KVKK'ya uygun işlenir.</p></div>
+          <div class="tile reveal"><div class="ic">🏷️</div><h3>Gerçek fiyatlar</h3><p>Eski ve indirimli fiyat yan yana; sahte stok yasak. Uygunsuz kampanyayı tek dokunuşla bildir.</p></div>
+          <div class="tile reveal"><div class="ic">⭐</div><h3>Haftanın vitrini</h3><p>Her hafta öne çıkan kampanyalar ve en çok ilgi gören fırsatlar ana sayfada seni bekler.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Coverage ================= -->
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">Kapsam</span>
+          <h2>Tüm Hatay, tüm esnaf</h2>
+          <p>Hatay'ın her ilçesinden, her türlü işletmenin kampanyaları tek yerde.</p>
+        </div>
+        <div class="coverage">
+          <div class="cov reveal">
+            <h3>📍 İlçeler</h3>
+            <p><span data-count-districts>15</span> ilçenin tamamında aktif</p>
+            <div class="tags" data-districts>
+              <span>Antakya</span><span>Altınözü</span><span>Arsuz</span><span>Belen</span><span>Defne</span><span>Dörtyol</span><span>Erzin</span><span>Hassa</span><span>İskenderun</span><span>Kırıkhan</span><span>Kumlu</span><span>Payas</span><span>Reyhanlı</span><span>Samandağ</span><span>Yayladağı</span>
+            </div>
+          </div>
+          <div class="cov reveal">
+            <h3>🛍️ Kategoriler</h3>
+            <p>Günlük alışverişten hizmete kadar</p>
+            <div class="tags" data-categories>
+              <span>🛒 Gıda / Market</span><span>🥩 Kasap / Manav</span><span>🥖 Fırın / Tatlıcı</span><span>☕ Kafe / Restoran</span><span>👕 Giyim / Ayakkabı</span><span>📱 Elektronik / Telefon</span><span>💄 Kozmetik / Kişisel Bakım</span><span>🛋️ Ev / Yaşam</span><span>🛠️ Hizmet</span><span>🏪 Diğer</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Merchant ================= -->
+    <section class="section" id="esnaf" style="padding-top:0">
+      <div class="wrap">
+        <div class="merchant reveal">
+          <div>
+            <span class="eyebrow">🏪 Esnaflar için</span>
+            <h2>Dükkânını binlerce Hataylının cebine taşı</h2>
+            <p class="lead">Kampanyanı dakikalar içinde yayınla, çevrendeki müşteriler hemen görsün. Teknik bilgi gerekmez; her şey telefonundan.</p>
+            <ul class="ticks">
+              <li>Fotoğraflı kampanya ve saatlik anlık fırsat yayınla</li>
+              <li>Görüntülenme, arama ve WhatsApp tıklamalarını takip et</li>
+              <li>Takipçilerine yeni kampanyanda otomatik bildirim gitsin</li>
+              <li>Adil gösterim: büyük-küçük her esnafa sıra gelir</li>
+            </ul>
+            <div class="cta-row">
+              <a class="btn primary" href="#indir">Uygulamadan başvur</a>
+              <a class="btn wa" data-wa href="https://wa.me/905358577789?text=Merhaba%2C%20Hatay%20Mobil%20Esnaf%C4%B1m%27a%20esnaf%20olarak%20kat%C4%B1lmak%20istiyorum." target="_blank" rel="noopener">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+                WhatsApp'tan yaz
+              </a>
+            </div>
+          </div>
+          <div class="price-card">
+            <span class="trial"><span data-trial>14</span> gün ücretsiz deneme</span>
+            <div class="big">₺<span data-price>250</span><small> / <span data-period>30</span> gün</small></div>
+            <p class="note">Deneme süresince kampanyalarını hemen yayınlayabilirsin. Taahhüt yok.</p>
+            <ul class="ticks">
+              <li>Fotoğraflı kampanya yayını</li>
+              <li>Anlık fırsatlar</li>
+              <li>İşletme sayfası, harita konumu</li>
+              <li>Haftalık görünürlük ve istatistikler</li>
+              <li>Doğrulanmış işletme rozeti</li>
+            </ul>
+            <hr>
+            <div style="font-size:14px;color:var(--soft)">Sorun mu var? <a href="tel:+905358577789" data-tel style="color:var(--brand);font-weight:700;text-decoration:none" data-phone-label>0535 857 77 89</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FAQ ================= -->
+    <section class="section alt" id="sss">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">Sık sorulan sorular</span>
+          <h2>Aklına takılanlar</h2>
+        </div>
+        <div class="faq">
+          <details class="reveal"><summary>Uygulama ücretli mi?</summary><p>Hayır. Kampanyaları görmek, esnafı takip etmek ve fırsat alarmı kurmak tamamen ücretsizdir. Sadece kampanya yayınlamak isteyen esnaflar için, ücretsiz deneme süresinden sonra uygun bir aylık abonelik vardır.</p></details>
+          <details class="reveal"><summary>Üye olmam gerekiyor mu?</summary><p>Hayır. Uygulamayı indirip hemen kampanyalara göz atabilirsin. Kampanya kaydetmek, esnaf takip etmek ve alarm kurmak için ücretsiz bir hesap oluşturman yeterli.</p></details>
+          <details class="reveal"><summary>Hangi ilçelerde kullanabilirim?</summary><p>Hatay'ın 15 ilçesinin tamamında: Antakya, Altınözü, Arsuz, Belen, Defne, Dörtyol, Erzin, Hassa, İskenderun, Kırıkhan, Kumlu, Payas, Reyhanlı, Samandağ ve Yayladağı.</p></details>
+          <details class="reveal"><summary>Konumum kaydediliyor mu?</summary><p>Hayır. Konumun yalnızca sana yakın esnafı göstermek için telefonunda kullanılır, sunucuda saklanmaz. İstersen konum izni vermeden ilçe seçerek de devam edebilirsin.</p></details>
+          <details class="reveal"><summary>Esnafım, nasıl katılırım?</summary><p>Uygulamayı indir, Hesabım bölümündeki "İşletmeni ekle" adımıyla işletme bilgilerini gönder. Başvurun ekibimizce incelenir; onaylandıktan sonra ücretsiz deneme sürenle kampanya yayınlamaya başlarsın. Dilersen WhatsApp'tan da bize yazabilirsin.</p></details>
+          <details class="reveal"><summary>Hesabımı nasıl silerim?</summary><p>Uygulamada Hesabım bölümünden hesabını ve verilerini silebilirsin. Ayrıntılar için <a href="/legal/hesap-silme" style="color:var(--brand)">Hesap ve Veri Silme</a> sayfasına bakabilirsin.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Final CTA ================= -->
+    <section class="section" id="indir">
+      <div class="wrap">
+        <div class="final reveal">
+          <img src="/app_icon.png" alt="Hatay Mobil Esnafım">
+          <h2>Fırsatları kaçırma, hemen indir</h2>
+          <p>Mahallendeki esnafın güncel indirimleri bir dokunuş uzağında. Ücretsiz, hızlı, Hatay'a özel.</p>
+          <div class="stores" data-stores data-inverse></div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer id="iletisim">
+  <!-- ================= Footer ================= -->
+  <footer>
     <div class="wrap">
-      <div>
-        © <span id="y">2026</span> Hatay Mobil Esnafım ·
-        <a href="mailto:destek@hatayesnafim.com">destek@hatayesnafim.com</a> ·
-        <a href="tel:+905358577789">0535 857 77 89</a>
+      <div class="foot">
+        <div class="about">
+          <a class="logo" href="#"><img src="/app_icon.png" alt="" width="36" height="36">Hatay Mobil Esnafım</a>
+          <p>Hatay'daki yerel esnafın haftalık kampanyalarını paylaştığı, müşterilerin ilçe ve kategoriye göre gezdiği platform.</p>
+        </div>
+        <div>
+          <h4>Uygulama</h4>
+          <ul>
+            <li><a href="#nasil">Nasıl çalışır?</a></li>
+            <li><a href="#ozellikler">Özellikler</a></li>
+            <li><a href="#esnaf">Esnaflar için</a></li>
+            <li><a href="#sss">SSS</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Yasal</h4>
+          <ul>
+            <li><a href="/legal/kvkk">KVKK Aydınlatma</a></li>
+            <li><a href="/legal/gizlilik">Gizlilik Politikası</a></li>
+            <li><a href="/legal/kosullar">Kullanım Koşulları</a></li>
+            <li><a href="/legal/hesap-silme">Hesap Silme</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>İletişim</h4>
+          <ul>
+            <li><a href="mailto:destek@hatayesnafim.com" data-mail>destek@hatayesnafim.com</a></li>
+            <li><a href="tel:+905358577789" data-tel data-phone-label>0535 857 77 89</a></li>
+            <li><a href="https://wa.me/905358577789" data-wa target="_blank" rel="noopener">WhatsApp destek</a></li>
+          </ul>
+        </div>
       </div>
-      <nav>
-        <a href="/legal/kvkk">KVKK</a>
-        <a href="/legal/gizlilik">Gizlilik</a>
-        <a href="/legal/kosullar">Kullanım Koşulları</a>
-        <a href="/legal/hesap-silme">Hesap Silme</a>
-        <a href="/panel/">Yönetim</a>
-      </nav>
+      <div class="copy">
+        <span>© <span id="y">2026</span> Hatay Mobil Esnafım. Tüm hakları saklıdır.</span>
+        <a href="/panel/" style="text-decoration:none">Yönetim girişi</a>
+      </div>
     </div>
   </footer>
-  <script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+
+  <!-- ================= Mobile dock ================= -->
+  <div class="dock" id="dock" aria-hidden="true">
+    <img src="/app_icon.png" alt="">
+    <div><b>Hatay Mobil Esnafım</b><small>Ücretsiz · iOS ve Android</small></div>
+    <a class="btn primary" id="dock-btn" href="#indir" tabindex="-1">İndir</a>
+  </div>
+
+  <script>
+  (function () {
+    // ---- Supabase'den canlı ayarlar (mağaza linkleri, fiyat, ilçe/kategori, destek). Hata olursa statik içerik kalır.
+    var SUPABASE_URL = 'https://tzxvbftxepcrqqejhwnq.supabase.co';
+    var KEY = 'sb_publishable_bcr1TyZWqAsTVy2RoewMKg_-qS9mTeG';
+    var store = { ios: null, android: null };
+
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+
+    var ICON = {
+      ios: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>',
+      android: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 1.8 13.5 12l-9.9 10.2c-.4-.2-.6-.7-.6-1.2V3c0-.5.2-.9.6-1.2z"/><path fill="#FBBC04" d="m17 8.4-3.5 3.6L3.6 1.8c.2-.1.6-.1.9.1L17 8.4z"/><path fill="#EA4335" d="M17 15.6 4.5 22.1c-.3.2-.7.2-.9.1L13.5 12l3.5 3.6z"/><path fill="#4285F4" d="M20.4 12c0 .5-.3 1-.8 1.3L17 15.6 13.5 12 17 8.4l2.6 2.3c.5.3.8.8.8 1.3z"/></svg>'
+    };
+
+    function badge(kind, inverse) {
+      var url = store[kind];
+      var label = kind === 'ios' ? ['App Store\'dan', 'İndirin'] : ['GET IT ON', 'Google Play'];
+      if (kind === 'android') label = ['Hemen indirin', 'Google Play'];
+      if (kind === 'ios') label = ['Hemen indirin', 'App Store'];
+      var tag = url ? 'a' : 'span';
+      var attrs = url ? ' href="' + url + '" target="_blank" rel="noopener"' : ' role="img" aria-label="' + label[1] + ' çok yakında"';
+      return '<' + tag + ' class="store' + (url ? '' : ' soon') + (inverse ? ' inverse' : '') + '"' + attrs + '>' +
+        ICON[kind] + '<span><small>' + (url ? label[0] : 'Çok yakında') + '</small><b>' + label[1] + '</b></span><span class="tag">YAKINDA</span></' + tag + '>';
+    }
+
+    function renderStores() {
+      var order = isAndroid ? ['android', 'ios'] : ['ios', 'android'];
+      document.querySelectorAll('[data-stores]').forEach(function (el) {
+        var inv = el.hasAttribute('data-inverse');
+        el.innerHTML = order.map(function (k) { return badge(k, inv); }).join('');
+      });
+      var dockBtn = document.getElementById('dock-btn');
+      var primary = isAndroid ? store.android : isIOS ? store.ios : (store.ios || store.android);
+      if (primary) { dockBtn.href = primary; dockBtn.target = '_blank'; dockBtn.rel = 'noopener'; }
+    }
+    renderStores();
+
+    var EMOJI = { shopping_cart:'🛒', set_meal:'🥩', bakery_dining:'🥖', restaurant:'☕', checkroom:'👕', devices:'📱', spa:'💄', chair:'🛋️', handyman:'🛠️', storefront:'🏪' };
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+    function fmtPhone(p) { var d = String(p).replace(/\D/g, ''); return d.length === 11 ? d.replace(/(\d{4})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4') : p; }
+    function safeUrl(u) { return typeof u === 'string' && /^https:\/\//.test(u) ? u : null; }
+
+    fetch(SUPABASE_URL + '/rest/v1/rpc/get_meta', {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: '{}'
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+      if (!m) return;
+      if (m.storeUrls) { store.ios = safeUrl(m.storeUrls.ios); store.android = safeUrl(m.storeUrls.android); renderStores(); }
+      var d = (m.districts || []).filter(function (x) { return x.active; });
+      if (d.length) {
+        d.sort(function (a, b) { return a.label.localeCompare(b.label, 'tr'); });
+        document.querySelectorAll('[data-districts]').forEach(function (el) { el.innerHTML = d.map(function (x) { return '<span>' + esc(x.label) + '</span>'; }).join(''); });
+        document.querySelectorAll('[data-count-districts]').forEach(function (el) { el.textContent = d.length; });
+      }
+      var c = (m.categories || []).filter(function (x) { return x.active; });
+      if (c.length) {
+        document.querySelectorAll('[data-categories]').forEach(function (el) { el.innerHTML = c.map(function (x) { return '<span>' + (EMOJI[x.icon] || '🏷️') + ' ' + esc(x.label) + '</span>'; }).join(''); });
+        document.querySelectorAll('[data-count-categories]').forEach(function (el) { el.textContent = c.length; });
+      }
+      var s = m.subscription;
+      if (s) {
+        if (s.priceTry != null) document.querySelectorAll('[data-price]').forEach(function (el) { el.textContent = Number(s.priceTry).toLocaleString('tr-TR', { maximumFractionDigits: 2 }); });
+        if (s.periodDays) document.querySelectorAll('[data-period]').forEach(function (el) { el.textContent = s.periodDays; });
+        if (s.trialDays) document.querySelectorAll('[data-trial]').forEach(function (el) { el.textContent = s.trialDays; });
+      }
+      var sup = m.support || {};
+      if (sup.phone) {
+        var digits = String(sup.phone).replace(/\D/g, '');
+        document.querySelectorAll('[data-tel]').forEach(function (el) { el.href = 'tel:+90' + digits.replace(/^0/, ''); });
+        document.querySelectorAll('[data-phone-label]').forEach(function (el) { el.textContent = fmtPhone(sup.phone); });
+      }
+      if (sup.whatsapp) {
+        var wa = String(sup.whatsapp).replace(/\D/g, '');
+        document.querySelectorAll('[data-wa]').forEach(function (el) { el.href = el.href.replace(/wa\.me\/\d+/, 'wa.me/' + wa); });
+      }
+      if (sup.email) document.querySelectorAll('[data-mail]').forEach(function (el) { el.href = 'mailto:' + sup.email; el.textContent = sup.email; });
+    }).catch(function () {});
+
+    // ---- Geri sayımlar (görsel amaçlı)
+    var start = Date.now();
+    var cds = document.querySelectorAll('.cd');
+    function tick() {
+      var el = (Date.now() - start) / 1000;
+      cds.forEach(function (n) {
+        var t = Math.max(0, Math.floor(+n.getAttribute('data-cd') - el));
+        var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+        n.textContent = h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      });
+    }
+    tick(); setInterval(tick, 1000);
+
+    // ---- Header gölgesi + mobil indirme çubuğu
+    var top = document.getElementById('top'), dock = document.getElementById('dock'), final = document.getElementById('indir');
+    function onScroll() {
+      var y = window.scrollY;
+      top.classList.toggle('scrolled', y > 8);
+      var fr = final.getBoundingClientRect();
+      var nearFinal = fr.top < window.innerHeight && fr.bottom > 0;
+      dock.classList.toggle('show', y > 560 && !nearFinal);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+    // ---- Kaydırınca beliren bölümler
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+      document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+    } else {
+      document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
+    }
+
+    document.getElementById('y').textContent = new Date().getFullYear();
+  })();
+  </script>
 </body>
 </html>
