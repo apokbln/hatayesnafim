@@ -84,6 +84,12 @@ class AuthRepository {
     return login('${owner['email']}', '${owner['password']}');
   }
 
+  /// Müşteri hesabıyla işletme başvurusu: aynı hesap esnaf hesabına dönüşür, işletme onay bekler
+  Future<AppSession> becomeMerchant(Map<String, dynamic> shop, String phone) async {
+    await _api.rpc('customer_become_merchant', {'p_shop': shop, 'p_phone': phone});
+    return me();
+  }
+
   /// Güncel Kullanım Koşulları'nı kabul et (yöneticinin açtığı hesaplar / metin güncellemesi)
   Future<AppSession> acceptTerms() async => _session(await _api.rpc('accept_terms'));
 
@@ -281,6 +287,12 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> registerMerchant(Map<String, dynamic> owner, Map<String, dynamic> shop) async {
     final s = await _repo.registerMerchant(owner, shop);
+    ref.read(registrationNoticeProvider.notifier).show();
+    state = AuthState.authenticated(s.user, s.shop);
+  }
+
+  Future<void> becomeMerchant(Map<String, dynamic> shop, String phone) async {
+    final s = await _repo.becomeMerchant(shop, phone);
     ref.read(registrationNoticeProvider.notifier).show();
     state = AuthState.authenticated(s.user, s.shop);
   }

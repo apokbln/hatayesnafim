@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.push]
 verify_jwt = false
+
+[functions.images]
+verify_jwt = false

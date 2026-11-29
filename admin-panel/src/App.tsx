@@ -22,6 +22,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const AuditPage = lazy(() => import('./pages/AuditPage'));
 const ErrorsPage = lazy(() => import('./pages/ErrorsPage'));
+const StoragePage = lazy(() => import('./pages/StoragePage'));
 
 function Guard({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
@@ -63,6 +64,7 @@ export default function App() {
               ['/privacy', <PrivacyPage />],
               ['/audit', <AuditPage />],
               ['/errors', <ErrorsPage />],
+              ['/storage', <StoragePage />],
               ['/password', <PasswordPage />],
             ] as [string, ReactNode][]
           ).map(([path, el]) => (

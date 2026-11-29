@@ -13,6 +13,7 @@ import '../../core/utils/launchers.dart';
 import '../../core/utils/legal.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/markdown_lite.dart';
+import '../../core/navigation/navigation.dart';
 import '../auth/auth_controller.dart';
 import '../meta/meta.dart';
 
@@ -58,7 +59,7 @@ class LegalDocScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(legalDocProvider(docKey));
     return Scaffold(
-      appBar: AppBar(title: Text(async.value?.title ?? 'Yasal metin')),
+      appBar: AppBar(leading: const AppBackButton(fallback: '/account'), title: Text(async.value?.title ?? 'Yasal metin')),
       body: async.when(
         loading: () => const ListSkeleton(count: 10, height: 16),
         error: (e, _) => ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(legalDocProvider(docKey))),
@@ -101,7 +102,7 @@ class FaqScreen extends ConsumerWidget {
     final async = ref.watch(faqProvider(audience));
     final meta = ref.watch(metaProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Sık sorulan sorular')),
+      appBar: AppBar(leading: const AppBackButton(fallback: '/account'), title: const Text('Sık sorulan sorular')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(faqProvider(audience).future),
         child: async.when(
@@ -282,7 +283,7 @@ class _PrivacyRequestScreenState extends ConsumerState<PrivacyRequestScreen> {
     final loggedIn = ref.watch(authControllerProvider.select((a) => a.isLoggedIn));
     final meta = ref.watch(metaProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('KVKK başvurusu')),
+      appBar: AppBar(leading: const AppBackButton(fallback: '/account'), title: const Text('KVKK başvurusu')),
       body: Form(
         key: _form,
         child: ListView(

@@ -30,6 +30,7 @@ import {
 import { formatDate, formatDateTime, formatPrice } from '../lib/format';
 import { useInvalidate, useMeta, useTabParam } from '../lib/hooks';
 import { APP_ROUTES, audienceLabel, routeLabel, type Tone } from '../lib/labels';
+import { IMAGE_ACCEPT } from '../lib/images';
 import { repo } from '../lib/repo';
 import { imageUrl } from '../lib/supabase';
 import type { Announcement, Audience, Banner, Campaign, ImageRef, LinkType } from '../lib/types';
@@ -144,7 +145,7 @@ function LinkEditor({
       {(type === 'campaign' || type === 'shop') && (
         <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2.5 ring-1 ring-inset ring-gray-200">
           <span className="min-w-0 flex-1 truncate text-sm">
-            {value ? label ?? (type === 'shop' ? `İşletme: ${value}` : `Kampanya: ${value.slice(0, 8)}…`) : <span className="text-gray-500">Seçilmedi</span>}
+            {value ? label ?? (type === 'shop' ? `İşletme: ${value.length === 36 ? value.slice(0, 8) + '…' : value}` : `Kampanya: ${value.slice(0, 8)}…`) : <span className="text-gray-500">Seçilmedi</span>}
           </span>
           <Button size="sm" icon={Search} onClick={() => setPicker(type)}>
             {value ? 'Değiştir' : type === 'shop' ? 'İşletme seç' : 'Kampanya seç'}
@@ -165,7 +166,8 @@ function LinkEditor({
         onClose={() => setPicker(null)}
         onPick={(s) => {
           setLabel(s.name);
-          onChange('shop', s.slug);
+          // Slug işletme adı değişince yenilenir; kimlik (uuid) kalıcıdır, uygulama ikisini de açar
+          onChange('shop', s.id);
           setPicker(null);
         }}
       />
@@ -204,7 +206,7 @@ function CampaignPicker({ open, onClose, onPick }: { open: boolean; onClose: () 
   );
 }
 
-function ShopPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (s: { name: string; slug: string }) => void }) {
+function ShopPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (s: { id: string; name: string; slug: string }) => void }) {
   const [q, setQ] = useState('');
   const { districtLabel } = useMeta();
   const query = useQuery({ queryKey: ['picker-shops', q], queryFn: () => repo.shops({ status: 'approved', q, page: 1 }), enabled: open });
@@ -371,7 +373,7 @@ function BannerModal({ banner, onClose, onSaved }: { banner: Banner | null; onCl
   const upload = async (file: File | undefined) => {
     if (!file) return;
     setUploading(true);
-    await runAction(async () => setImage(await repo.uploadImage(file, 'banners')), 'Görsel yüklendi');
+    await runAction(async () => setImage(await repo.uploadImage(file, 'banner')), 'Görsel yüklendi');
     setUploading(false);
   };
 
@@ -430,12 +432,12 @@ function BannerModal({ banner, onClose, onSaved }: { banner: Banner | null; onCl
           <Field label="Alt başlık (isteğe bağlı)" error={errors.subtitle}>
             <Input value={subtitle} maxLength={160} onChange={(e) => setSubtitle(e.target.value)} />
           </Field>
-          <Field label="Görsel" hint="JPG / PNG / WEBP, en fazla 5 MB. Önerilen oran 16:7. Görsel yoksa renk kullanılır." error={errors.image}>
+          <Field label="Görsel" hint="JPG, PNG, WEBP veya HEIC. Otomatik olarak 1280 × 720 sınırına küçültülüp WebP'ye çevrilir. Görsel yoksa renk kullanılır." error={errors.image}>
             <div className="flex flex-wrap items-center gap-2">
               <label className={cn('inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-gray-800 shadow-sm ring-1 ring-inset ring-gray-200 hover:bg-gray-50', uploading && 'opacity-50')}>
                 <ImagePlus size={16} />
                 {uploading ? 'Yükleniyor…' : image ? 'Görseli değiştir' : 'Görsel yükle'}
-                <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={uploading} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+                <input type="file" accept={IMAGE_ACCEPT} className="hidden" disabled={uploading} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
               </label>
               {image && (
                 <Button variant="ghost" icon={Trash} onClick={() => setImage(null)}>

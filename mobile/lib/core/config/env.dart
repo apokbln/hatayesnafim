@@ -47,7 +47,18 @@ class Env {
   static const hatayCenterLng = 36.1613;
 }
 
-/// Görsel url'leri artık her zaman tam adres (Supabase Storage). Eski göreli yollar için güvenli geri dönüş.
+/// Kampanya görselinin 320 × 320 küçük resmi (R2: campaigns/<hash>.webp → thumbnails/<hash>.webp).
+/// Yalnızca yeni görsel hattıyla yüklenen kampanya görsellerinde vardır; diğerlerinde null döner.
+final _campaignKey = RegExp(r'/campaigns/([0-9a-f]{64})\.webp$');
+
+String? thumbnailUrlFor(String? url) {
+  if (url == null) return null;
+  final m = _campaignKey.firstMatch(url);
+  if (m == null) return null;
+  return url.replaceRange(m.start, m.end, '/thumbnails/${m.group(1)}.webp');
+}
+
+/// Görsel url'leri tam adrestir (Cloudflare R2 CDN veya eski Supabase Storage). Eski göreli yollar için güvenli geri dönüş.
 String? resolveImageUrl(String? url) {
   if (url == null || url.isEmpty) return null;
   if (url.startsWith('http://') || url.startsWith('https://')) return url;

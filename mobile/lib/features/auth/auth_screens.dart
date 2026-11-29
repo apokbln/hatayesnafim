@@ -10,6 +10,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/utils/legal.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/common.dart';
+import '../../core/navigation/navigation.dart';
 import '../meta/meta.dart';
 import 'auth_controller.dart';
 
@@ -74,7 +75,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(leading: const AppBackButton(fallback: '/account'), title: Text(widget.title)),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -189,7 +190,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kayıt ol')),
+      appBar: AppBar(leading: const AppBackButton(fallback: '/account'), title: const Text('Kayıt ol')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -270,6 +271,16 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
   String? _district;
   bool _busy = false;
 
+  /// Giriş yapmış müşteri: hesap bilgileri sorulmaz, aynı hesap esnaf hesabına dönüşür
+  bool get _upgrading => ref.read(authControllerProvider).isLoggedIn;
+
+  @override
+  void initState() {
+    super.initState();
+    final phone = ref.read(authControllerProvider).user?.phone;
+    if (phone != null) _mobile.text = phone;
+  }
+
   @override
   void dispose() {
     for (final c in [_ownerName, _email, _mobile, _password, _shopName, _neighborhood, _address, _shopPhone, _whatsapp, _description]) {
@@ -285,22 +296,28 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
     }
     setState(() => _busy = true);
     String? opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+    final shop = {
+      'name': _shopName.text.trim(),
+      'category': _category,
+      'district': _district,
+      'address': _address.text.trim(),
+      'phone': _shopPhone.text.trim(),
+      if (opt(_neighborhood) != null) 'neighborhood': opt(_neighborhood),
+      if (opt(_whatsapp) != null) 'whatsapp': opt(_whatsapp),
+      if (opt(_description) != null) 'description': opt(_description),
+    };
     try {
-      await ref
-          .read(authControllerProvider.notifier)
-          .registerMerchant(
-            {'name': _ownerName.text.trim(), 'email': _email.text.trim(), 'password': _password.text, 'phone': _mobile.text.trim()},
-            {
-              'name': _shopName.text.trim(),
-              'category': _category,
-              'district': _district,
-              'address': _address.text.trim(),
-              'phone': _shopPhone.text.trim(),
-              if (opt(_neighborhood) != null) 'neighborhood': opt(_neighborhood),
-              if (opt(_whatsapp) != null) 'whatsapp': opt(_whatsapp),
-              if (opt(_description) != null) 'description': opt(_description),
-            },
-          );
+      final auth = ref.read(authControllerProvider.notifier);
+      if (_upgrading) {
+        await auth.becomeMerchant(shop, _mobile.text.trim());
+      } else {
+        await auth.registerMerchant({
+          'name': _ownerName.text.trim(),
+          'email': _email.text.trim(),
+          'password': _password.text,
+          'phone': _mobile.text.trim(),
+        }, shop);
+      }
       // "Hesap açma isteğiniz gönderildi" diyaloğu, yönlendirilen esnaf ekranında gösterilir
       if (mounted) goAfterAuth(context, ref);
     } catch (e) {
@@ -313,10 +330,11 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
   @override
   Widget build(BuildContext context) {
     final meta = ref.watch(metaProvider);
+    final upgrading = ref.watch(authControllerProvider.select((a) => a.isLoggedIn));
     const gap = SizedBox(height: 14);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('İşletmeni ekle')),
+      appBar: AppBar(leading: const AppBackButton(fallback: '/account'), title: const Text('İşletmeni ekle')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         child: Form(
@@ -342,32 +360,43 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
                 ),
               ),
               const SectionTitle('Hesap bilgileri'),
-              TextFormField(
-                controller: _ownerName,
-                decoration: const InputDecoration(labelText: 'Ad soyad'),
-                validator: Validators.minLength(2, 'Ad soyad'),
-              ),
-              gap,
-              TextFormField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'E-posta (giriş için)'),
-                validator: Validators.email,
-              ),
-              gap,
+              if (upgrading) ...[
+                Text(
+                  'Başvurun mevcut hesabınla (${ref.read(authControllerProvider).user?.email ?? ''}) yapılacak. '
+                  'Onaylanınca aynı e-posta ve şifreyle esnaf paneline girersin.',
+                  style: TextStyle(color: AppColors.inkSoft, height: 1.4),
+                ),
+                gap,
+              ] else ...[
+                TextFormField(
+                  controller: _ownerName,
+                  decoration: const InputDecoration(labelText: 'Ad soyad'),
+                  validator: Validators.minLength(2, 'Ad soyad'),
+                ),
+                gap,
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'E-posta (giriş için)'),
+                  validator: Validators.email,
+                ),
+                gap,
+              ],
               TextFormField(
                 controller: _mobile,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(labelText: 'Cep telefonu', hintText: '05XX XXX XX XX'),
                 validator: (v) => Validators.mobilePhone(v),
               ),
-              gap,
-              TextFormField(
-                controller: _password,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Şifre (en az 8 karakter)'),
-                validator: Validators.password,
-              ),
+              if (!upgrading) ...[
+                gap,
+                TextFormField(
+                  controller: _password,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Şifre (en az 8 karakter)'),
+                  validator: Validators.password,
+                ),
+              ],
               const SectionTitle('İşletme bilgileri'),
               TextFormField(
                 controller: _shopName,
@@ -426,8 +455,10 @@ class _MerchantRegisterScreenState extends ConsumerState<MerchantRegisterScreen>
               const LegalConsentField(merchant: true),
               const SizedBox(height: 16),
               BusyButton(busy: _busy, onPressed: _submit, label: 'Başvuruyu gönder', icon: LucideIcons.send),
-              const SizedBox(height: 12),
-              TextButton(onPressed: () => context.pushReplacement('/login'), child: const Text('Zaten kayıtlı mısın? Giriş yap')),
+              if (!upgrading) ...[
+                const SizedBox(height: 12),
+                TextButton(onPressed: () => context.pushReplacement('/login'), child: const Text('Zaten kayıtlı mısın? Giriş yap')),
+              ],
             ],
           ),
         ),
@@ -523,7 +554,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Şifremi unuttum')),
+      appBar: AppBar(leading: const AppBackButton(fallback: '/login'), title: const Text('Şifremi unuttum')),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -813,7 +844,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(forced ? 'Yeni şifre belirle' : 'Şifre değiştir'),
-        leading: widget.leading,
+        leading: widget.leading ?? (forced ? null : const AppBackButton(fallback: '/account')),
         automaticallyImplyLeading: !forced,
         actions: [
           if (forced) TextButton(onPressed: () => ref.read(authControllerProvider.notifier).logout(), child: const Text('Çıkış yap')),

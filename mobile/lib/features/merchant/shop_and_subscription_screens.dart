@@ -119,12 +119,8 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
   }
 
   Future<void> _upload(String field) async {
-    final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: field == 'logo' ? 600 : 1600,
-      maxHeight: field == 'logo' ? 600 : 1600,
-      imageQuality: 85,
-    );
+    // Orijinal alınır (PNG logonun şeffaflığı korunur); küçültme + WebP yüklemeden önce yapılır
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     if (file == null) return;
     setState(() => _uploading = field);
     try {

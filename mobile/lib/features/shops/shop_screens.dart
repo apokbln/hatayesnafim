@@ -10,6 +10,7 @@ import '../../core/models/models.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
+import '../../core/navigation/navigation.dart';
 import '../campaigns/campaign_providers.dart';
 import '../campaigns/campaign_widgets.dart';
 import '../discovery/discovery_providers.dart';
@@ -328,7 +329,7 @@ class ShopProfileScreen extends ConsumerWidget {
           ),
       error:
           (e, _) => Scaffold(
-            appBar: AppBar(),
+            appBar: AppBar(leading: const AppBackButton(fallback: '/shops')),
             body: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(shopProfileProvider(idOrSlug))),
           ),
       data: (data) => _ShopProfileBody(data: data),
@@ -387,7 +388,7 @@ class _ShopProfileBody extends ConsumerWidget {
                   Positioned(
                     top: MediaQuery.paddingOf(context).top + 8,
                     left: 12,
-                    child: CircleIconButton(icon: LucideIcons.arrowLeft, tooltip: 'Geri', onPressed: () => context.pop()),
+                    child: CircleIconButton(icon: LucideIcons.arrowLeft, tooltip: 'Geri', onPressed: () => goBack(context, ref, fallback: '/shops')),
                   ),
                   if (showReports)
                     Positioned(

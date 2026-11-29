@@ -63,6 +63,9 @@ export const channelLabel = (c: Channel | string) => (c === 'email' ? 'E-posta' 
 export const APP_ROUTES: { value: string; label: string; audience: 'customers' | 'merchants' }[] = [
   { value: '/', label: 'Ana sayfa', audience: 'customers' },
   { value: '/shops', label: 'Esnaflar listesi', audience: 'customers' },
+  { value: '/map', label: 'Harita', audience: 'customers' },
+  { value: '/favorites', label: 'Kaydettiklerim / takip ettiklerim', audience: 'customers' },
+  { value: '/alerts', label: 'Fırsat alarmları', audience: 'customers' },
   { value: '/account', label: 'Hesabım', audience: 'customers' },
   { value: '/faq', label: 'Sık sorulan sorular', audience: 'customers' },
   { value: '/merchant/campaigns', label: 'Esnaf: Kampanyalarım', audience: 'merchants' },

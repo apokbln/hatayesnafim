@@ -38,7 +38,7 @@ Proje: `https://tzxvbftxepcrqqejhwnq.supabase.co`
 supabase login                                   # projenin bulunduğu hesapla
 supabase link --project-ref tzxvbftxepcrqqejhwnq
 supabase db push                                 # supabase/migrations → şema, fonksiyonlar, storage kovası, pg_cron görevi
-supabase functions deploy account admin push     # Edge Functions
+supabase functions deploy account admin push images     # Edge Functions
 ```
 
 > CLI kullanmak istemezseniz: Dashboard → **SQL Editor**'e `supabase/migrations/20261128000000_init.sql` içeriğini
@@ -134,6 +134,17 @@ node supabase/scripts/seed.mjs             # admin hesabı
 node supabase/scripts/seed.mjs --demo      # + 4 onaylı demo esnaf, 1 bekleyen esnaf, örnek kampanyalar
 node supabase/scripts/seed.mjs --reset-admin-password
 ```
+
+**Geniş demo verisi (15 ilçenin tamamı):** `supabase/scripts/seed_demo.sql` — 67 işletme, ~220 kampanya (aktif / yaklaşan /
+bitmiş / anlık fırsat / vitrin / moderasyon), 41 müşteri, son 60 günün performans istatistikleri, takipler, şikayetler, ödemeler,
+banner ve duyurular. Tekrar çalıştırılabilir; görseller boştur. Yalnızca geliştirme/test projesinde kullanın.
+
+```bash
+psql "$DATABASE_URL" -f supabase/scripts/seed_demo.sql      # veya SQL Editor'e yapıştırın
+```
+
+Girişler (şifre `Demo.12345`): esnaf `demo.esnaf@hatayesnafim.test`, müşteri `demo.musteri@hatayesnafim.test`.
+Kaldırma bloğu dosyanın başındaki açıklamadadır (tüm `@hatayesnafim.test` hesapları ve bağlı veriler silinir).
 
 > ⚠️ **Secret key** (`sb_secret_...`) yalnızca `supabase/.env` içinde ve sunucu tarafında kullanılır.
 > Mobil uygulamaya, `mobile/` klasörüne veya git'e **asla** konmaz. Uygulama yalnızca *publishable key* kullanır.
@@ -262,6 +273,46 @@ flutter build apk --dart-define=MAP_STYLE_LIGHT="https://.../style.json" --dart-
 
 ---
 
+### Görsel hattı — Cloudflare R2 (`20261203000000_image_pipeline.sql` + `functions/images`)
+
+Mobil uygulama ve panelden yüklenen tüm görseller tek bir servisten geçer:
+
+1. **İstemci** (telefon / tarayıcı) görseli kutunun 1,5 katına küçültür, EXIF yönünü uygular, WebP'ye çevirir.
+2. **`images` Edge Function** (magick-wasm): EXIF yönü → sRGB → EXIF/GPS/XMP/ICC silme → boyutlandırma → adaptif WebP
+   (ör. kampanya: 1080 px %82 → %75 → %68 → 900 px %72 → 720 px %70; 100 KB hedefin altına inince durur, 150 KB'ı geçen reddedilir).
+   Şeffaf logolar şeffaf kalır; afişlerde `sharp-yuv` ile yazı/fiyat kenarları net tutulur. Kampanyalar için 320 × 320 küçük resim de üretilir.
+3. Dosya adı çıktının SHA-256'sıdır: `campaigns/<hash>.webp`, `businesses/…`, `logos/…`, `banners/…`, `thumbnails/…`.
+   Aynı görsel tek kopya saklanır; yüklenen dosyanın hash'i daha önce görüldüyse hiç işlenmeden mevcut kayıt döner.
+4. `storage_assets` tablosu her dosyayı izler (pending → attached → orphaned). pg_cron her gün 03:30'da temizliği çalıştırır:
+   bağlanmamış (24 sa) ve değiştirilen/silinen kayıtların görselleri, arşiv süresi (90 gün) dolan kampanya görselleri silinir.
+
+| Tür | Kutu | Kalite | Hedef / üst sınır |
+|---|---|---|---|
+| Kampanya | 1080 × 1350 | %82→%68 | 100 / 150 KB |
+| Logo | 400 × 400 | %85 | 30 / 40 KB |
+| Profil | 400 × 400 | %80 | 25 / 30 KB |
+| Kapak, banner | 1280 × 720 | %80–82 | 100 / 120 KB |
+| Kategori | 512 × 512 | %80 | 40 / 50 KB |
+| Küçük resim | 320 × 320 | %75 | 15 / 20 KB |
+
+**Bütçe:** 0–5 GB normal · 5–7 GB panelde bilgi · 7–8 GB arşiv süresi 30 güne iner · 8–9 GB uyarı, 14 gün · **9 GB'ta yeni yükleme durur**.
+Eşikler `private.settings` içinde (`storage_*_gb`, `storage_archive_days`, `storage_uploads_per_hour`). Durum: panel → **Görsel Depolama**.
+
+Kurulum:
+
+```bash
+# Cloudflare → R2 → kova oluştur (ör. hatayesnafim) → Settings → Custom Domain: cdn.hatayesnafim.com
+# R2 → Manage API tokens → "Object Read & Write" (yalnızca bu kova) → Access Key ID + Secret Access Key
+supabase secrets set R2_ACCOUNT_ID=<hesap-id> R2_BUCKET=hatayesnafim R2_PUBLIC_URL=https://cdn.hatayesnafim.com \
+  R2_ACCESS_KEY_ID=<access-key-id> R2_SECRET_ACCESS_KEY=<secret-access-key>
+# İsteğe bağlı: R2_S3_ENDPOINT=https://<hesap-id>.r2.cloudflarestorage.com (varsayılan bu)
+# Yalnızca API token'ınız varsa R2_ACCESS_KEY_ID/SECRET yerine R2_API_TOKEN=<token> verin (anahtarlar ondan türetilir)
+supabase functions deploy images
+```
+
+Dosyalar `Cache-Control: public, max-age=31536000, immutable` ve `Content-Type: image/webp` ile yazılır; hash adı değiştiği için
+önbellek temizlemek gerekmez. Eski Supabase Storage görselleri çalışmaya devam eder (geçiş dönemi).
+
 ## Eski backend
 
 Node.js + MongoDB backend'i kaldırıldı. `backend/.env` dosyası git geçmişinde yer aldığı için içindeki
@@ -274,7 +325,7 @@ JWT/SMTP/Cloudinary anahtarlarını geçersiz kılmanız (rotate) önerilir.
 | Belirti | Çözüm |
 |---|---|
 | Mobilde "Sunucuya bağlanılamadı" | İnternet bağlantısını ve `env.dart`'taki Supabase adresini kontrol edin |
-| Kayıt / giriş sırasında "Sunucu hatası (404)" | Edge Functions yüklenmemiş: `supabase functions deploy account admin push` |
+| Kayıt / giriş sırasında "Sunucu hatası (404)" | Edge Functions yüklenmemiş: `supabase functions deploy account admin push images` |
 | "permission denied for function ..." | Migration eksik/yarım uygulanmış: `supabase db push` |
 | Şifre sıfırlama e-postasında kod yok | Reset Password şablonuna `{{ .Token }}` ekleyin |
 | Bildirim gönderilemiyor (CHANNEL_NOT_CONFIGURED) | İlgili kanalın secret'larını ekleyin (bkz. Bildirim ve iletişim kanalları), sonra `supabase functions deploy push` |

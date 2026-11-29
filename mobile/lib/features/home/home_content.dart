@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_client.dart';
+import '../../core/navigation/navigation.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/widgets/common.dart';
 import '../campaigns/campaign_providers.dart';
@@ -108,7 +109,8 @@ Future<void> openHomeLink(BuildContext context, String type, String? value) asyn
     case 'shop':
       context.push('/shop/$value');
     case 'route':
-      context.go(value);
+      // Sekme sayfası seçilir; diğerleri (alarmlar, SSS…) üstüne açılır → geri dönülebilir
+      openAppRoute(GoRouter.of(context), value);
     case 'url':
       var ok = false;
       try {
