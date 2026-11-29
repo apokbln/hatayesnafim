@@ -10,6 +10,7 @@ import '../../core/models/models.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
+import '../../core/navigation/navigation.dart';
 import '../discovery/discovery_providers.dart';
 import '../discovery/favorites_screens.dart';
 import '../discovery/permissions.dart';
@@ -677,7 +678,7 @@ class CampaignDetailScreen extends ConsumerWidget {
           ),
       error:
           (e, _) => Scaffold(
-            appBar: AppBar(),
+            appBar: AppBar(leading: const AppBackButton()),
             body: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(campaignDetailProvider(id))),
           ),
       data: (d) => _CampaignDetailBody(detail: d),
@@ -711,7 +712,7 @@ class _CampaignDetailBody extends ConsumerWidget {
             leadingWidth: 64,
             leading: Padding(
               padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-              child: CircleIconButton(icon: LucideIcons.arrowLeft, tooltip: 'Geri', onPressed: () => context.pop()),
+              child: CircleIconButton(icon: LucideIcons.arrowLeft, tooltip: 'Geri', onPressed: () => goBack(context, ref)),
             ),
             actions: [
               Padding(padding: const EdgeInsets.only(top: 4, bottom: 4), child: SaveButton(campaignId: c.id, size: 22)),

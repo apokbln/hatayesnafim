@@ -64,53 +64,7 @@ class AccountScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: AppColors.brandGradient,
-                  borderRadius: BorderRadius.circular(AppRadius.xl),
-                  boxShadow: kSoftShadow,
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
-                    onTap: () => context.push('/register-merchant'),
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                            ),
-                            child: const Icon(LucideIcons.store, color: Colors.white, size: 28),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Esnaf mısın?',
-                                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'İşletmeni ekle, kampanyalarını Hatay\'a duyur. İlk ${meta.trialDays} gün ücretsiz.',
-                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.92)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(LucideIcons.arrowRight, color: Colors.white),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              _MerchantCta(trialDays: meta.trialDays),
             ] else ...[
               _Panel(
                 child: Row(
@@ -171,6 +125,8 @@ class AccountScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              // Müşteri hesabıyla da işletme eklenebilir (aynı hesap esnaf hesabına dönüşür)
+              if (!auth.isMerchant && !auth.isAdmin) ...[const SizedBox(height: 12), _MerchantCta(trialDays: meta.trialDays)],
             ],
 
             // ---- Keşif kısayolları (üyelik gerekmez) ----
@@ -530,5 +486,63 @@ class ShopStatusChip extends StatelessWidget {
       _ => AppColors.danger,
     };
     return StatusChip(label: ShopStatus.label(status), color: color);
+  }
+}
+
+/// "Esnaf mısın?" kartı: misafire ve müşteriye gösterilir → işletme başvurusu
+class _MerchantCta extends StatelessWidget {
+  const _MerchantCta({required this.trialDays});
+
+  final int trialDays;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppColors.brandGradient,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        boxShadow: kSoftShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          onTap: () => context.push('/register-merchant'),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: const Icon(LucideIcons.store, color: Colors.white, size: 28),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Esnaf mısın?',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'İşletmeni ekle, kampanyalarını Hatay\'a duyur. İlk $trialDays gün ücretsiz.',
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.92)),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(LucideIcons.arrowRight, color: Colors.white),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

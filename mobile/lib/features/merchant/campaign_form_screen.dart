@@ -8,6 +8,7 @@ import '../../core/models/models.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
+import '../../core/navigation/navigation.dart';
 import '../meta/meta.dart';
 import 'merchant_providers.dart';
 
@@ -26,8 +27,8 @@ class CampaignFormScreen extends ConsumerWidget {
     return ref
         .watch(myCampaignProvider(campaignId!))
         .when(
-          loading: () => Scaffold(appBar: AppBar(), body: const ListSkeleton(header: true, count: 5, height: 56)),
-          error: (e, _) => Scaffold(appBar: AppBar(), body: ErrorView(message: ApiException.from(e).message)),
+          loading: () => Scaffold(appBar: AppBar(leading: const AppBackButton()), body: const ListSkeleton(header: true, count: 5, height: 56)),
+          error: (e, _) => Scaffold(appBar: AppBar(leading: const AppBackButton()), body: ErrorView(message: ApiException.from(e).message)),
           data: (c) => _CampaignForm(initial: c),
         );
   }
@@ -224,7 +225,7 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
     final days = _endsAt.difference(DateTime(_startsAt.year, _startsAt.month, _startsAt.day)).inHours ~/ 24 + 1;
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Kampanyayı düzenle' : 'Yeni kampanya')),
+      appBar: AppBar(leading: const AppBackButton(), title: Text(_isEdit ? 'Kampanyayı düzenle' : 'Yeni kampanya')),
       body: Form(
         key: _form,
         child: ListView(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/models.dart';
+import '../../core/navigation/navigation.dart';
 import '../../features/account/account_screen.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/auth_screens.dart';
@@ -77,7 +78,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return (from == null || from.startsWith('/splash')) ? '/' : from;
       }
 
-      if (a.isLoggedIn && _authPages.contains(loc)) {
+      // Giriş yapmış müşteri aynı hesapla işletme başvurusu yapabilir
+      final customerApplying = loc == '/register-merchant' && a.isLoggedIn && !a.isMerchant && !a.isAdmin;
+      if (a.isLoggedIn && _authPages.contains(loc) && !customerApplying) {
         return a.isMerchant ? '/merchant/campaigns' : '/account';
       }
       // Esnaf olmayan biri (çıkış / hesap silme sonrası dahil) panelde kalamaz → ana sayfa
@@ -98,20 +101,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/account', builder: (_, _) => const AccountScreen())]),
         ],
       ),
-      GoRoute(path: '/campaign/:id', builder: (_, s) => CampaignDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/shop/:id', builder: (_, s) => ShopProfileScreen(idOrSlug: s.pathParameters['id']!)),
+      GoRoute(path: '/campaign/:id', builder: (_, s) => BackFallbackScope(child: CampaignDetailScreen(id: s.pathParameters['id']!))),
+      GoRoute(
+        path: '/shop/:id',
+        builder: (_, s) => BackFallbackScope(fallback: '/shops', child: ShopProfileScreen(idOrSlug: s.pathParameters['id']!)),
+      ),
 
       // ---- Yasal metinler, SSS, KVKK başvurusu (yönetim panelinden yönetilir) ----
-      GoRoute(path: '/legal/:key', parentNavigatorKey: _rootKey, builder: (_, s) => LegalDocScreen(docKey: s.pathParameters['key']!)),
+      GoRoute(
+        path: '/legal/:key',
+        parentNavigatorKey: _rootKey,
+        builder: (_, s) => BackFallbackScope(fallback: '/account', child: LegalDocScreen(docKey: s.pathParameters['key']!)),
+      ),
       GoRoute(
         path: '/faq',
         parentNavigatorKey: _rootKey,
-        builder: (_, s) => FaqScreen(audience: s.uri.queryParameters['audience'] == 'merchants' ? 'merchants' : 'customers'),
+        builder:
+            (_, s) => BackFallbackScope(
+              fallback: '/account',
+              child: FaqScreen(audience: s.uri.queryParameters['audience'] == 'merchants' ? 'merchants' : 'customers'),
+            ),
       ),
-      GoRoute(path: '/privacy-request', parentNavigatorKey: _rootKey, builder: (_, _) => const PrivacyRequestScreen()),
+      GoRoute(
+        path: '/privacy-request',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const BackFallbackScope(fallback: '/account', child: PrivacyRequestScreen()),
+      ),
 
       // ---- Fırsat alarmları (üyelik gerekmez) ----
-      GoRoute(path: '/alerts', parentNavigatorKey: _rootKey, builder: (_, _) => const AlertsScreen()),
+      GoRoute(
+        path: '/alerts',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const BackFallbackScope(fallback: '/favorites', child: AlertsScreen()),
+      ),
 
       // ---- Giriş / kayıt ----
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
@@ -158,13 +180,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class CustomerShell extends StatelessWidget {
+class CustomerShell extends ConsumerStatefulWidget {
   const CustomerShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
+  ConsumerState<CustomerShell> createState() => _CustomerShellState();
+}
+
+/// Uygulama öne gelince oturum bilgisi yenilenir: hesap esnafa çevrildiyse / yönetici rolü değiştirdiyse
+/// kullanıcı uygulamayı kapatıp açmadan doğru panele yönlendirilir (giriş yapılmamışsa istek atılmaz).
+class _CustomerShellState extends ConsumerState<CustomerShell> {
+  late final AppLifecycleListener _lifecycle;
+
+  StatefulNavigationShell get shell => widget.shell;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => ref.read(authControllerProvider.notifier).refreshMe());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Hesap esnafa çevrildiği an (onay / sunucu düzeltmesi) esnaf paneline geç.
+    // "Müşteri görünümü"ndeki esnaf etkilenmez: yalnızca rol değişiminde çalışır.
+    ref.listen<AuthState>(authControllerProvider, (prev, next) {
+      if (prev != null && prev.isLoggedIn && !prev.isMerchant && next.isMerchant) context.go('/merchant/campaigns');
+    });
     return DoubleBackToExit(
       shell: shell,
       child: Scaffold(

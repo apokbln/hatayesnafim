@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/common.dart';
+import '../../core/navigation/navigation.dart';
 import '../campaigns/campaign_providers.dart';
 import '../campaigns/campaign_widgets.dart';
 import '../meta/meta.dart';
@@ -225,7 +226,7 @@ class AlertsScreen extends ConsumerWidget {
     final async = ref.watch(dealAlertsProvider);
     final cap = ref.watch(metaProvider.select((m) => m.alertDailyCap));
     return Scaffold(
-      appBar: AppBar(title: const Text('Fırsat alarmlarım')),
+      appBar: AppBar(leading: const AppBackButton(fallback: '/favorites'), title: const Text('Fırsat alarmlarım')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showAlertEditor(context),
         icon: const Icon(LucideIcons.bellPlus),

@@ -11,6 +11,7 @@ import '../../app/router/app_router.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/campaigns/campaign_providers.dart';
 import '../network/api_client.dart';
+import '../navigation/navigation.dart';
 import '../storage/prefs.dart';
 import 'firebase_options.dart';
 
@@ -191,15 +192,7 @@ class PushService {
       await Future<void>.delayed(const Duration(milliseconds: 300)); // açılış yönlendirmesi tamamlansın
     }
     final router = _c.read(appRouterProvider);
-    // Detay sayfaları üstüne açılır (geri tuşu akışa döner); sekmeler doğrudan seçilir
-    if (route.startsWith('/campaign/') ||
-        route.startsWith('/shop/') ||
-        route.startsWith('/faq') ||
-        route.startsWith('/legal/') ||
-        route.startsWith('/alerts')) {
-      unawaited(router.push(route));
-    } else {
-      router.go(route);
-    }
+    // Sekmeler doğrudan seçilir; diğer sayfalar üstüne açılır (geri tuşu akışa döner)
+    openAppRoute(router, route);
   }
 }
