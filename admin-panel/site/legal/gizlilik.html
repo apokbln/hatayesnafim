@@ -65,15 +65,18 @@
   <tr><td>İşletme bilgileri, logo, kapak, kampanya içerikleri</td><td>Esnaf olarak kaydolduğunuzda / içerik eklediğinizde</td><td>İşletmenizi ve kampanyalarınızı yayınlamak</td></tr>
   <tr><td>Abonelik ve ödeme kayıtları</td><td>Esnaf aboneliğiniz başlatıldığında / uzatıldığında</td><td>Abonelik takibi, yasal kayıt yükümlülükleri</td></tr>
   <tr><td>IP adresi, istek zamanı, hata kayıtları, son giriş zamanı</td><td>Uygulamayı kullanırken otomatik olarak</td><td>Güvenlik, kötüye kullanımın önlenmesi, hata giderme</td></tr>
-  <tr><td>Görüntülenme ve “Ara / WhatsApp” butonuna basılma sayıları</td><td>Bir kampanya veya işletme profili açıldığında, iletişim butonuna basıldığında</td><td>Esnafa yalnızca toplam sayıları (kişiyi tanımlamayan istatistik) göstermek. Kimin baktığı veya aradığı kaydedilmez.</td></tr>
+  <tr><td>Görüntülenme ve “Ara / WhatsApp” butonuna basılma sayıları</td><td>Bir kampanya veya işletme profili açıldığında, iletişim butonuna basıldığında</td><td>Esnafa yalnızca toplam sayıları (kişiyi tanımlamayan istatistik) göstermek. Kimin baktığı veya aradığı kalıcı olarak kaydedilmez; aynı kişinin tekrar sayılmaması için en fazla 1 gün tutulan özet anahtar kullanılır.</td></tr>
   <tr><td>Şikâyet bildirimi (sebep, açıklama; giriş yaptıysanız hesabınız)</td><td>Bir kampanyayı veya işletmeyi şikâyet ettiğinizde</td><td>Uygunsuz içeriği incelemek ve kaldırmak. Kimliğiniz esnafla paylaşılmaz.</td></tr>
   <tr><td>Uygulama hata kayıtları (hata metni, cihaz türü: Android/iOS/web, uygulama sürümü)</td><td>Uygulamada beklenmeyen bir hata oluştuğunda</td><td>Hataları tespit edip düzeltmek. Kim olduğunuz, IP adresiniz veya cihaz kimliğiniz kaydedilmez; kayıtlar kendi sunucumuzda tutulur, üçüncü bir hizmete gönderilmez.</td></tr>
   <tr><td>Şifre sıfırlama kodu (geri döndürülemez özeti)</td><td>“Şifremi unuttum” dediğinizde</td><td>Hesabın size ait olduğunu doğrulamak; kod 15 dakika geçerlidir</td></tr>
+  <tr><td>Konum (yalnızca izin verirseniz)</td><td>“Yakınımdakiler” veya harita “Konumum” özelliğini kullandığınızda; esnaf olarak işletme konumunu seçtiğinizde</td><td>Size yakın kampanyaları göstermek. Cihaz konumunuz anlık kullanılır, <strong>sunucuda saklanmaz</strong>; arka planda konum alınmaz. Esnafın seçtiği işletme konumu haritada herkese açık gösterilir.</td></tr>
+  <tr><td>Bildirim jetonu, cihaz türü, seçili ilçe ve kategori</td><td>Bildirimlere izin verdiğinizde</td><td>Kampanya, fırsat alarmı ve hesap bildirimlerini göndermek. Bildirimleri cihaz ayarlarından istediğiniz zaman kapatabilirsiniz.</td></tr>
+  <tr><td>Takip ettiğiniz işletmeler ve fırsat alarmlarınız</td><td>Bir işletmeyi takip ettiğinizde veya alarm kurduğunuzda</td><td>Takip ettiğiniz işletmelerin yeni kampanyalarından ve fırsatlardan haberdar etmek. Giriş yapmadıysanız cihazınızda rastgele üretilen bir anahtarın özetiyle ilişkilendirilir.</td></tr>
 </table>
 <p>Seçtiğiniz ilçe, kategori ve kart/liste görünüm tercihi yalnızca <strong>kendi cihazınızda</strong> saklanır. Oturum anahtarlarınız cihazınızın güvenli depolama alanında tutulur.</p>
 
 <h2>3. Paylaşım ve Hizmet Sağlayıcılar</h2>
-<p>Kişisel verileriniz yalnızca hizmetin sunulması için gerekli olan hizmet sağlayıcılarla (sunucu barındırma, veritabanı, görsel depolama, şifre sıfırlama e-postalarının gönderimi) ve kanunen yetkili kamu kurumlarıyla paylaşılır. Mevcut hizmet sağlayıcılar: Supabase (veritabanı, kimlik doğrulama ve görsel depolama), Google Firebase (bildirim gönderimi), e-posta gönderim hizmeti sağlayıcısı. Ayrıntılar ve yurt dışına aktarım hakkında bilgi için <a href="kvkk.html">KVKK Aydınlatma Metni</a>’ne bakınız.</p>
+<p>Kişisel verileriniz yalnızca hizmetin sunulması için gerekli olan hizmet sağlayıcılarla (sunucu barındırma, veritabanı, görsel depolama, şifre sıfırlama e-postalarının gönderimi) ve kanunen yetkili kamu kurumlarıyla paylaşılır. Mevcut hizmet sağlayıcılar: Supabase (veritabanı ve kimlik doğrulama), Cloudflare (görsel depolama ve dağıtımı), Google Firebase (bildirim gönderimi), Resend (e-posta gönderimi), Netgsm (SMS gönderimi), Vercel (web sitesi barındırma). Ayrıntılar ve yurt dışına aktarım hakkında bilgi için <a href="kvkk.html">KVKK Aydınlatma Metni</a>’ne bakınız.</p>
 <p>Bir kampanyadaki “Ara” veya “WhatsApp” butonuna dokunduğunuzda cihazınızın telefon veya WhatsApp uygulaması açılır; bu iletişim Uygulama dışında, ilgili uygulamanın kendi gizlilik koşullarına tabi olarak gerçekleşir.</p>
 
 <h2>4. Güvenlik</h2>
@@ -92,13 +95,13 @@
 <p>Hesap oluşturmak için 18 yaşını doldurmuş olmak gerekir. 18 yaşından küçüklere ait olduğunu öğrendiğimiz hesaplar silinir.</p>
 
 <h2>7. Haklarınız</h2>
-<p>KVKK’nın 11. maddesinden doğan haklarınızı (bilgi talep etme, düzeltme, silme, itiraz vb.) <strong><mark class="todo">[İLETİŞİM E-POSTASI]</mark></strong> adresine yazarak kullanabilirsiniz. Başvuru yöntemi ve hakların tam listesi <a href="kvkk.html">KVKK Aydınlatma Metni</a>’nde yer alır.</p>
+<p>KVKK’nın 11. maddesinden doğan haklarınızı (bilgi talep etme, düzeltme, silme, itiraz vb.) <strong>info.hatayesnafim@gmail.com</strong> adresine yazarak kullanabilirsiniz. Başvuru yöntemi ve hakların tam listesi <a href="kvkk.html">KVKK Aydınlatma Metni</a>’nde yer alır.</p>
 
 <h2>8. Değişiklikler</h2>
 <p>Bu politika güncellenebilir. Önemli değişikliklerde Uygulama içinde bilgilendirme yapılır; güncel sürüm her zaman bu sayfada yayınlanır.</p>
 
 <h2>9. İletişim</h2>
-<p>Abdullah KABLAN (KablanTech) · Çiğdede Mah. Cuma Halbutoğulları Sok. No: 16, Samandağ / Hatay<br>E-posta: <mark class="todo">[İLETİŞİM E-POSTASI]</mark> · Telefon: 0535 857 77 89</p>
+<p>Abdullah KABLAN (KablanTech) · Çiğdede Mah. Cuma Halbutoğulları Sok. No: 16, Samandağ / Hatay<br>E-posta: info.hatayesnafim@gmail.com · Telefon: 0535 857 77 89</p>
 
     </div>
   </main>

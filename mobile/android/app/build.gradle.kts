@@ -12,7 +12,7 @@ plugins {
 //   storePassword=...
 //   keyPassword=...
 //   keyAlias=upload
-//   storeFile=C:/Users/Monster/keys/hatay-esnafim-upload.jks
+//   storeFile=/Users/KULLANICI_ADI/keys/hatay-esnafim-upload.jks
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -64,6 +64,10 @@ android {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
+            }
+            // Play Console "hata ayıklama sembolü yok" uyarısı için native semboller AAB'ye eklenir
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
             }
         }
     }

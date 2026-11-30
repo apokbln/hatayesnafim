@@ -4,4 +4,4 @@
 storePassword=BURAYA_KEYSTORE_SIFRESI
 keyPassword=BURAYA_ANAHTAR_SIFRESI
 keyAlias=upload
-storeFile=C:/Users/Monster/keys/hatay-esnafim-upload.jks
+storeFile=/Users/KULLANICI_ADI/keys/hatay-esnafim-upload.jks

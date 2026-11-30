@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * `flutter create .` sonrası platform dosyalarına gerekli izinleri ekler:
- *  - Android: INTERNET izni + geliştirmede http:// (cleartext) bağlantıya izin
+ *  - Android: INTERNET izni (http istisnaları yalnızca debug/profile network_security_config'te;
+ *    usesCleartextTraffic EKLENMEZ — yayın sürümünde http kapalı kalmalı)
  *  - iOS: Galeriden fotoğraf seçme izni açıklaması
  * Kullanım (mobile klasöründe):  node tool/patch_platforms.js
  */
@@ -32,9 +33,6 @@ patch('android/app/src/main/AndroidManifest.xml', (xml) => {
   let out = xml;
   if (!out.includes('android.permission.INTERNET')) {
     out = out.replace(/<application/, '<uses-permission android:name="android.permission.INTERNET"/>\n    <application');
-  }
-  if (!out.includes('usesCleartextTraffic')) {
-    out = out.replace(/<application/, '<application\n        android:usesCleartextTraffic="true"');
   }
   return out;
 });

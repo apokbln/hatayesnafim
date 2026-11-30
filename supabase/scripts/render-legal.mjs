@@ -61,11 +61,11 @@ const vars = {
   CONTROLLER_ADDRESS: val(E.LEGAL_CONTROLLER_ADDRESS || 'Çiğdede Mah. Cuma Halbutoğulları Sok. No: 16, Samandağ / Hatay', 'AÇIK ADRES'),
   CONTROLLER_TAX: val(E.LEGAL_TAX_ID, 'VERGİ NO / MERSİS NO'),
   CONTROLLER_KEP: E.LEGAL_KEP ? escapeHtml(E.LEGAL_KEP) : 'Bulunmamaktadır',
-  CONTACT_EMAIL: val(E.LEGAL_EMAIL || E.SUPPORT_EMAIL, 'İLETİŞİM E-POSTASI'),
+  CONTACT_EMAIL: val(E.LEGAL_EMAIL || E.SUPPORT_EMAIL || 'info.hatayesnafim@gmail.com', 'İLETİŞİM E-POSTASI'),
   CONTACT_PHONE: val(formatPhone(E.SUPPORT_PHONE || '05358577789'), 'İLETİŞİM TELEFONU'),
   PROCESSORS: escapeHtml(
     E.LEGAL_PROCESSORS ||
-      'Supabase (veritabanı, kimlik doğrulama ve görsel depolama), Google Firebase (bildirim gönderimi), e-posta gönderim hizmeti sağlayıcısı',
+      'Supabase (veritabanı ve kimlik doğrulama), Cloudflare (görsel depolama ve dağıtımı), Google Firebase (bildirim gönderimi), Resend (e-posta gönderimi), Netgsm (SMS gönderimi), Vercel (web sitesi barındırma)',
   ),
   JURISDICTION: escapeHtml(E.LEGAL_JURISDICTION || 'Hatay (Antakya)'),
   LEGAL_VERSION: escapeHtml(version),
