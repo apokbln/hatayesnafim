@@ -282,7 +282,7 @@ class AccountScreen extends ConsumerWidget {
             const SizedBox(height: 28),
             Center(
               child: Text(
-                'Hatay Mobil Esnafım · Sürüm ${kAppVersion.split('+').first}',
+                'Hatay Esnafım · Sürüm ${kAppVersion.split('+').first}',
                 style: TextStyle(fontSize: 12, color: AppColors.inkSoft, fontWeight: FontWeight.w600),
               ),
             ),

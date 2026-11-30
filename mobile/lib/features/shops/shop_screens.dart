@@ -482,7 +482,7 @@ class _ShopProfileBody extends ConsumerWidget {
                     shopId: shop.id,
                     phone: shop.phone,
                     whatsapp: shop.whatsapp,
-                    whatsappText: 'Merhaba, Hatay Mobil Esnafım uygulamasından ulaşıyorum.',
+                    whatsappText: 'Merhaba, Hatay Esnafım uygulamasından ulaşıyorum.',
                   ),
                   const SizedBox(height: 18),
                   // Konum: mini harita + yol tarifi

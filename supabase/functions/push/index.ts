@@ -16,7 +16,7 @@
  *
  * Gizli değerler (supabase secrets set ...):
  *   FIREBASE_SERVICE_ACCOUNT  Firebase → Proje ayarları → Hizmet hesapları → "Yeni özel anahtar oluştur" (JSON veya base64)
- *   RESEND_API_KEY, MAIL_FROM  ör. MAIL_FROM="Hatay Mobil Esnafım <destek@hatayesnafim.com>" (alan adı Resend'de doğrulanmış olmalı)
+ *   RESEND_API_KEY, MAIL_FROM  ör. MAIL_FROM="Hatay Esnafım <destek@hatayesnafim.com>" (alan adı Resend'de doğrulanmış olmalı)
  *   NETGSM_USERCODE, NETGSM_PASSWORD, NETGSM_HEADER  (Netgsm API kullanıcısı ve onaylı SMS başlığı)
  * Ayarlı olmayan kanal panelde "ayarlı değil" olarak görünür; uygulamanın geri kalanı etkilenmez.
  */
@@ -190,12 +190,12 @@ function emailHtml(title: string, body: string, name: string): string {
   return `<!doctype html><html lang="tr"><body style="margin:0;background:#f6f7f9;font-family:Arial,Helvetica,sans-serif;color:#1c2024">
 <div style="max-width:560px;margin:0 auto;padding:24px">
 <div style="background:#ffffff;border:1px solid #e6e8eb;border-radius:16px;padding:28px">
-<div style="font-size:13px;color:#c9481c;font-weight:bold;letter-spacing:.3px">HATAY MOBİL ESNAFIM</div>
+<div style="font-size:13px;color:#c9481c;font-weight:bold;letter-spacing:.3px">HATAY ESNAFIM</div>
 <h1 style="font-size:22px;margin:10px 0 16px">${escapeHtml(title)}</h1>
 <p style="margin:0 0 12px">Merhaba ${escapeHtml(name)},</p>
 <div style="font-size:15px;line-height:1.6">${escapeHtml(body).replace(/\n/g, '<br>')}</div>
 </div>
-<p style="font-size:12px;color:#6b7280;text-align:center;margin-top:16px">Bu e-posta Hatay Mobil Esnafım hesabınızla ilgili bilgilendirme amacıyla gönderilmiştir.</p>
+<p style="font-size:12px;color:#6b7280;text-align:center;margin-top:16px">Bu e-posta Hatay Esnafım hesabınızla ilgili bilgilendirme amacıyla gönderilmiştir.</p>
 </div></body></html>`;
 }
 

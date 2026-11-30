@@ -9,7 +9,7 @@ import 'features/system/app_gate.dart';
 
 void main() => bootstrap(
   HatayApp(
-    title: 'Hatay Mobil Esnafım',
+    title: 'Hatay Esnafım',
     routerProvider: appRouterProvider,
     gate: (child) => AppGate(child: child), // bakım modu / zorunlu güncelleme
   ),

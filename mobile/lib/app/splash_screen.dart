@@ -26,7 +26,7 @@ class SplashScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 22),
                 Text(
-                  'Hatay Mobil Esnafım',
+                  'Hatay Esnafım',
                   textAlign: TextAlign.center,
                   style: Theme.of(
                     context,

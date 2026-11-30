@@ -1,4 +1,4 @@
-# Hatay Mobil Esnafım — MVP
+# Hatay Esnafım — MVP
 
 Hatay'daki yerel esnafın haftalık kampanyalarını paylaştığı, müşterilerin ilçe ve kategoriye göre gezdiği platform.
 
@@ -55,7 +55,7 @@ supabase functions deploy account admin push images     # Edge Functions
    | Alan | Değer |
    |---|---|
    | Sender email | `destek@hatayesnafim.com` (Resend'de doğrulanmış alan adından) |
-   | Sender name | `Hatay Mobil Esnafım` |
+   | Sender name | `Hatay Esnafım` |
    | Host | `smtp.resend.com` |
    | Port | `465` |
    | Username | `resend` |
@@ -87,12 +87,12 @@ Panelde **Bildirim ve İletişim** sayfası üç kanalı destekler. Ayarlanmayan
 | Kanal | Secret'lar |
 |---|---|
 | Push (FCM) | `FIREBASE_SERVICE_ACCOUNT` — Firebase → Proje ayarları → *Hizmet hesapları* → **Yeni özel anahtar oluştur** (JSON) |
-| E-posta (Resend) | `RESEND_API_KEY`, `MAIL_FROM` (ör. `Hatay Mobil Esnafım <destek@hatayesnafim.com>`, alan adı Resend'de doğrulanmış olmalı) |
+| E-posta (Resend) | `RESEND_API_KEY`, `MAIL_FROM` (ör. `Hatay Esnafım <destek@hatayesnafim.com>`, alan adı Resend'de doğrulanmış olmalı) |
 | SMS (Netgsm) | `NETGSM_USERCODE`, `NETGSM_PASSWORD`, `NETGSM_HEADER` (onaylı SMS başlığı) |
 
 ```bash
 supabase secrets set FIREBASE_SERVICE_ACCOUNT="$(cat firebase-service-account.json)"
-supabase secrets set RESEND_API_KEY=re_xxx MAIL_FROM="Hatay Mobil Esnafım <destek@hatayesnafim.com>"
+supabase secrets set RESEND_API_KEY=re_xxx MAIL_FROM="Hatay Esnafım <destek@hatayesnafim.com>"
 supabase secrets set NETGSM_USERCODE=... NETGSM_PASSWORD=... NETGSM_HEADER=...
 supabase functions deploy push
 ```

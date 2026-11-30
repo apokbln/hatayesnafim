@@ -43,7 +43,7 @@ export default function LoginPage() {
         <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-brand-500/10 blur-3xl" />
         <div className="relative flex items-center gap-3">
           <img src={appIcon} alt="" className="h-11 w-11 rounded-xl" />
-          <span className="text-lg font-extrabold text-white">Hatay Mobil Esnafım</span>
+          <span className="text-lg font-extrabold text-white">Hatay Esnafım</span>
         </div>
         <div className="relative">
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white">
@@ -55,7 +55,7 @@ export default function LoginPage() {
             Esnaf başvuruları, kampanya onayları, vitrin, bildirimler, abonelikler ve raporlar — hepsi bu panelde.
           </p>
         </div>
-        <p className="relative text-xs text-gray-500">© {new Date().getFullYear()} Hatay Mobil Esnafım · Yalnızca yetkili yöneticiler</p>
+        <p className="relative text-xs text-gray-500">© {new Date().getFullYear()} Hatay Esnafım · Yalnızca yetkili yöneticiler</p>
       </div>
 
       <div className="flex items-center justify-center bg-white px-6 py-12">

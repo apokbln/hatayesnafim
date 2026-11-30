@@ -1,11 +1,11 @@
 {
-    "name": "Hatay Mobil Esnafım",
-    "short_name": "Mobil Esnafım",
+    "name": "Hatay Esnafım",
+    "short_name": "Hatay Esnafım",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Hatay Mobil Esnafım yönetim paneli",
+    "description": "Hatay Esnafım yönetim paneli",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

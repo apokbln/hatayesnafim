@@ -878,7 +878,7 @@ class _CampaignDetailBody extends ConsumerWidget {
                       campaignId: c.id,
                       phone: detail.shop.phone,
                       whatsapp: detail.shop.whatsapp,
-                      whatsappText: 'Merhaba, Hatay Mobil Esnafım uygulamasında "${c.title}" kampanyanızı gördüm.',
+                      whatsappText: 'Merhaba, Hatay Esnafım uygulamasında "${c.title}" kampanyanızı gördüm.',
                     ),
           ),
         ),

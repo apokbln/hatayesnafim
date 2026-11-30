@@ -86,7 +86,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const AuthHeader(title: 'Tekrar hoş geldin', subtitle: 'Hatay Mobil Esnafım hesabınla giriş yap'),
+                  const AuthHeader(title: 'Tekrar hoş geldin', subtitle: 'Hatay Esnafım hesabınla giriş yap'),
                   const SizedBox(height: 28),
                   TextFormField(
                     controller: _email,

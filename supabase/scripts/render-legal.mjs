@@ -55,7 +55,7 @@ const updated = (() => {
 })();
 
 const vars = {
-  APP_NAME: 'Hatay Mobil Esnafım',
+  APP_NAME: 'Hatay Esnafım',
   DEVELOPER_NAME: 'KablanTech',
   CONTROLLER_NAME: val(E.LEGAL_CONTROLLER_NAME || 'Abdullah KABLAN (KablanTech)', 'VERİ SORUMLUSU: AD SOYAD / ŞİRKET UNVANI'),
   CONTROLLER_ADDRESS: val(E.LEGAL_CONTROLLER_ADDRESS || 'Çiğdede Mah. Cuma Halbutoğulları Sok. No: 16, Samandağ / Hatay', 'AÇIK ADRES'),

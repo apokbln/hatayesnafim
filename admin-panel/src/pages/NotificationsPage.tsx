@@ -360,7 +360,7 @@ function Preview({ channel, title, body }: { channel: Channel; title: string; bo
           <img src={appIcon} alt="" className="h-9 w-9 rounded-lg" />
           <div className="min-w-0 flex-1">
             <div className="flex text-[11px] text-gray-500">
-              <span className="flex-1">Hatay Mobil Esnafım</span>
+              <span className="flex-1">Hatay Esnafım</span>
               <span>şimdi</span>
             </div>
             <div className={cn('text-[13.5px] font-bold', !title && 'text-gray-400')}>{title || 'Bildirim başlığı'}</div>
@@ -377,7 +377,7 @@ function Preview({ channel, title, body }: { channel: Channel; title: string; bo
           <b>Konu:</b> {title || '—'}
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <div className="text-[11px] font-bold tracking-wide text-brand-600">HATAY MOBİL ESNAFIM</div>
+          <div className="text-[11px] font-bold tracking-wide text-brand-600">HATAY ESNAFIM</div>
           <div className="mt-2 text-lg font-extrabold">{title || 'E-posta başlığı'}</div>
           <p className="mt-3 text-sm">Merhaba Ad Soyad,</p>
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-700">{body || 'E-posta metni burada görünecek.'}</p>
