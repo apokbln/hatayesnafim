@@ -3,6 +3,7 @@ import { fn, page, removeImages, rpc } from './api';
 import { type ImageKind, uploadImage } from './images';
 import { isoDate } from './format';
 import type {
+  DemoCounts,
   AdminRole,
   Analytics,
   Announcement,
@@ -167,6 +168,10 @@ export const repo = {
   setAdminRole: (userId: string, role: AdminRole) => rpc<AppUser>('admin_set_admin_role', { p_user: userId, p_role: role }),
   /** KVKK silme talebi: hesap ve ilişkili veriler silinir */
   deleteUser: (userId: string) => fn('admin', { action: 'delete_user', userId }),
+  /** Demo betiklerinin ürettiği veriler: önizleme ve sıfırlama (süper admin) */
+  demoSummary: () => rpc<DemoCounts>('admin_demo_data_summary'),
+  resetDemoData: (confirm: string) =>
+    fn<{ deletedUsers: number; failedUsers: number; counts: DemoCounts }>('admin', { action: 'reset_demo_data', confirm }),
   exportUserData: (userId: string) => rpc<Record<string, unknown>>('admin_export_user_data', { p_user: userId }),
 
   // ---- Ödemeler ----

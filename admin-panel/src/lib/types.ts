@@ -175,6 +175,23 @@ export type ClientError = {
   resolved: boolean;
 };
 
+/** Demo verisi sıfırlanınca silinecek kayıt sayıları */
+export type DemoCounts = {
+  users: number;
+  customers: number;
+  merchants: number;
+  shops: number;
+  campaigns: number;
+  reports: number;
+  payments: number;
+  banners: number;
+  announcements: number;
+  notifications: number;
+  privacyRequests: number;
+  follows: number;
+  alerts: number;
+};
+
 export type AppConfig = {
   subscriptionPriceTry: number;
   subscriptionPeriodDays: number;
