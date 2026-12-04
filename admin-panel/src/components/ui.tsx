@@ -570,7 +570,7 @@ export function Modal({
   );
 }
 
-type ConfirmOpts = { title: string; message: ReactNode; confirmLabel?: string; danger?: boolean };
+type ConfirmOpts = { title: string; message: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean };
 type PromptOpts = { title: string; label: string; initial?: string; confirmLabel?: string; minLength?: number; multiline?: boolean; type?: string; hint?: string };
 
 const DialogCtx = createContext<{ confirm: (o: ConfirmOpts) => Promise<boolean>; prompt: (o: PromptOpts) => Promise<string | null> } | null>(null);
@@ -612,7 +612,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
         footer={
           <>
             <Button variant="ghost" onClick={() => closeConfirm(false)}>
-              Vazgeç
+              {confirmState?.cancelLabel ?? 'Vazgeç'}
             </Button>
             <Button variant={confirmState?.danger ? 'danger' : 'primary'} onClick={() => closeConfirm(true)} autoFocus>
               {confirmState?.confirmLabel ?? 'Onayla'}

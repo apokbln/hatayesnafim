@@ -113,6 +113,7 @@ const AUDIT: Record<string, string> = {
   'report.dismissed': 'Şikayeti haksız buldu',
   'report.open': 'Şikayeti yeniden açtı',
   'config.update': 'Uygulama ayarlarını değiştirdi',
+  'system.reset_demo': 'Demo verisini sildi',
   'maintenance.on': 'Bakım modunu AÇTI',
   'maintenance.off': 'Bakım modunu kapattı',
   'lookup.save': 'Liste kaydını kaydetti',

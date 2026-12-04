@@ -12,6 +12,8 @@
  *       Kapatılan hesap Auth'ta yasaklanır; esnafsa işletmesi ve kampanyaları yayından kalkar
  *   { action: 'delete_user', userId } → { deleted: true }
  *       KVKK silme talebi: hesap, işletme, kampanyalar ve görseller silinir (ödeme kayıtları saklanır)
+ *   { action: 'reset_demo_data', confirm: 'ONAYLIYORUM' } → { deletedUsers, failedUsers, counts }
+ *       Demo betiklerinin ürettiği tüm verileri siler (demo hesaplar ve sabit kimlikli demo kayıtları); yöneticilere dokunmaz
  */
 import { z } from 'npm:zod@3.25.76';
 import { ApiError, json, parse, serve } from '../_shared/http.ts';
@@ -141,6 +143,30 @@ async function deleteUser(adminId: string, body: unknown) {
   return json({ deleted: true });
 }
 
+/** Demo verisini sıfırlar: önce hesaba bağlı olmayan demo kayıtları (RPC), sonra demo hesapları (cascade ile işletme/kampanya) */
+async function resetDemoData(adminId: string, body: unknown) {
+  parse(z.object({ confirm: z.literal('ONAYLIYORUM', { errorMap: () => ({ message: 'Onay için ONAYLIYORUM yazın' }) }) }), body);
+
+  const r = await rpc<{ userIds: string[]; shopIds: string[]; counts: Record<string, number> }>('svc_reset_demo_data', {});
+  for (const shopId of r.shopIds) await removeFolder('images', `shops/${shopId}`);
+
+  const failed: string[] = [];
+  const ids = r.userIds.filter((id) => id !== adminId);
+  for (let i = 0; i < ids.length; i += 10) {
+    await Promise.all(
+      ids.slice(i, i + 10).map(async (id) => {
+        const { error } = await admin.auth.admin.deleteUser(id);
+        if (error && (error as { status?: number }).status !== 404) {
+          console.error('[auth] deleteUser (demo)', id, error);
+          failed.push(id);
+        }
+      }),
+    );
+  }
+  await audit(adminId, 'system.reset_demo', 'system', null, 'Demo verisi sıfırlandı', { ...r.counts, failedUsers: failed.length });
+  return json({ deletedUsers: ids.length - failed.length, failedUsers: failed.length, counts: r.counts });
+}
+
 serve(async (req, body) => {
   const caller = await requireAdmin(req, 'super');
   switch (body.action) {
@@ -154,6 +180,8 @@ serve(async (req, body) => {
       return setUserStatus(caller.user.id, body);
     case 'delete_user':
       return deleteUser(caller.user.id, body);
+    case 'reset_demo_data':
+      return resetDemoData(caller.user.id, body);
     default:
       throw ApiError.badRequest('Geçersiz işlem', 'INVALID_ACTION');
   }

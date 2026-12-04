@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
@@ -10,6 +10,7 @@ import {
   Car,
   CarFront,
   ClipboardCheck,
+  Database,
   Coffee,
   Construction,
   Croissant,
@@ -47,6 +48,7 @@ import {
   ToggleLeft,
   ToyBrick,
   Trash2,
+  TriangleAlert,
   UtensilsCrossed,
   Volleyball,
   WashingMachine,
@@ -82,10 +84,10 @@ import { formatDateTime } from '../lib/format';
 import { useInvalidate, useTabParam } from '../lib/hooks';
 import { audienceLabel } from '../lib/labels';
 import { repo } from '../lib/repo';
-import type { AppConfig, Audience, Flag, LookupItem, LookupKind } from '../lib/types';
+import type { AppConfig, Audience, DemoCounts, Flag, LookupItem, LookupKind } from '../lib/types';
 import { toast } from 'sonner';
 
-const TABS = ['general', 'moderation', 'maintenance', 'lists', 'flags'] as const;
+const TABS = ['general', 'moderation', 'maintenance', 'lists', 'flags', 'demo'] as const;
 type Tab = (typeof TABS)[number];
 
 /** Kategori simgeleri: veritabanında Material simge adı tutulur (mobil uygulama ile aynı liste) */
@@ -149,10 +151,13 @@ export default function SettingsPage() {
             { key: 'maintenance', label: 'Bakım modu', icon: Construction },
             { key: 'lists', label: 'Listeler', icon: List },
             { key: 'flags', label: 'Özellik anahtarları', icon: ToggleLeft },
+            { key: 'demo', label: 'Demo verisi', icon: Database },
           ]}
         />
       </div>
-      {tab === 'lists' ? (
+      {tab === 'demo' ? (
+        <DemoTab />
+      ) : tab === 'lists' ? (
         <ListsTab />
       ) : tab === 'flags' ? (
         <FlagsTab />
@@ -509,6 +514,144 @@ function MaintenanceTab({ config }: { config: AppConfig }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Demo verisi: önizleme + iki aşamalı onayla sıfırlama
+// ---------------------------------------------------------------------------
+
+const CONFIRM_WORD = 'ONAYLIYORUM';
+
+const DEMO_ROWS: { key: keyof DemoCounts; label: string }[] = [
+  { key: 'customers', label: 'Müşteri hesabı' },
+  { key: 'merchants', label: 'Esnaf hesabı' },
+  { key: 'shops', label: 'İşletme' },
+  { key: 'campaigns', label: 'Kampanya' },
+  { key: 'payments', label: 'Ödeme kaydı' },
+  { key: 'reports', label: 'Şikayet' },
+  { key: 'banners', label: 'Banner' },
+  { key: 'announcements', label: 'Duyuru' },
+  { key: 'notifications', label: 'Bildirim geçmişi' },
+  { key: 'privacyRequests', label: 'KVKK başvurusu' },
+  { key: 'follows', label: 'Takip kaydı' },
+  { key: 'alerts', label: 'Fırsat alarmı' },
+];
+
+function DemoTab() {
+  const qc = useQueryClient();
+  const { confirm } = useDialogs();
+  const q = useQuery({ queryKey: ['demoSummary'], queryFn: repo.demoSummary });
+  const [step2, setStep2] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const total = q.data ? DEMO_ROWS.reduce((n, r) => n + (q.data[r.key] ?? 0), 0) : 0;
+
+  const start = async () => {
+    const ok = await confirm({
+      title: 'Tüm demo verisi silinsin mi?',
+      message: (
+        <>
+          Demo hesapları, işletmeleri, kampanyaları ve demo betiklerinin eklediği diğer tüm kayıtlar <strong className="text-red-600">kalıcı olarak silinecek</strong>.
+          Bu işlem geri alınamaz. Gerçek kullanıcıların ve yöneticilerin verilerine dokunulmaz.
+        </>
+      ),
+      confirmLabel: 'Evet',
+      cancelLabel: 'Hayır',
+      danger: true,
+    });
+    if (!ok) return;
+    setTyped('');
+    setStep2(true);
+  };
+
+  const run = async () => {
+    if (typed !== CONFIRM_WORD) return;
+    setBusy(true);
+    try {
+      const r = await repo.resetDemoData(typed);
+      setStep2(false);
+      if (r.failedUsers > 0) toast.warning(`Demo verisi silindi, ancak ${r.failedUsers} hesap silinemedi. Tekrar deneyin.`);
+      else toast.success(`Demo verisi silindi (${r.deletedUsers} hesap)`);
+      await qc.invalidateQueries();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (q.isLoading) return <Loading />;
+  if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+
+  return (
+    <div className="max-w-3xl space-y-5">
+      <Card
+        title="Demo verisini sıfırla"
+        subtitle="Test için yüklenen örnek veriler (demo betikleri: seed_demo.sql ve seed.mjs --demo). Uygulama yayına çıkmadan önce temizleyin."
+      >
+        {total === 0 ? (
+          <Empty title="Demo verisi yok" subtitle="Sistemde silinecek demo kaydı bulunmuyor." />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {DEMO_ROWS.filter((r) => q.data[r.key] > 0).map((r) => (
+                <div key={r.key} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm ring-1 ring-inset ring-gray-100">
+                  <span className="text-gray-600">{r.label}</span>
+                  <span className="font-bold tabular-nums text-gray-900">{q.data[r.key].toLocaleString('tr-TR')}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-[12.5px] text-gray-500">
+              Silinecek hesaplar: <code>*@hatayesnafim.test</code> ve <code>demo-*@hatayesnafim.com</code>. Yönetici hesapları hiçbir koşulda silinmez. Görseller günlük temizlikte kaldırılır.
+            </p>
+            <div className="mt-4 flex justify-end">
+              <Button variant="danger" icon={Trash2} onClick={start}>
+                Tüm demo verisini sil
+              </Button>
+            </div>
+          </>
+        )}
+      </Card>
+
+      <Modal
+        open={step2}
+        onClose={() => !busy && setStep2(false)}
+        title="Son onay"
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" disabled={busy} onClick={() => setStep2(false)}>
+              Vazgeç
+            </Button>
+            <Button variant="danger" icon={Trash2} loading={busy} disabled={typed !== CONFIRM_WORD} onClick={run}>
+              Kalıcı olarak sil
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 ring-1 ring-inset ring-red-200">
+            <TriangleAlert size={18} className="mt-0.5 shrink-0" />
+            <span>
+              {q.data.users.toLocaleString('tr-TR')} demo hesap ve ilişkili tüm kayıtlar silinecek. Bu işlem <strong>geri alınamaz</strong>.
+            </span>
+          </div>
+          <Field label={<>Devam etmek için <strong>{CONFIRM_WORD}</strong> yazın</>}>
+            <Input
+              autoFocus
+              value={typed}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={CONFIRM_WORD}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && run()}
+            />
+          </Field>
+        </div>
+      </Modal>
     </div>
   );
 }
