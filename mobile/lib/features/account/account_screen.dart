@@ -406,6 +406,8 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) async 
         (ctx) => StatefulBuilder(
           builder:
               (ctx, setState) => AlertDialog(
+                // Klavye açılınca içerik sığmıyordu (bottom overflow): diyalog kaydırılabilir olsun
+                scrollable: true,
                 icon: Icon(LucideIcons.triangleAlert, color: AppColors.danger, size: 40),
                 title: const Text('Hesabın kalıcı olarak silinsin mi?'),
                 content: Form(
