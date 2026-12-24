@@ -1,7 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /panel/
-Disallow: /login
-Disallow: /password
 
 Sitemap: https://www.hatayesnafim.com/sitemap.xml
