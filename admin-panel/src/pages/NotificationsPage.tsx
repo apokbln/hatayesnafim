@@ -92,6 +92,7 @@ function ComposeTab({ onSent }: { onSent: (scheduled: boolean) => void }) {
   const counts = aud.data;
   const configured = counts?.channels?.[channel] ?? false;
   const recipients = counts?.counts?.[segment]?.[channel] ?? 0;
+  const unit = channel === 'push' ? 'cihaz' : 'kişi';
   const routes = useMemo(() => {
     const a = segmentAudience(segment);
     return APP_ROUTES.filter((r) => a === 'all' || r.audience === a);
@@ -131,7 +132,7 @@ function ComposeTab({ onSent }: { onSent: (scheduled: boolean) => void }) {
           {!schedule && (
             <>
               {' '}
-              Şu an <b>{formatInt(recipients)}</b> alıcı var. Bu işlem geri alınamaz.
+              Şu an <b>{formatInt(recipients)}</b> {unit} var. Bu işlem geri alınamaz.
             </>
           )}
         </>
@@ -211,7 +212,7 @@ function ComposeTab({ onSent }: { onSent: (scheduled: boolean) => void }) {
           )}
         </Card>
 
-        <Card title="Kime gönderilsin?" subtitle={`Sayılar seçili kanalda ulaşılabilir ${channel === 'push' ? 'cihaz' : 'kişi'} sayısıdır`}>
+        <Card title="Kime gönderilsin?" subtitle={channel === 'push' ? 'Sayılar kayıtlı müşteri değil, uygulamayı kurup bildirime izin veren cihaz sayısıdır; üye olmayan misafirler de dahildir' : 'Sayılar bu kanaldan ulaşılabilen kayıtlı hesap sayısıdır'}>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {SEGMENTS.map((s) => {
               const n = counts?.counts?.[s.key]?.[channel];
@@ -227,7 +228,7 @@ function ComposeTab({ onSent }: { onSent: (scheduled: boolean) => void }) {
                   )}
                 >
                   <div className="text-[13px] font-semibold text-gray-800">{s.label}</div>
-                  <div className="mt-0.5 text-lg font-extrabold text-gray-900">{aud.isLoading ? '…' : formatInt(n ?? 0)}</div>
+                  <div className="mt-0.5 text-lg font-extrabold text-gray-900">{aud.isLoading ? '…' : `${formatInt(n ?? 0)} ${unit}`}</div>
                 </button>
               );
             })}
@@ -329,7 +330,7 @@ function ComposeTab({ onSent }: { onSent: (scheduled: boolean) => void }) {
                 disabled={!configured || (!schedule && recipients === 0)}
                 onClick={send}
               >
-                {schedule ? 'Zamanla' : `Gönder · ${formatInt(recipients)} alıcı`}
+                {schedule ? 'Zamanla' : `Gönder · ${formatInt(recipients)} ${unit}`}
               </Button>
               <Button icon={Save} onClick={saveTemplate}>
                 Şablon olarak kaydet
