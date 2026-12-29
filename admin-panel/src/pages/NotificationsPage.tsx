@@ -212,7 +212,7 @@ function ComposeTab({ onSent }: { onSent: (scheduled: boolean) => void }) {
           )}
         </Card>
 
-        <Card title="Kime gönderilsin?" subtitle={channel === 'push' ? 'Sayılar kayıtlı müşteri değil, uygulamayı kurup bildirime izin veren cihaz sayısıdır; üye olmayan misafirler de dahildir' : 'Sayılar bu kanaldan ulaşılabilen kayıtlı hesap sayısıdır'}>
+        <Card title="Kime gönderilsin?" subtitle={channel === 'push' ? 'Sayılar kayıtlı müşteri değil, uygulamanın kurulu olduğu cihaz sayısıdır. Misafirler ve bildirim iznini kapatanlar da dahildir; izni kapalı telefonda bildirim görünmez' : 'Sayılar bu kanaldan ulaşılabilen kayıtlı hesap sayısıdır'}>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {SEGMENTS.map((s) => {
               const n = counts?.counts?.[s.key]?.[channel];

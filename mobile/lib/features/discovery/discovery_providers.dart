@@ -48,11 +48,17 @@ final sessionSeedProvider = NotifierProvider<SessionSeedController, String>(Sess
 enum LocationStatus { checking, unavailable, denied, deniedForever, granted }
 
 class UserLocation {
-  const UserLocation({required this.status, this.lat, this.lng, this.loading = false});
+  const UserLocation({required this.status, this.lat, this.lng, this.accuracy, this.approximate = false, this.loading = false});
 
   final LocationStatus status;
   final double? lat;
   final double? lng;
+
+  /// Ölçümün hata payı (metre)
+  final double? accuracy;
+
+  /// Kullanıcı yalnızca "yaklaşık konum" izni verdi (sapma birkaç km olabilir)
+  final bool approximate;
   final bool loading;
 
   bool get hasPosition => lat != null && lng != null;
@@ -74,15 +80,26 @@ class UserLocationController extends Notifier<UserLocation> {
     return const UserLocation(status: LocationStatus.checking);
   }
 
-  /// İzin daha önce verilmişse son bilinen konumu sessizce alır (izin penceresi açmaz)
+  Future<bool>? _pending;
+
+  UserLocation _keep(LocationStatus status, {bool loading = false}) => UserLocation(
+    status: status,
+    lat: state.lat,
+    lng: state.lng,
+    accuracy: state.accuracy,
+    approximate: state.approximate,
+    loading: loading,
+  );
+
+  /// İzin daha önce verilmişse son bilinen konumu hemen gösterir, ardından güncel konumla değiştirir (izin penceresi açmaz)
   Future<void> _silentCheck() async {
     try {
       final perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
         final last = await Geolocator.getLastKnownPosition().timeout(const Duration(seconds: 2), onTimeout: () => null);
         if (!ref.mounted) return;
-        state = UserLocation(status: LocationStatus.granted, lat: last?.latitude, lng: last?.longitude);
-        if (last == null) unawaited(_fetch());
+        state = UserLocation(status: LocationStatus.granted, lat: last?.latitude, lng: last?.longitude, accuracy: last?.accuracy);
+        unawaited(_fetch()); // son bilinen konum eski olabilir
         return;
       }
       if (ref.mounted) {
@@ -93,24 +110,73 @@ class UserLocationController extends Notifier<UserLocation> {
     }
   }
 
-  Future<void> _fetch() async {
+  /// Güncel konumu alır; aynı anda gelen istekler tek ölçümü paylaşır. Dönüş: yeni konum alındı mı?
+  Future<bool> _fetch() => _pending ??= _measure().whenComplete(() => _pending = null);
+
+  Future<bool> _measure() async {
+    var approximate = false;
+    Position? pos;
     try {
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 10)),
-      );
-      if (ref.mounted) state = UserLocation(status: LocationStatus.granted, lat: pos.latitude, lng: pos.longitude);
+      approximate = await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced;
     } catch (_) {
-      if (ref.mounted) state = UserLocation(status: LocationStatus.granted, lat: state.lat, lng: state.lng);
+      // Desteklenmeyen cihaz: tam konum varsayılır
     }
+    try {
+      pos = await _bestFix(approximate: approximate);
+      // Kapalı alanda GPS yanıt vermeyebilir: baz istasyonu / Wi-Fi konumu
+      pos ??= await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 8)),
+      );
+    } catch (_) {
+      pos = null;
+    }
+    if (!ref.mounted) return false;
+    if (pos == null) {
+      state = _keep(LocationStatus.granted);
+      return false;
+    }
+    state = UserLocation(
+      status: LocationStatus.granted,
+      lat: pos.latitude,
+      lng: pos.longitude,
+      accuracy: pos.accuracy,
+      approximate: approximate,
+    );
+    return true;
   }
 
-  /// Kullanıcı isteğiyle: izin ister ve güncel konumu alır. Sonuç: konum alındı mı?
+  /// Telefonun ilk verdiği konum eski veya kaba olabilir: kısa süre dinlenir, en hassas ölçüm seçilir.
+  Future<Position?> _bestFix({required bool approximate}) async {
+    Position? best;
+    final done = Completer<void>();
+    void finish() {
+      if (!done.isCompleted) done.complete();
+    }
+
+    final timer = Timer(const Duration(seconds: 8), finish);
+    final sub = Geolocator.getPositionStream(locationSettings: const LocationSettings(accuracy: LocationAccuracy.best)).listen(
+      (p) {
+        if (DateTime.now().difference(p.timestamp) > const Duration(minutes: 2)) return; // önbellekteki eski konum
+        final b = best;
+        if (b == null || p.accuracy <= b.accuracy) best = p;
+        if (approximate || p.accuracy <= 25) finish();
+      },
+      onError: (Object _) => finish(),
+      onDone: finish,
+    );
+    await done.future;
+    timer.cancel();
+    await sub.cancel();
+    return best;
+  }
+
+  /// Kullanıcı isteğiyle: izin ister ve güncel konumu alır. Sonuç: yeni konum alındı mı?
   Future<bool> request() async {
     if (state.loading) return false;
-    state = UserLocation(status: state.status, lat: state.lat, lng: state.lng, loading: true);
+    state = _keep(state.status, loading: true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        state = UserLocation(status: LocationStatus.unavailable, lat: state.lat, lng: state.lng);
+        state = _keep(LocationStatus.unavailable);
         return false;
       }
       var perm = await Geolocator.checkPermission();
@@ -119,10 +185,9 @@ class UserLocationController extends Notifier<UserLocation> {
         state = UserLocation(status: perm == LocationPermission.deniedForever ? LocationStatus.deniedForever : LocationStatus.denied);
         return false;
       }
-      await _fetch();
-      return state.hasPosition;
+      return await _fetch();
     } catch (_) {
-      state = UserLocation(status: LocationStatus.unavailable, lat: state.lat, lng: state.lng);
+      if (ref.mounted) state = _keep(LocationStatus.unavailable);
       return false;
     }
   }
@@ -263,6 +328,21 @@ class _ImpressionMarkerState extends ConsumerState<ImpressionMarker> {
 // Kaydedilen kampanyalar (cihazda; üyelik gerekmez)
 // ===========================================================================
 
+/// Üye girişi varsa değişikliği hesaba da yazar (yeni telefonda geri gelsin diye).
+/// Ulaşılamazsa eşitleme işareti silinir: sonraki açılışta telefondaki liste hesapla yeniden birleştirilir.
+void _pushFavorite(Ref ref, String kind, String id, bool on) {
+  final api = ref.read(apiProvider);
+  if (api.client.auth.currentSession == null) return;
+  final prefs = ref.read(sharedPrefsProvider);
+  unawaited(() async {
+    try {
+      await api.rpc('set_favorite', {'p_kind': kind, 'p_id': id, 'p_on': on});
+    } catch (_) {
+      await prefs.remove(PrefKeys.favoritesUser);
+    }
+  }());
+}
+
 class SavedCampaignsController extends Notifier<List<String>> {
   static const max = 100;
 
@@ -276,8 +356,12 @@ class SavedCampaignsController extends Notifier<List<String>> {
     final saved = state.contains(id);
     final next = saved ? (List.of(state)..remove(id)) : [id, ...state].take(max).toList();
     _persist(next);
+    _pushFavorite(ref, 'campaign', id, !saved);
     return !saved;
   }
+
+  /// Hesaptaki listeyle değiştirir (giriş sonrası eşitleme)
+  void replace(List<String> ids) => _persist(ids.take(max).toList());
 
   /// Süresi dolan / yayından kalkan kampanyaları listeden çıkarır
   void prune(Set<String> stillPublic) {
@@ -350,6 +434,7 @@ class FollowsController extends Notifier<Set<String>> {
       final m = asMap(await ref.read(apiProvider).rpc('follow_shop', {'p_shop_id': shopId, 'p_follow': follow, 'p_client': _client}));
       if (m['alertCreated'] == true) ref.invalidate(dealAlertsProvider);
       ref.invalidate(myFollowsProvider);
+      _pushFavorite(ref, 'shop', shopId, follow);
       return FollowResult(following: follow, alertCreated: m['alertCreated'] == true);
     } catch (e) {
       if (ref.mounted) _persist(before);

@@ -10,12 +10,14 @@ import '../../core/models/models.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/image_viewer.dart';
 import '../../core/navigation/navigation.dart';
 import '../discovery/discovery_providers.dart';
 import '../discovery/favorites_screens.dart';
 import '../discovery/permissions.dart';
 import '../engagement/engagement.dart';
 import '../home/home_content.dart';
+import '../auth/member_prompt.dart';
 import '../meta/meta.dart';
 import 'campaign_providers.dart';
 import 'campaign_widgets.dart';
@@ -681,7 +683,7 @@ class CampaignDetailScreen extends ConsumerWidget {
             appBar: AppBar(leading: const AppBackButton()),
             body: ErrorView(message: ApiException.from(e).message, onRetry: () => ref.invalidate(campaignDetailProvider(id))),
           ),
-      data: (d) => _CampaignDetailBody(detail: d),
+      data: (d) => GuestViewCounter(campaignId: id, child: _CampaignDetailBody(detail: d)),
     );
   }
 }
@@ -732,10 +734,25 @@ class _CampaignDetailBody extends ConsumerWidget {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Hero(
-                    tag: campaignHeroTag(c.id),
-                    child: AppNetworkImage(url: c.image?.url, placeholderIcon: categoryIcon(c.shop.category)),
+                  FullImageOnTap(
+                    url: c.image?.url,
+                    label: c.title,
+                    child: Hero(
+                      tag: campaignHeroTag(c.id),
+                      child: AppNetworkImage(url: c.image?.url, placeholderIcon: categoryIcon(c.shop.category)),
+                    ),
                   ),
+                  if (c.image?.url != null)
+                    const Positioned(
+                      right: 16,
+                      bottom: 38,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+                          child: Padding(padding: EdgeInsets.all(8), child: Icon(Icons.fullscreen_rounded, size: 22, color: Colors.white)),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     left: 16,
                     bottom: 38,

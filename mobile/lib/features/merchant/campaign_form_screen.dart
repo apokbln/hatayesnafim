@@ -1,5 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -97,13 +98,25 @@ class _CampaignFormState extends ConsumerState<_CampaignForm> {
 
   DateTime get _maxEnd => _startsAt.add(Duration(days: _maxDurationDays));
 
+  bool _picking = false;
+
   Future<void> _pickImage() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
-    if (file == null) return;
+    if (_picking || _uploading) return; // galeri açılırken ikinci dokunuş
+    _picking = true;
+    XFile? file;
+    try {
+      file = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
+    } on PlatformException {
+      if (mounted) showSnack(context, 'Fotoğraflar açılamadı. Telefon ayarlarından fotoğraf iznini kontrol et.', error: true);
+      return;
+    } finally {
+      _picking = false;
+    }
+    if (file == null || !mounted) return;
     setState(() => _uploading = true);
     try {
       final img = await ref.read(merchantRepositoryProvider).uploadCampaignImage(file);
-      setState(() => _image = img);
+      if (mounted) setState(() => _image = img);
     } catch (e) {
       if (mounted) showSnack(context, ApiException.from(e).message, error: true);
     } finally {

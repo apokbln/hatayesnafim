@@ -1,5 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -80,7 +81,11 @@ Future<bool> ensureNotificationPermission(BuildContext context, {bool merchant =
   if (status == null) return false; // push ayarlı değil
   if (status == AuthorizationStatus.authorized || status == AuthorizationStatus.provisional) return true;
   if (!context.mounted) return false;
-  if (status == AuthorizationStatus.denied) {
+  // Android'de "denied" bir kez reddedildi demektir: sistem penceresi yeniden açılabilir
+  final canAsk =
+      status == AuthorizationStatus.notDetermined ||
+      (status == AuthorizationStatus.denied && defaultTargetPlatform == TargetPlatform.android);
+  if (!canAsk) {
     // Kalıcı ret: sistem penceresi açılmaz, yalnızca bilgi verilir
     showSnack(context, 'Bildirimler kapalı. Telefon ayarlarından açabilirsin.');
     return false;
@@ -97,7 +102,7 @@ Future<bool> ensureNotificationPermission(BuildContext context, {bool merchant =
     points:
         merchant
             ? const ['Yalnızca işletmenle ilgili bildirimler', 'Reklam yok']
-            : const ['Sadece seçtiğin konularda', 'Günde en fazla 2 bildirim', 'İstediğin zaman kapatabilirsin'],
+            : const ['Takip ve alarmlarına uyan yeni kampanyalar', 'Ara sıra genel duyurular', 'İstediğin zaman kapatabilirsin'],
     allow: 'Bildirimlere izin ver',
   );
   if (!ok) {
@@ -107,10 +112,35 @@ Future<bool> ensureNotificationPermission(BuildContext context, {bool merchant =
   return PushService.requestPermission();
 }
 
+/// Müşteri uygulamayı ilk açtığında bir kez, kısa bir açıklamayla bildirim izni ister.
+/// "Şimdi değil" denirse bir daha kendiliğinden sorulmaz (takip / alarm kurarken yine istenebilir).
+Future<void> askNotificationsOnFirstOpen(BuildContext context, WidgetRef ref) async {
+  final prefs = ref.read(sharedPrefsProvider);
+  if (prefs.getBool(PrefKeys.notificationIntro) ?? false) return;
+  // Ana sayfa görünsün, bildirim altyapısı başlasın
+  AuthorizationStatus? status;
+  for (var i = 0; i < 10 && status == null; i++) {
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (!context.mounted) return;
+    status = await PushService.status();
+  }
+  if (status == null || !context.mounted) return;
+  if (status == AuthorizationStatus.notDetermined) {
+    // Kullanıcı bu arada başka bir sayfa / pencere açtıysa araya girilmez; sonraki açılışta sorulur
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    await prefs.setBool(PrefKeys.notificationIntro, true);
+    if (!context.mounted) return;
+    await ensureNotificationPermission(context);
+  } else {
+    await prefs.setBool(PrefKeys.notificationIntro, true); // izin zaten verilmiş veya reddedilmiş
+  }
+}
+
 /// Konum izni (Yakınımdakiler / harita / esnaf konumu). İlk seferde kısa açıklama gösterilir.
-Future<bool> requestLocation(BuildContext context, WidgetRef ref, {String? reason}) async {
+/// [fresh]: telefonda kayıtlı konum yeterli değil, yeniden ölçülsün ("Konumum" düğmeleri).
+Future<bool> requestLocation(BuildContext context, WidgetRef ref, {String? reason, bool fresh = false}) async {
   final loc = ref.read(userLocationProvider);
-  if (loc.inRegion) return true;
+  if (!fresh && loc.inRegion) return true;
   final prefs = ref.read(sharedPrefsProvider);
   final firstTime = !(prefs.getBool(PrefKeys.locationHint) ?? false);
   if (firstTime && loc.status != LocationStatus.granted) {
@@ -125,7 +155,8 @@ Future<bool> requestLocation(BuildContext context, WidgetRef ref, {String? reaso
     if (!ok) return false;
     await prefs.setBool(PrefKeys.locationHint, true);
   }
-  final granted = await ref.read(userLocationProvider.notifier).request();
+  final controller = ref.read(userLocationProvider.notifier); // SnackBar düğmesi sayfa kapandıktan sonra da çalışsın
+  final granted = await controller.request();
   if (!context.mounted) return granted;
   final now = ref.read(userLocationProvider);
   if (!granted) {
@@ -137,7 +168,7 @@ Future<bool> requestLocation(BuildContext context, WidgetRef ref, {String? reaso
       error: true,
       action:
           now.status == LocationStatus.deniedForever
-              ? SnackBarAction(label: 'Ayarlar', onPressed: () => ref.read(userLocationProvider.notifier).openSettings())
+              ? SnackBarAction(label: 'Ayarlar', onPressed: controller.openSettings)
               : null,
     );
     return false;
@@ -145,6 +176,13 @@ Future<bool> requestLocation(BuildContext context, WidgetRef ref, {String? reaso
   if (!now.inRegion) {
     showSnack(context, 'Konumun Hatay dışında görünüyor; ilçe seçerek devam edebilirsin.');
     return false;
+  }
+  if (fresh && now.approximate) {
+    showSnack(
+      context,
+      'Telefonun yalnızca yaklaşık konum veriyor. Doğru yer için ayarlardan kesin konumu aç.',
+      action: SnackBarAction(label: 'Ayarlar', onPressed: controller.openSettings),
+    );
   }
   return true;
 }

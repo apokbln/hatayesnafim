@@ -96,14 +96,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   Future<void> _locate() async {
     Haptics.light();
-    final loc = ref.read(userLocationProvider);
-    if (loc.inRegion && _mapReady) {
-      _map.move(LatLng(loc.lat!, loc.lng!), 14.5);
-      return;
-    }
-    if (!await requestLocation(context, ref) || !mounted) return;
+    // Her dokunuşta güncel konum alınır (telefonda kayıtlı eski konum kullanılmaz)
+    if (!await requestLocation(context, ref, fresh: true) || !mounted) return;
     final now = ref.read(userLocationProvider);
-    if (_mapReady) _map.move(LatLng(now.lat!, now.lng!), 14.5);
+    if (_mapReady) _map.move(LatLng(now.lat!, now.lng!), now.approximate ? 13 : 16);
   }
 
   Future<void> _pickCategory() async {
@@ -177,8 +173,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
             children: [
               const AppTileLayer(),
-              if (loc.inRegion)
-                MarkerLayer(markers: [Marker(point: LatLng(loc.lat!, loc.lng!), width: 22, height: 22, child: const _MyLocationDot())]),
+              // Konum noktası her ölçümde güncellenir (liste yalnızca ~1 km değişince yeniden sıralanır)
+              Consumer(
+                builder: (_, ref, _) {
+                  final me = ref.watch(userLocationProvider.select((l) => l.inRegion ? (l.lat!, l.lng!) : null));
+                  return MarkerLayer(
+                    markers: [
+                      if (me != null) Marker(point: LatLng(me.$1, me.$2), width: 22, height: 22, child: const _MyLocationDot()),
+                    ],
+                  );
+                },
+              ),
               ValueListenableBuilder<String?>(
                 valueListenable: _selected,
                 builder:

@@ -183,7 +183,7 @@ class FeedViewModeController extends Notifier<FeedViewMode> {
   @override
   FeedViewMode build() {
     final saved = ref.watch(sharedPrefsProvider).getString(PrefKeys.viewMode);
-    return saved == 'list' ? FeedViewMode.list : FeedViewMode.card;
+    return saved == 'card' ? FeedViewMode.card : FeedViewMode.list; // varsayılan: liste
   }
 
   void toggle() {

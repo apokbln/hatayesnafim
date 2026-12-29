@@ -10,7 +10,9 @@ import '../../features/auth/auth_controller.dart';
 import '../../features/auth/auth_screens.dart';
 import '../../features/campaigns/campaign_screens.dart';
 import '../../features/discovery/favorites_screens.dart';
+import '../../features/discovery/favorites_sync.dart';
 import '../../features/discovery/map_screen.dart';
+import '../../features/discovery/permissions.dart';
 import '../../features/legal/legal_screens.dart';
 import '../../features/merchant/campaign_form_screen.dart';
 import '../../features/merchant/merchant_home.dart';
@@ -200,6 +202,9 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: () => ref.read(authControllerProvider.notifier).refreshMe());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) askNotificationsOnFirstOpen(context, ref);
+    });
   }
 
   @override
@@ -210,6 +215,7 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(favoritesSyncProvider); // üye girişinde kaydedilenler ve takipler hesapla eşitlenir
     // Hesap esnafa çevrildiği an (onay / sunucu düzeltmesi) esnaf paneline geç.
     // "Müşteri görünümü"ndeki esnaf etkilenmez: yalnızca rol değişiminde çalışır.
     ref.listen<AuthState>(authControllerProvider, (prev, next) {

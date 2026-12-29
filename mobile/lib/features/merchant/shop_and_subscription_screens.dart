@@ -1,5 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -118,14 +119,27 @@ class _ShopFormState extends ConsumerState<_ShopForm> {
     super.dispose();
   }
 
+  bool _picking = false;
+
   Future<void> _upload(String field) async {
+    if (_picking || _uploading != null) return; // galeri açılırken ikinci dokunuş
+    _picking = true;
     // Orijinal alınır (PNG logonun şeffaflığı korunur); küçültme + WebP yüklemeden önce yapılır
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
-    if (file == null) return;
+    XFile? file;
+    try {
+      file = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
+    } on PlatformException {
+      if (mounted) showSnack(context, 'Fotoğraflar açılamadı. Telefon ayarlarından fotoğraf iznini kontrol et.', error: true);
+      return;
+    } finally {
+      _picking = false;
+    }
+    if (file == null || !mounted) return;
     setState(() => _uploading = field);
     try {
       final repo = ref.read(merchantRepositoryProvider);
       final updated = field == 'logo' ? await repo.uploadLogo(file) : await repo.uploadCover(file);
+      if (!mounted) return;
       setState(() => _shop = updated);
       await ref.read(authControllerProvider.notifier).refreshMe();
       if (mounted) showSnack(context, field == 'logo' ? 'Logo güncellendi' : 'Kapak fotoğrafı güncellendi');

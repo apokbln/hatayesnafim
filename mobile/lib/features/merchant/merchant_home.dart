@@ -99,15 +99,17 @@ class _MerchantSettingsSheet extends ConsumerWidget {
   const _MerchantSettingsSheet();
 
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    // Pencere kapanınca ref kullanılamaz: sağlayıcı kabı kapanmadan önce alınır
+    final container = ProviderScope.containerOf(context, listen: false);
     Navigator.pop(context);
-    await ref.read(authControllerProvider.notifier).refreshMe();
-    ref.invalidate(myCampaignsProvider);
-    ref.invalidate(merchantShopProvider);
-    ref.invalidate(merchantSubscriptionProvider);
-    ref.invalidate(merchantStatsProvider);
-    ref.invalidate(merchantVisibilityProvider);
-    ref.invalidate(homeContentProvider);
-    unawaited(ref.read(metaProvider.notifier).load());
+    await container.read(authControllerProvider.notifier).refreshMe();
+    container.invalidate(myCampaignsProvider);
+    container.invalidate(merchantShopProvider);
+    container.invalidate(merchantSubscriptionProvider);
+    container.invalidate(merchantStatsProvider);
+    container.invalidate(merchantVisibilityProvider);
+    container.invalidate(homeContentProvider);
+    unawaited(container.read(metaProvider.notifier).load());
   }
 
   @override

@@ -21,7 +21,13 @@ class SecureStore {
       try {
         return await _storage.read(key: key);
       } catch (e) {
-        if (!kIsWeb) rethrow;
+        if (!kIsWeb) {
+          // Android: uygulama silinip yeniden kurulunca şifreli kayıt yedekten geri gelir ama anahtarı
+          // geri gelmez, okunamaz. Bozuk kayıt silinir, kullanıcı çıkış yapmış olarak devam eder;
+          // hata yukarı taşınırsa uygulama açılış ekranında takılı kalır.
+          await _reset();
+          return null;
+        }
         _fallback = true;
       }
     }
@@ -33,7 +39,16 @@ class SecureStore {
       try {
         return await _storage.write(key: key, value: value);
       } catch (e) {
-        if (!kIsWeb) rethrow;
+        if (!kIsWeb) {
+          await _reset();
+          try {
+            await _storage.write(key: key, value: value);
+          } catch (e) {
+            // Kaydedilemezse oturum bu açılışta bellekte sürer (düz metin olarak diske yazılmaz)
+            debugPrint('[depo] yazılamadı: $e');
+          }
+          return;
+        }
         _fallback = true;
       }
     }
@@ -45,11 +60,20 @@ class SecureStore {
       try {
         return await _storage.delete(key: key);
       } catch (e) {
-        if (!kIsWeb) rethrow;
+        if (!kIsWeb) return _reset();
         _fallback = true;
       }
     }
     await (await SharedPreferences.getInstance()).remove('$_fbPrefix$key');
+  }
+
+  /// Okunamayan güvenli depoyu temizler; hiçbir durumda hata fırlatmaz.
+  Future<void> _reset() async {
+    try {
+      await _storage.deleteAll();
+    } catch (e) {
+      debugPrint('[depo] temizlenemedi: $e');
+    }
   }
 }
 

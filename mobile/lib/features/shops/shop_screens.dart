@@ -10,6 +10,7 @@ import '../../core/models/models.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/image_viewer.dart';
 import '../../core/navigation/navigation.dart';
 import '../campaigns/campaign_providers.dart';
 import '../campaigns/campaign_widgets.dart';
@@ -369,20 +370,24 @@ class _ShopProfileBody extends ConsumerWidget {
                     left: 0,
                     right: 0,
                     height: _coverHeight,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        AppNetworkImage(url: shop.coverUrl, placeholderIcon: categoryIcon(shop.category)),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Color(0x40000000), Colors.transparent, Color(0x40000000)],
+                    child: FullImageOnTap(
+                      url: shop.coverUrl,
+                      label: '${shop.name} kapak fotoğrafı',
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          AppNetworkImage(url: shop.coverUrl, placeholderIcon: categoryIcon(shop.category)),
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(0x40000000), Colors.transparent, Color(0x40000000)],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   Positioned(
@@ -409,7 +414,11 @@ class _ShopProfileBody extends ConsumerWidget {
                         border: Border.all(color: AppColors.cream, width: 4),
                         boxShadow: kSoftShadow,
                       ),
-                      child: ShopAvatar(logoUrl: shop.logoUrl, radius: 42),
+                      child: FullImageOnTap(
+                        url: shop.logoUrl,
+                        label: '${shop.name} logosu',
+                        child: ShopAvatar(logoUrl: shop.logoUrl, radius: 42),
+                      ),
                     ),
                   ),
                   Positioned(right: 20, bottom: 4, child: FollowButton(shopId: shop.id)),

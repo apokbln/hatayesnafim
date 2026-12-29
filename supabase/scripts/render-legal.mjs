@@ -7,7 +7,7 @@
  *   (varsayılan: admin-panel/site/legal → site derlemesiyle birlikte /legal/*.html olarak yayınlanır)
  *
  * Şirket bilgileri ortam değişkenlerinden (veya supabase/.env) okunur:
- *   LEGAL_VERSION, LEGAL_CONTROLLER_NAME, LEGAL_CONTROLLER_ADDRESS, LEGAL_TAX_ID, LEGAL_KEP, LEGAL_EMAIL,
+ *   LEGAL_VERSION, LEGAL_UPDATED, LEGAL_CONTROLLER_NAME, LEGAL_CONTROLLER_ADDRESS, LEGAL_TAX_ID, LEGAL_KEP, LEGAL_EMAIL,
  *   LEGAL_JURISDICTION, LEGAL_PROCESSORS, SUPPORT_PHONE
  * Yayın adresini Supabase'de ayarlayın:  update app_config set legal_base_url = 'https://alanadiniz.com';
  * LEGAL_VERSION değişirse app_config.legal_version da güncellenmeli (kullanıcılardan yeniden onay istenir).
@@ -49,9 +49,11 @@ function formatPhone(p) {
 }
 
 const version = E.LEGAL_VERSION || '2026-11-22';
+// Yeniden onay gerektirmeyen metin düzeltmelerinde yalnızca bu tarih değişir (LEGAL_VERSION aynı kalır)
+const updatedOn = E.LEGAL_UPDATED || (version > '2026-12-29' ? version : '2026-12-29');
 const updated = (() => {
-  const d = new Date(`${version}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? version : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const d = new Date(`${updatedOn}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? updatedOn : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 })();
 
 const vars = {

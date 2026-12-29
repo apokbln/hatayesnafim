@@ -18,6 +18,11 @@ class PrefKeys {
   static const followedShops = 'followed_shops';
   static const interests = 'category_interests';
   static const locationHint = 'location_hint_seen';
+  static const notificationIntro = 'notification_intro_seen';
+  static const favoritesUser = 'favorites_synced_user';
+  static const memberPromptAt = 'member_prompt_at';
+  static const memberPromptCount = 'member_prompt_count';
+  static const guestViews = 'guest_campaign_views';
 }
 
 /// Cihaza özel rastgele kimlik (kişisel veri değil). Misafir kullanıcıda aynı kampanyanın

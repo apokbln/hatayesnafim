@@ -10,6 +10,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/launchers.dart';
 import '../../core/widgets/common.dart';
+import '../auth/member_prompt.dart';
 import '../discovery/discovery_providers.dart';
 import '../discovery/permissions.dart';
 import '../engagement/engagement.dart';
@@ -285,11 +286,13 @@ class SaveButton extends ConsumerWidget {
     void toggle() {
       Haptics.light();
       final now = ref.read(savedCampaignsProvider.notifier).toggle(campaignId);
+      final router = GoRouter.of(context); // mesaj, kart listeden kalktıktan sonra da ekranda kalabilir
       showSnack(
         context,
         now ? 'Kaydedildi · Favoriler sekmesinde' : 'Kaydedilenlerden çıkarıldı',
-        action: now ? SnackBarAction(label: 'Gör', onPressed: () => context.go('/favorites')) : null,
+        action: now ? SnackBarAction(label: 'Gör', onPressed: () => router.go('/favorites')) : null,
       );
+      if (now) maybePromptMembership(context, ref, MemberPromptReason.saved);
     }
 
     final icon = AnimatedSwitcher(
@@ -341,11 +344,14 @@ class FollowButton extends ConsumerWidget {
           // Bildirim izni burada, takip anında istenir (açılışta değil)
           await ensureNotificationPermission(context);
           if (!context.mounted) return;
+          final router = GoRouter.of(context);
           showSnack(
             context,
             r.alertCreated ? 'Takip ediliyor · Yeni kampanyalarında bildirim alacaksın' : 'Takip ediliyor',
-            action: SnackBarAction(label: 'Alarmlar', onPressed: () => context.push('/alerts')),
+            action: SnackBarAction(label: 'Alarmlar', onPressed: () => router.push('/alerts')),
           );
+          // İlk takipte bildirim izni sorulur; üst üste iki pencere açılmasın
+          if (!r.alertCreated) await maybePromptMembership(context, ref, MemberPromptReason.followed);
         }
       } catch (e) {
         if (context.mounted) showSnack(context, ApiException.from(e).message, error: true);

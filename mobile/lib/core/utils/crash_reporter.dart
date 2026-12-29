@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Uygulama sürümü — pubspec.yaml'daki `version` ile aynı tutun (hata kayıtlarında görünür).
-const kAppVersion = '1.0.0+1';
+const kAppVersion = '1.0.1+3';
 
 /// Basit çökme / hata takibi: yakalanmamış hatalar Supabase'e gönderilir
 /// (log_client_error RPC), admin panelinde "Hatalar" sayfasında görünür.
@@ -34,6 +34,7 @@ class CrashReporter {
       e is PostgrestException ||
       e is FunctionException ||
       e is StorageException ||
+      msg == 'Cancelled' || // harita kaydırılırken gereksiz kalan karo isteklerinin iptali
       msg.contains('ClientException') ||
       msg.contains('NetworkImageLoadException') ||
       msg.contains('HTTP request failed, statusCode') ||

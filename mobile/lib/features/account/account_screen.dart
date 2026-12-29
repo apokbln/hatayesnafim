@@ -45,8 +45,8 @@ class AccountScreen extends ConsumerWidget {
                     Text('Hoş geldin!', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 4),
                     Text(
-                      'Kampanyaları görmek, kaydetmek ve esnafı takip etmek için hesap gerekmez. '
-                      'Esnafsan giriş yaparak kendi panelini yönetebilirsin.',
+                      'Ücretsiz üye ol; kaydettiğin kampanyalar ve takip ettiğin esnaf telefon değiştirsen de kaybolmasın. '
+                      'Kampanyalara üye olmadan da bakabilirsin.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.inkSoft, height: 1.4),
                     ),

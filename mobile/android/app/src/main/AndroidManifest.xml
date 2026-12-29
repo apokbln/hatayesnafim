@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:networkSecurityConfig="@xml/network_security_config"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
         android:label="Hatay Esnafım"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

@@ -48,10 +48,19 @@ class _LocationPickerScreenState extends ConsumerState<_LocationPickerScreen> {
 
   Future<void> _useMyLocation() async {
     Haptics.light();
-    final ok = await requestLocation(context, ref, reason: 'Dükkanının konumunu hızlıca işaretlemek için telefonunun konumunu kullanalım.');
+    final ok = await requestLocation(
+      context,
+      ref,
+      fresh: true,
+      reason: 'Dükkanının konumunu hızlıca işaretlemek için telefonunun konumunu kullanalım.',
+    );
     if (!ok || !mounted || !_ready) return;
     final loc = ref.read(userLocationProvider);
     _map.move(LatLng(loc.lat!, loc.lng!), 17.5);
+    final accuracy = loc.accuracy ?? 0;
+    if (!loc.approximate && accuracy > 30) {
+      showSnack(context, 'Konumun yaklaşık ${accuracy.round()} m hata payıyla bulundu. Haritayı kaydırıp pini kapına getir.');
+    }
   }
 
   void _confirm() {
