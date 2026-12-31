@@ -55,7 +55,7 @@ export const SEGMENTS: { key: Segment; label: string }[] = [
   { key: 'merchants_expiring', label: 'Aboneliği 7 gün içinde bitecek' },
   { key: 'merchants_expired', label: 'Aboneliği bitmiş esnaflar' },
 ];
-export const segmentLabel = (s: string) => SEGMENTS.find((x) => x.key === s)?.label ?? s;
+export const segmentLabel = (s: string) => SEGMENTS.find((x) => x.key === s)?.label ?? (s === 'digest' ? 'Takibi olmayan müşteriler (özet)' : s);
 
 export const channelLabel = (c: Channel | string) => (c === 'email' ? 'E-posta' : c === 'sms' ? 'SMS' : 'Push bildirimi');
 
